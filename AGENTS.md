@@ -14,7 +14,8 @@ backend/    Fastify 5 + Prisma 7 + Zod 4 API (Node 24, ESM, TypeScript run nativ
 frontend/   Next.js (App Router, React 19, Tailwind 4, next-intl, shadcn/Base UI)
 docs/       Product docs: requirements and business rules, TODO/roadmap
 scripts/    Root helper scripts (e.g. waiting for Postgres before `npm run dev`)
-.claude/skills/   Testing playbooks (backend and frontend). Plain Markdown, so any agent can read them.
+.claude/skills/   Agent skills: testing playbooks (backend and frontend) and React/Next.js performance rules. Plain Markdown, so any agent can read them.
+.agents/skills/   Third-party skills installed with the `skills` CLI, pinned in `skills-lock.json` and linked into `.claude/skills/`. Update them with the CLI, not by hand.
 .github/workflows/  CI: lint/format and tests on every PR; E2E is manual (workflow_dispatch)
 ```
 
@@ -30,6 +31,7 @@ scripts/    Root helper scripts (e.g. waiting for Postgres before `npm run dev`)
 | Full list of API endpoints | the route registrations in `backend/src/app.ts`; live OpenAPI at `http://localhost:3333/docs` |
 | How the UI should look and behave | `frontend/DESIGN.md` |
 | How to write tests | `.claude/skills/fastify-prisma-testing/SKILL.md`, `.claude/skills/nextjs-frontend-testing/SKILL.md` |
+| React/Next.js performance patterns | `.claude/skills/vercel-react-best-practices/SKILL.md` |
 | Setup from a fresh clone | `README.md` |
 
 When these sources disagree with your assumptions, the sources win. When they disagree with the code, the code is what runs: fix the doc or ask.
