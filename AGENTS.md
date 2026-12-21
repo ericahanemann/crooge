@@ -1,0 +1,71 @@
+# Crooge — agent guide
+
+Crooge is a personal finance web app: monthly income and expenses, categories, and credit cards (billing cycles, current and future bills, paying bills early). Every user has one implicit balance. There is no "bank account" entity.
+
+This file covers the whole repo. Before you work inside a package, also read that package's guide:
+
+- `backend/AGENTS.md`: Fastify + Prisma + PostgreSQL API
+- `frontend/AGENTS.md`: Next.js App Router web app
+
+## Repository layout
+
+```
+backend/    Fastify 5 + Prisma 7 + Zod 4 API (Node 24, ESM, TypeScript run natively by Node)
+frontend/   Next.js (App Router, React 19, Tailwind 4, next-intl, shadcn/Base UI)
+docs/       Product docs: requirements and business rules, TODO/roadmap
+scripts/    Root helper scripts (e.g. waiting for Postgres before `npm run dev`)
+.claude/skills/   Testing playbooks (backend and frontend). Plain Markdown, so any agent can read them.
+.github/workflows/  CI: lint/format and tests on every PR; E2E is manual (workflow_dispatch)
+```
+
+`backend/` and `frontend/` are independent npm packages, each with its own `package.json`, lockfile, `node_modules`, `.nvmrc` and `biome.json` (both extend the root `biome.json`). Run package commands from inside the package folder. The root `package.json` only orchestrates local dev.
+
+## Sources of truth (read these instead of guessing)
+
+| Question | Where to look |
+|---|---|
+| What the product does, business rules, non-functional requirements | `docs/functional-requirements-business-rules-and-non-functional-requirements.md` |
+| What's planned next | `docs/TODO.md` |
+| Data model | `backend/prisma/schema.prisma` (comments explain the reasoning behind fields) |
+| Full list of API endpoints | the route registrations in `backend/src/app.ts`; live OpenAPI at `http://localhost:3333/docs` |
+| How the UI should look and behave | `frontend/DESIGN.md` |
+| How to write tests | `.claude/skills/fastify-prisma-testing/SKILL.md`, `.claude/skills/nextjs-frontend-testing/SKILL.md` |
+| Setup from a fresh clone | `README.md` |
+
+When these sources disagree with your assumptions, the sources win. When they disagree with the code, the code is what runs: fix the doc or ask.
+
+## Running locally
+
+```bash
+npm run dev            # from the repo root: starts Postgres (docker compose), then backend :3333 + frontend :3000
+```
+
+This needs `backend/.env` and `frontend/.env.local`. Both are gitignored, and `README.md` explains how to create them. Each package can also run alone with `npm run dev` inside its folder.
+
+## Cross-cutting rules
+
+These hold across both packages. Breaking one of them is a bug even when the tests pass.
+
+- **Per-user isolation.** Every backend query on user data is scoped by the authenticated `userId`. A user can never read or change another user's rows. For a resource that isn't theirs, return 404, never 403.
+- **Money.** The database stores amounts as Prisma `Decimal`, never floats. The API sends a transaction as one signed `amount` (income positive, expense negative), with no separate type field. Currency is display-only: changing it never converts stored values.
+- **Months** are passed as `"YYYY-MM"` strings throughout the API and in the UI's URL params.
+- **API contract.** All business routes live under `/api/v1`. The frontend is the only consumer and ships from the same commit as the backend. The frontend keeps hand-written mirrors of the backend's contract, so a change to a response shape, error code or input bound must update both sides in the same change:
+  - response types: `frontend/src/lib/types.ts` (and other types in `frontend/src/lib/`)
+  - input bounds: `frontend/src/lib/limits.ts` mirrors `backend/src/http/schemas/common.ts`
+- **Error shape.** Errors are `{ message }`. Validation errors are `400 { message, issues }`. When one status code can mean several things (e.g. 422), the response carries an explicit `code` so the frontend can tell the cases apart.
+- **Users see two languages.** Every user-facing string exists in English and Brazilian Portuguese (see `frontend/AGENTS.md`). Code, comments, commits and docs are in English.
+
+## How to work in this repo
+
+- **Never create branches, commit, push or open PRs.** Edit files only. When the work is done, give the user a short git guide to run themselves. Read-only git (`status`, `diff`, `log`) is fine.
+- **The git guide** (whenever the user asks for it or you offer one):
+  - **Branch:** by default, create a new feature branch from an up-to-date `main` (`git switch main && git pull && git switch -c <branch>`). If the work continues something already in progress on the current feature branch (e.g. a larger fix spanning several sessions), commit on that branch instead and say why. Never commit straight to `main`.
+  - **Branch names** look like `feat/<topic>-<mon><day>` or `fix/<topic>-<mon><day>` (e.g. `fix/backend-hardening-oct28`).
+  - **Staging:** `git add` only the files this change touched, never `git add .`/`-A`, so unrelated uncommitted work stays out.
+  - **Commit messages are a single line** in Conventional Commits format with a scope: `feat(backend): …`, `fix(frontend): …`, `test(backend): …`, `docs: …`. No body, and no trailers: no `Co-Authored-By`, no "Generated with" lines. Split unrelated changes into separate commits, one line each.
+- **Don't run destructive commands on the dev database.** Never run `docker compose down -v`, drop or reset the database, or run `prisma migrate reset` against the local Postgres (`backend/docker-compose.yml`) unless the user asks for it. The user keeps real local data there. Automated tests never need it: they start their own disposable Postgres through Testcontainers.
+- **Verify before you say it's done.** Run the checks for every package you touched (listed in each package's guide): Biome lint and format, typecheck, and tests. CI runs the same Biome and test commands on every PR.
+- **Add tests with behavior changes.** Every bug fix or feature gets a test that fails without it. Follow the testing skills linked above.
+- **Comments explain *why*.** The codebase uses comments for decisions, trade-offs and non-obvious constraints, not to restate code. Keep that style, and update a comment when its reasoning changes.
+- **Match the existing patterns.** Before you add something new, find the closest existing example (a route, a dialog, a server action) and follow its shape.
+- **Keep docs current.** If you change a business rule, update the requirements doc. If you change UI conventions, update `frontend/DESIGN.md`. If you change a convention described in an `AGENTS.md`, update that file. Only put durable guidance in these files: no file counts, feature status lists or anything else that goes stale quickly.
