@@ -60,7 +60,7 @@ These hold across both packages. Breaking one of them is a bug even when the tes
 - **Never create branches, commit, push or open PRs.** Edit files only. When the work is done, give the user a short git guide to run themselves. Read-only git (`status`, `diff`, `log`) is fine.
 - **The git guide** (whenever the user asks for it or you offer one):
   - **Branch:** by default, create a new feature branch from an up-to-date `main` (`git switch main && git pull && git switch -c <branch>`). If the work continues something already in progress on the current feature branch (e.g. a larger fix spanning several sessions), commit on that branch instead and say why. Never commit straight to `main`.
-  - **Branch names** look like `feat/<topic>-<mon><day>` or `fix/<topic>-<mon><day>` (e.g. `fix/backend-hardening-oct28`).
+  - **Branch names** look like `feat/<topic>` or `fix/<topic>` (e.g. `fix/backend-hardening`). No date suffix.
   - **Staging:** `git add` only the files this change touched, never `git add .`/`-A`, so unrelated uncommitted work stays out.
   - **Commit messages are a single line** in Conventional Commits format with a scope: `feat(backend): …`, `fix(frontend): …`, `test(backend): …`, `docs: …`. No body, and no trailers: no `Co-Authored-By`, no "Generated with" lines. Split unrelated changes into separate commits, one line each.
 - **Don't run destructive commands on the dev database.** Never run `docker compose down -v`, drop or reset the database, or run `prisma migrate reset` against the local Postgres (`backend/docker-compose.yml`) unless the user asks for it. The user keeps real local data there. Automated tests never need it: they start their own disposable Postgres through Testcontainers.
