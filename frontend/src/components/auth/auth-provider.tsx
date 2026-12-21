@@ -3,6 +3,7 @@
 import { useLocale } from "next-intl";
 import {
   createContext,
+  use,
   useCallback,
   useContext,
   useEffect,
@@ -31,7 +32,7 @@ import {
 } from "@/lib/auth-api";
 import { readCookie } from "@/lib/utils";
 
-type AuthStatus = "loading" | "authenticated" | "unauthenticated";
+type AuthStatus = "authenticated" | "unauthenticated";
 
 // keeps the httpOnly session cookies (`session.ts`) fresh well before the
 // 15min access token expires, so Server Components reading them via
@@ -79,32 +80,28 @@ const AuthContext = createContext<AuthContextValue | null>(null);
  * The actual session lives in httpOnly cookies set by Server Actions
  * (`auth-actions.ts`) — this provider never holds a token, only calls those
  * actions and mirrors their result into React state.
+ *
+ * @prop initialUser - the server's `/me` result for this request, passed as
+ *   an unawaited promise from the locale layout. Reading it with `use()`
+ *   means the very first render already knows who's signed in, with no
+ *   "loading" phase and no client round trip after hydration, while the
+ *   server keeps rendering the page's own data in parallel instead of
+ *   waiting on `/me` first. `proxy.ts` has already refreshed an expired
+ *   token by the time this runs.
  */
-export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [status, setStatus] = useState<AuthStatus>("loading");
-  const [user, setUser] = useState<AuthUser | null>(null);
+export function AuthProvider({
+  children,
+  initialUser,
+}: {
+  children: React.ReactNode;
+  initialUser: Promise<AuthUser | null>;
+}) {
+  const serverUser = use(initialUser);
+  const [status, setStatus] = useState<AuthStatus>(
+    serverUser ? "authenticated" : "unauthenticated",
+  );
+  const [user, setUser] = useState<AuthUser | null>(serverUser);
   const locale = useLocale();
-
-  useEffect(() => {
-    let cancelled = false;
-
-    async function bootstrap() {
-      const result = await refreshSessionAction();
-      if (cancelled) return;
-      if (result.ok) {
-        setUser(result.user);
-        setStatus("authenticated");
-      } else {
-        setStatus("unauthenticated");
-      }
-    }
-
-    bootstrap();
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   useEffect(() => {
     if (status !== "authenticated") return;

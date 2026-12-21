@@ -11,8 +11,9 @@ import { SidebarProvider } from "@/components/common/sidebar-context";
  * (mobile) can share the same collapsed/mobile-open state. not used by the `(auth)`
  * group, which has no sidebar
  *
- * `AuthGate` redirects to /signin if the silent refresh in `AuthProvider` comes
- * back unauthenticated
+ * signed-out visitors never reach this layout: `proxy.ts` redirects them to
+ * /signin before render. `AuthGate` covers the session ending *after* load
+ * (sign-out, a failed silent refresh)
  */
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (

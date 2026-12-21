@@ -4,8 +4,22 @@ import { cookies } from "next/headers";
 const ACCESS_TOKEN_MAX_AGE = 15 * 60;
 const REFRESH_TOKEN_MAX_AGE = 30 * 24 * 60 * 60;
 
-const ACCESS_TOKEN_COOKIE = "access_token";
-const REFRESH_TOKEN_COOKIE = "refresh_token";
+export const ACCESS_TOKEN_COOKIE = "access_token";
+export const REFRESH_TOKEN_COOKIE = "refresh_token";
+
+// Shared with `proxy.ts`, which sets the same cookies on a response (it
+// can't use `cookies()`), so both writers stay identical.
+export const ACCESS_TOKEN_COOKIE_OPTIONS = {
+  httpOnly: true,
+  secure: true,
+  sameSite: "lax",
+  path: "/",
+  maxAge: ACCESS_TOKEN_MAX_AGE,
+} as const;
+export const REFRESH_TOKEN_COOKIE_OPTIONS = {
+  ...ACCESS_TOKEN_COOKIE_OPTIONS,
+  maxAge: REFRESH_TOKEN_MAX_AGE,
+} as const;
 
 /**
  * First-party httpOnly cookies on the Next.js domain, set by Server Actions
@@ -20,20 +34,8 @@ export async function setSessionCookies(
   refreshToken: string,
 ) {
   const store = await cookies();
-  store.set(ACCESS_TOKEN_COOKIE, accessToken, {
-    httpOnly: true,
-    secure: true,
-    sameSite: "lax",
-    path: "/",
-    maxAge: ACCESS_TOKEN_MAX_AGE,
-  });
-  store.set(REFRESH_TOKEN_COOKIE, refreshToken, {
-    httpOnly: true,
-    secure: true,
-    sameSite: "lax",
-    path: "/",
-    maxAge: REFRESH_TOKEN_MAX_AGE,
-  });
+  store.set(ACCESS_TOKEN_COOKIE, accessToken, ACCESS_TOKEN_COOKIE_OPTIONS);
+  store.set(REFRESH_TOKEN_COOKIE, refreshToken, REFRESH_TOKEN_COOKIE_OPTIONS);
 }
 
 export async function clearSessionCookies() {

@@ -2,7 +2,7 @@ import { getLocale } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
 import { getAccessToken } from "./session";
 
-async function redirectToSignin(): Promise<never> {
+export async function redirectToSignin(): Promise<never> {
   const locale = await getLocale();
   return redirect({ href: "/signin", locale });
 }
@@ -31,10 +31,10 @@ export class BackendError extends Error {
  * Authenticated fetch for Server Components and Server Actions: reads the
  * `access_token` httpOnly cookie (`session.ts`) and attaches it as a Bearer
  * token. Redirects to `/signin` if there's no token or the backend rejects
- * it — the access token is short-lived (15min) and only refreshed by
- * `AuthProvider`'s periodic client-side timer, so a stale cookie here means
- * the session has genuinely gone cold (long inactivity) and re-auth is the
- * right call, same as `AuthGate`'s client-side redirect.
+ * it — the access token is short-lived (15min), but `proxy.ts` refreshes an
+ * expired one before the page renders and `AuthProvider`'s timer keeps an
+ * open tab fresh, so reaching this redirect means the session itself is
+ * gone (refresh token expired or revoked) and re-auth is the right call.
  */
 export async function backendFetch(
   path: string,
