@@ -1,5 +1,8 @@
 import { hash } from "@node-rs/argon2";
-import { getCycleForDate } from "../../src/modules/credit-cards/billing-cycle.ts";
+import {
+  cardSchedules,
+  getCycleForDate,
+} from "../../src/modules/credit-cards/billing-cycle.ts";
 import { prisma } from "./test-db.ts";
 
 /**
@@ -93,11 +96,7 @@ export async function createTestCreditCardWithBill(
   } = {},
 ) {
   const card = await createTestCreditCard(userId, overrides.card);
-  const defaultCycle = getCycleForDate(
-    card.closingDay,
-    card.dueDay,
-    new Date(),
-  );
+  const defaultCycle = getCycleForDate(cardSchedules(card), new Date());
 
   const bill = await prisma.creditCardBill.create({
     data: {

@@ -8,7 +8,12 @@ import {
 } from "../../../http/schemas/common.ts";
 import { prisma } from "../../../lib/prisma.ts";
 import { getBillAmount } from "../bill.ts";
-import { getCycleForDate } from "../billing-cycle.ts";
+import {
+  cardSchedules,
+  cycleDateFilter,
+  getCycleForDate,
+  schedulesInclude,
+} from "../billing-cycle.ts";
 import { materializeBillTransaction } from "../materialize-bill-transaction.ts";
 import { creditCardBillResponseSchema } from "../schemas.ts";
 import { serializeCreditCardBill } from "../serialize-bill.ts";
@@ -63,7 +68,7 @@ export async function payCreditCardBill(app: FastifyInstance) {
           creditCardId: id,
           creditCard: { userId },
         },
-        include: { creditCard: true },
+        include: { creditCard: { include: schedulesInclude } },
       });
       if (!bill) {
         return reply.status(404).send({ message: "bill not found" });
@@ -72,8 +77,10 @@ export async function payCreditCardBill(app: FastifyInstance) {
         return reply.status(409).send({ message: "bill already paid" });
       }
 
+      const schedules = cardSchedules(bill.creditCard);
+      const window = cycleDateFilter(schedules, bill.cycleMonth);
       const paidAmount =
-        amount ?? (await getBillAmount(bill.creditCardId, bill.closingDate));
+        amount ?? (await getBillAmount(bill.creditCardId, window));
 
       const updated = await prisma.$transaction(async (tx) => {
         const updatedBill = await tx.creditCardBill.update({
@@ -93,14 +100,10 @@ export async function payCreditCardBill(app: FastifyInstance) {
       });
 
       const { cycleMonth: currentCycleMonth } = getCycleForDate(
-        bill.creditCard.closingDay,
-        bill.creditCard.dueDay,
+        schedules,
         new Date(),
       );
-      const amountDue = await getBillAmount(
-        updated.creditCardId,
-        updated.closingDate,
-      );
+      const amountDue = await getBillAmount(updated.creditCardId, window);
 
       return reply
         .status(200)

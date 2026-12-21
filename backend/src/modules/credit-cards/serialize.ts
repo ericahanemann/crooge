@@ -1,5 +1,9 @@
 import type { CreditCard } from "../../generated/prisma/client.ts";
-import { getCycleForDate } from "./billing-cycle.ts";
+import {
+  type CardSchedule,
+  cardSchedules,
+  getCycleForDate,
+} from "./billing-cycle.ts";
 
 const BRAND_TO_API = {
   VISA: "visa",
@@ -14,14 +18,10 @@ export function apiBrand(brand: CreditCard["brand"]) {
 
 /** Matches the frontend's card summary shape (`CardSelector`, `GET /credit-cards`). */
 export function serializeCreditCardSummary(
-  card: CreditCard,
+  card: CreditCard & { schedules?: CardSchedule[] },
   available: number,
 ) {
-  const { cycleMonth } = getCycleForDate(
-    card.closingDay,
-    card.dueDay,
-    new Date(),
-  );
+  const { cycleMonth } = getCycleForDate(cardSchedules(card), new Date());
 
   return {
     id: card.id,

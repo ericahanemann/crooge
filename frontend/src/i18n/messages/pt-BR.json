@@ -26,8 +26,13 @@
     "ofIncome": "DA RENDA",
     "addIncome": "+ ADICIONAR RENDA",
     "addExpense": "+ ADICIONAR GASTO",
-    "currentBill": "FATURA ATUAL",
-    "closingDate": "VENCIMENTO",
+    "monthBill": "FATURA DO MÊS",
+    "billStatusPaid": "PAGA",
+    "billStatusCurrent": "ABERTA",
+    "billStatusClosed": "FECHADA",
+    "billStatusFuture": "FUTURA",
+    "closingDate": "FECHAMENTO",
+    "dueDate": "VENCIMENTO",
     "upcoming": "PRÓXIMAS FATURAS",
     "viewDetails": "VER DETALHES",
     "transactions": "TRANSAÇÕES",
@@ -36,6 +41,7 @@
     "badgeOneTime": "À VISTA",
     "badgeInstallment": "PARCELA {current}/{total}",
     "badgeRecurring": "RECORRENTE",
+    "billDescription": "Fatura {card}",
     "searchPlaceholder": "Buscar transações...",
     "allCategories": "TODAS",
     "noResults": "Sem resultados",
@@ -62,6 +68,7 @@
       "newCategoryPlaceholder": "Nome da categoria",
       "categoryDuplicate": "Já existe uma categoria com esse nome",
       "unknownCategory": "Categoria desconhecida",
+      "creditCardBillCategory": "Fatura do cartão",
       "errorRequired": "Obrigatório",
       "errorPositive": "Deve ser um número positivo",
       "errorGeneric": "Algo deu errado. Tente novamente.",
@@ -107,7 +114,7 @@
       "seriesNotice": "Esta transação faz parte de uma série parcelada ou recorrente — aqui só é possível editar o nome e a categoria.",
       "deleteTitle": "EXCLUIR TRANSAÇÃO",
       "deleteDescription": "Tem certeza que deseja excluir esta transação? Essa ação não pode ser desfeita.",
-      "deleteSeriesDescription": "Esta transação faz parte de uma série parcelada ou recorrente. Excluí-la cancela esta ocorrência e todas as seguintes — as ocorrências anteriores permanecem no seu histórico. Essa ação não pode ser desfeita."
+      "deleteSeriesDescription": "Esta transação faz parte de uma série parcelada ou recorrente. Excluí-la cancela esta ocorrência e todas as seguintes. As ocorrências anteriores permanecem no seu histórico. Essa ação não pode ser desfeita."
     }
   },
   "creditCards": {

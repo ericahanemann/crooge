@@ -16,13 +16,13 @@ export function CreditCardSectionSkeleton() {
         </div>
         <div className="flex-1 flex flex-col md:justify-between">
           <div>
-            {[0, 1, 2].map((i) => (
+            {[0, 1, 2, 3].map((i) => (
               <div key={i}>
                 <div className="flex items-center justify-between py-3">
                   <Skeleton className="h-3 w-24" />
                   <Skeleton className="h-4 w-20" />
                 </div>
-                {i < 2 && <div className="h-px bg-border" />}
+                {i < 3 && <div className="h-px bg-border" />}
               </div>
             ))}
           </div>

@@ -38,9 +38,10 @@ const deleteMeBodySchema = z
  * 1. `Transaction` (references `CreditCard`/`CreditCardBill`/`RecurringSeries`/`User`)
  * 2. `CreditCardBill` (references `CreditCard`; no longer referenced by any transaction)
  * 3. `RecurringSeries` (references `CreditCard`/`User`; no longer referenced by any transaction)
- * 4. `CreditCard` (references `User`; no longer referenced by bills/transactions/series)
- * 5. `Category`, `RefreshToken` (reference `User` only, independent of each other)
- * 6. `User`
+ * 4. `CreditCardSchedule` (references `CreditCard` only)
+ * 5. `CreditCard` (references `User`; no longer referenced by bills/transactions/series/schedules)
+ * 6. `Category`, `RefreshToken` (reference `User` only, independent of each other)
+ * 7. `User`
  *
  * Doesn't touch cookies or revoke the access token presenting it — same
  * accepted limitation as `PATCH /me/password` (stateless JWT, 15-minute
@@ -112,6 +113,9 @@ export async function deleteMe(app: FastifyInstance) {
           where: { creditCard: { userId } },
         }),
         prisma.recurringSeries.deleteMany({ where: { userId } }),
+        prisma.creditCardSchedule.deleteMany({
+          where: { creditCard: { userId } },
+        }),
         prisma.creditCard.deleteMany({ where: { userId } }),
         prisma.category.deleteMany({ where: { userId } }),
         prisma.refreshToken.deleteMany({ where: { userId } }),

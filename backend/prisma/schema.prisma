@@ -199,6 +199,7 @@ model CreditCard {
   transactions Transaction[]
   bills        CreditCardBill[]
   recurringSeries RecurringSeries[]
+  schedules    CreditCardSchedule[]
   createdAt    DateTime         @default(now()) @map("created_at")
   updatedAt    DateTime         @updatedAt @map("updated_at")
 
@@ -220,6 +221,28 @@ model CreditCardBill {
   @@unique([creditCardId, cycleMonth])
   @@index([creditCardId])
   @@map("credit_card_bills")
+}
+
+/**
+ * History of a card's closing/due days, so every billing cycle keeps the
+ * schedule it actually had even after the card is edited. Each row applies
+ * from `effectiveFrom` (a `cycleMonth` key, "YYYY-MM") until the next row's;
+ * cycles before the earliest row use the earliest row. `CreditCard`'s own
+ * `closingDay`/`dueDay` always mirror the latest row. A card with no rows at
+ * all (only ever true of rows inserted outside the API) falls back to those
+ * two columns — see `cardSchedules` in `credit-cards/billing-cycle.ts`.
+ */
+model CreditCardSchedule {
+  id            String     @id @default(uuid())
+  creditCardId  String     @map("credit_card_id")
+  creditCard    CreditCard @relation(fields: [creditCardId], references: [id])
+  effectiveFrom String     @map("effective_from")
+  closingDay    Int        @map("closing_day")
+  dueDay        Int        @map("due_day")
+  createdAt     DateTime   @default(now()) @map("created_at")
+
+  @@unique([creditCardId, effectiveFrom])
+  @@map("credit_card_schedules")
 }
 
 enum CategoryKind {

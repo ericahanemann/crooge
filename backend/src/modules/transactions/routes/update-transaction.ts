@@ -7,7 +7,12 @@ import {
 } from "../../../http/schemas/common.ts";
 import { prisma } from "../../../lib/prisma.ts";
 import { getAvailableCredit } from "../../credit-cards/bill.ts";
-import { ensureBill } from "../../credit-cards/billing-cycle.ts";
+import {
+  type CardSchedule,
+  cardSchedules,
+  ensureBill,
+  schedulesInclude,
+} from "../../credit-cards/billing-cycle.ts";
 import {
   transactionResponseSchema,
   updateTransactionBodySchema,
@@ -119,30 +124,30 @@ export async function updateTransaction(app: FastifyInstance) {
 
       const targetDate = body.date ? new Date(body.date) : existing.date;
 
-      let card: Pick<
-        CreditCard,
-        "id" | "limit" | "closingDay" | "dueDay"
-      > | null = null;
+      let card: Pick<CreditCard, "id" | "limit"> | null = null;
+      let schedules: CardSchedule[] = [];
       if (isExpense && targetPaymentMethod === "CREDIT" && targetCreditCardId) {
-        card = await prisma.creditCard.findFirst({
+        const found = await prisma.creditCard.findFirst({
           where: { id: targetCreditCardId, userId, archivedAt: null },
-          select: { id: true, limit: true, closingDay: true, dueDay: true },
+          select: {
+            id: true,
+            limit: true,
+            closingDay: true,
+            dueDay: true,
+            ...schedulesInclude,
+          },
         });
-        if (!card) {
+        if (!found) {
           return reply.status(404).send({ message: "credit card not found" });
         }
+        card = found;
+        schedules = cardSchedules(found);
       }
 
       try {
         const updated = await prisma.$transaction(async (tx) => {
           if (card) {
-            await ensureBill(
-              tx,
-              card.id,
-              card.closingDay,
-              card.dueDay,
-              targetDate,
-            );
+            await ensureBill(tx, card.id, schedules, targetDate);
           }
 
           const row = await tx.transaction.update({
@@ -158,7 +163,7 @@ export async function updateTransaction(app: FastifyInstance) {
           });
 
           if (card) {
-            const available = await getAvailableCredit(card, tx);
+            const available = await getAvailableCredit(card, schedules, tx);
             if (available < 0) throw new CreditLimitExceededError();
           }
 

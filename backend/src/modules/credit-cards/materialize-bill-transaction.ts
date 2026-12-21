@@ -5,14 +5,19 @@ import type {
 } from "../../generated/prisma/client.ts";
 import { prisma } from "../../lib/prisma.ts";
 import { getBillAmounts } from "./bill.ts";
+import {
+  cardSchedules,
+  cycleDateFilter,
+  schedulesInclude,
+} from "./billing-cycle.ts";
 
 /**
  * Backend-managed, per-user, non-deletable expense category every
  * materialized bill transaction is filed under (`Category.isSystem`).
- * Lazily find-or-created rather than seeded at signup, since creation
- * happens from routes with no locale context — the label is always
- * English. Known limitation (same tradeoff already accepted for seeded
- * categories that don't retranslate after signup, see `DESIGN.md`).
+ * Lazily find-or-created rather than seeded at signup. The stored label is
+ * only a stable key — the frontend shows its own translated label for any
+ * `isSystem` category instead (`resolveCategory` in
+ * `frontend/src/lib/categories.ts`), so it follows the user's language.
  */
 const CREDIT_CARD_BILL_CATEGORY_LABEL = "Credit Card Bill";
 const CREDIT_CARD_BILL_CATEGORY_ICON = "banknote";
@@ -55,6 +60,9 @@ export async function ensureCreditCardBillCategory(
  * consistent: the money is presumed to have left the account on whichever
  * happened first, the due date or an explicit early payment, and that
  * moment doesn't change if the bill is later paid or re-paid.
+ *
+ * `description` is just the card's name — the frontend renders it inside
+ * its own translated "<card> bill" label for any `readOnly` row.
  */
 export async function materializeBillTransaction(
   client: Prisma.TransactionClient,
@@ -76,7 +84,7 @@ export async function materializeBillTransaction(
       userId,
       type: "EXPENSE",
       category: categoryId,
-      description: `${card.name} bill`,
+      description: card.name,
       amount,
       date,
       timing: "ONE_TIME",
@@ -117,7 +125,7 @@ export async function materializeOverdueBills(
       dueDate: { lte: now },
       transaction: null,
     },
-    include: { creditCard: true },
+    include: { creditCard: { include: schedulesInclude } },
   });
   if (overdueBills.length === 0) return;
 
@@ -125,9 +133,12 @@ export async function materializeOverdueBills(
   const amountByBillId = new Map<string, number>();
   await Promise.all(
     [...billsByCard].map(async ([creditCardId, bills]) => {
+      const [first] = bills;
+      if (!first) return;
+      const schedules = cardSchedules(first.creditCard);
       const amounts = await getBillAmounts(
         creditCardId,
-        bills.map((bill) => bill.closingDate),
+        bills.map((bill) => cycleDateFilter(schedules, bill.cycleMonth)),
       );
       bills.forEach((bill, i) => {
         amountByBillId.set(bill.id, amounts[i] ?? 0);
@@ -142,7 +153,7 @@ export async function materializeOverdueBills(
       userId,
       type: "EXPENSE" as const,
       category: categoryId,
-      description: `${bill.creditCard.name} bill`,
+      description: bill.creditCard.name,
       amount: amountByBillId.get(bill.id) ?? 0,
       date: bill.dueDate,
       timing: "ONE_TIME" as const,
