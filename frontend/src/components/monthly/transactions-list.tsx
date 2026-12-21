@@ -43,13 +43,16 @@ export async function TransactionsList({
     getCategories(),
     getProfile(),
   ]);
-  const unknownLabel = tCommon("unknownCategory");
+  const categoryLabels = {
+    unknown: tCommon("unknownCategory"),
+    creditCardBill: tCommon("creditCardBillCategory"),
+  };
 
   const grouped: Record<string, ResolvedTransactionItem[]> = {};
 
   for (const tx of page.items) {
     const isIncome = tx.amount > 0;
-    const resolved = resolveCategory(tx.category, categories, unknownLabel);
+    const resolved = resolveCategory(tx.category, categories, categoryLabels);
 
     const item: ResolvedTransactionItem = {
       id: tx.id,
@@ -57,7 +60,10 @@ export async function TransactionsList({
       category: tx.category,
       categoryLabel: resolved.label,
       categoryIcon: resolved.icon,
-      description: tx.description,
+      // A bill row stores just the card's name — see `materialize-bill-transaction.ts`.
+      description: tx.readOnly
+        ? t("billDescription", { card: tx.description })
+        : tx.description,
       amount: Math.abs(tx.amount),
       formattedAmount: `${isIncome ? "+" : "-"}${fmtCurrency(tx.amount, profile.currency)}`,
       isIncome,
@@ -102,7 +108,7 @@ export async function TransactionsList({
   const categoryOptions: ResolvedCategoryOption[] = page.categories.map(
     (categoryId) => ({
       key: categoryId,
-      label: resolveCategory(categoryId, categories, unknownLabel).label,
+      label: resolveCategory(categoryId, categories, categoryLabels).label,
     }),
   );
 

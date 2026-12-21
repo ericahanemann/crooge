@@ -56,7 +56,7 @@ export default async function MonthlyPage({ searchParams }: MonthlyPageProps) {
           <MonthlySummaryCards month={currentMonth} />
         </Suspense>
         <Suspense fallback={<CreditCardSectionSkeleton />}>
-          <CreditCardSection />
+          <CreditCardSection month={currentMonth} />
         </Suspense>
         <Suspense fallback={<TransactionsSkeleton />}>
           <TransactionsList

@@ -26,8 +26,13 @@
     "ofIncome": "OF INCOME",
     "addIncome": "+ ADD INCOME",
     "addExpense": "+ ADD EXPENSE",
-    "currentBill": "CURRENT BILL",
+    "monthBill": "BILL THIS MONTH",
+    "billStatusPaid": "PAID",
+    "billStatusCurrent": "OPEN",
+    "billStatusClosed": "CLOSED",
+    "billStatusFuture": "UPCOMING",
     "closingDate": "CLOSING DATE",
+    "dueDate": "DUE DATE",
     "upcoming": "UPCOMING BILLS",
     "viewDetails": "VIEW DETAILS",
     "transactions": "TRANSACTIONS",
@@ -36,6 +41,7 @@
     "badgeOneTime": "ONE-TIME",
     "badgeInstallment": "INST. {current}/{total}",
     "badgeRecurring": "RECURRING",
+    "billDescription": "{card} bill",
     "searchPlaceholder": "Search transactions...",
     "allCategories": "ALL",
     "noResults": "No results",
@@ -62,6 +68,7 @@
       "newCategoryPlaceholder": "Category name",
       "categoryDuplicate": "A category with this name already exists",
       "unknownCategory": "Unknown category",
+      "creditCardBillCategory": "Credit Card Bill",
       "errorRequired": "Required",
       "errorPositive": "Must be a positive number",
       "errorGeneric": "Something went wrong. Please try again.",
@@ -107,7 +114,7 @@
       "seriesNotice": "This is part of an installment or recurring series — only the name and category can be edited here.",
       "deleteTitle": "DELETE TRANSACTION",
       "deleteDescription": "Are you sure you want to delete this transaction? This can't be undone.",
-      "deleteSeriesDescription": "This is part of an installment or recurring series. Deleting it cancels this occurrence and every one after it — earlier occurrences stay in your history. This can't be undone."
+      "deleteSeriesDescription": "This is part of an installment or recurring series. Deleting it cancels this occurrence and every one after it. Earlier occurrences stay in your history. This can't be undone."
     }
   },
   "creditCards": {

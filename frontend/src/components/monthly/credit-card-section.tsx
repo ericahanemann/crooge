@@ -4,33 +4,55 @@ import { CardVisual } from "@/components/credit-card/card-visual";
 import { Link } from "@/i18n/navigation";
 import { getCreditCard, getProfile } from "@/lib/data";
 import { fmtCurrency, parseLocalDate, toIntlLocale } from "@/lib/format";
+import type { CreditCardBillStatus } from "@/lib/types";
+import { cn } from "@/lib/utils";
+
+const STATUS_LABEL_KEYS = {
+  paid: "billStatusPaid",
+  current: "billStatusCurrent",
+  overdue: "billStatusClosed",
+  future: "billStatusFuture",
+} as const satisfies Record<CreditCardBillStatus, string>;
+
+interface CreditCardSectionProps {
+  /** "YYYY-MM" — the month the page is showing. */
+  month: string;
+}
 
 /**
  * credit card bento tile on the monthly page
  *
- * fetches its own data (`getCreditCard`) rather than receiving props
+ * shows the bill *due* in `month` — the one that hits the balance that
+ * month (a bill materializes into the account on its due date, see
+ * `materialize-bill-transaction.ts`), so this tile and the Balance/Spending
+ * cards above it always describe the same money. Each bill carries its own
+ * stored closing/due dates, so a month from before a card's schedule was
+ * edited still shows the dates it actually had.
  *
- * renders nothing if the user has no card yet (no "add a card" flow exists
- * yet) or the card has no "current"-status bill
+ * fetches its own data (`getCreditCard`) rather than receiving props.
+ * Renders nothing if the user has no card yet; a month with no bill due
+ * shows a zero amount and no dates
  */
-export async function CreditCardSection() {
+export async function CreditCardSection({ month }: CreditCardSectionProps) {
   const t = await getTranslations("monthly");
   const locale = await getLocale();
   const [card, profile] = await Promise.all([getCreditCard(), getProfile()]);
-  const currentBill = card?.bills.find((b) => b.status === "current");
 
-  if (!card || !currentBill) return null;
+  if (!card) return null;
+
+  const bill = card.bills.find((b) => b.dueDate.startsWith(`${month}-`));
 
   const upcomingBills = card.bills
-    .filter((b) => b.status === "future")
+    .filter((b) => b.status !== "paid" && b.dueDate.slice(0, 7) > month)
     .reduce((sum, b) => sum + b.amount, 0);
 
-  const closingFormatted = parseLocalDate(
-    currentBill.closingDate,
-  ).toLocaleDateString(toIntlLocale(locale), {
-    month: "short",
-    day: "numeric",
-  });
+  const fmtDate = (dateStr: string | undefined) =>
+    dateStr
+      ? parseLocalDate(dateStr).toLocaleDateString(toIntlLocale(locale), {
+          month: "short",
+          day: "numeric",
+        })
+      : "—";
 
   return (
     <div className="bg-card border border-border rounded-xl p-5">
@@ -48,12 +70,24 @@ export async function CreditCardSection() {
         </div>
         <div className="flex-1 flex flex-col md:justify-between">
           <div>
-            <div className="flex items-baseline justify-between py-3">
-              <span className="font-sans text-sm text-muted-foreground uppercase">
-                {t("currentBill")}
+            <div className="flex items-baseline justify-between gap-3 py-3">
+              <span className="flex items-center gap-2 font-sans text-sm text-muted-foreground uppercase">
+                {t("monthBill")}
+                {bill && (
+                  <span
+                    className={cn(
+                      "inline-flex items-center rounded-full px-2 py-0.5 font-sans text-xs",
+                      bill.status === "paid"
+                        ? "bg-highlight/10 text-highlight"
+                        : "bg-muted text-muted-foreground",
+                    )}
+                  >
+                    {t(STATUS_LABEL_KEYS[bill.status])}
+                  </span>
+                )}
               </span>
               <span className="font-sans text-3xl font-bold text-foreground">
-                {fmtCurrency(currentBill.amount, profile.currency)}
+                {fmtCurrency(bill?.amount ?? 0, profile.currency)}
               </span>
             </div>
             <div className="h-px bg-border" />
@@ -62,7 +96,16 @@ export async function CreditCardSection() {
                 {t("closingDate")}
               </span>
               <span className="font-sans text-base font-semibold text-foreground">
-                {closingFormatted}
+                {fmtDate(bill?.closingDate)}
+              </span>
+            </div>
+            <div className="h-px bg-border" />
+            <div className="flex items-baseline justify-between py-3">
+              <span className="font-sans text-sm text-muted-foreground uppercase">
+                {t("dueDate")}
+              </span>
+              <span className="font-sans text-base font-semibold text-foreground">
+                {fmtDate(bill?.dueDate)}
               </span>
             </div>
             <div className="h-px bg-border" />

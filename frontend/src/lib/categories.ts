@@ -98,18 +98,24 @@ export function resolveStarterCategories(t: (key: string) => string): Array<{
  * Resolves a transaction's stored `category` id into a display label + icon
  * key, given the caller's fetched categories (any kind — a transaction's
  * category id is a specific row, so kind doesn't matter for the lookup).
- * Falls back to `unknownLabel`/the default icon if the id isn't found —
+ * Falls back to `labels.unknown`/the default icon if the id isn't found —
  * happens only when a category was deleted with no fallback category to
  * reassign to (accounts created before per-account seeding existed have
  * none), so the transaction is left pointing at a since-deleted id.
+ *
+ * A backend-managed (`isSystem`) category's stored label is only a key the
+ * backend writes in English, so it's swapped for `labels.creditCardBill` —
+ * the one system category today — to follow the user's language.
  */
 export function resolveCategory(
   categoryId: string,
   categories: Category[],
-  unknownLabel: string,
+  labels: { unknown: string; creditCardBill: string },
 ): { label: string; icon: string } {
   const found = categories.find((c) => c.id === categoryId);
-  return found
-    ? { label: found.label, icon: found.icon }
-    : { label: unknownLabel, icon: DEFAULT_ICON_KEY };
+  if (!found) return { label: labels.unknown, icon: DEFAULT_ICON_KEY };
+  return {
+    label: found.isSystem ? labels.creditCardBill : found.label,
+    icon: found.icon,
+  };
 }
