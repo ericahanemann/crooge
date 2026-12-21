@@ -34,9 +34,12 @@ interface CreditCardSectionProps {
  * shows a zero amount and no dates
  */
 export async function CreditCardSection({ month }: CreditCardSectionProps) {
-  const t = await getTranslations("monthly");
-  const locale = await getLocale();
-  const [card, profile] = await Promise.all([getCreditCard(), getProfile()]);
+  const [t, locale, card, profile] = await Promise.all([
+    getTranslations("monthly"),
+    getLocale(),
+    getCreditCard(),
+    getProfile(),
+  ]);
 
   if (!card) return null;
 

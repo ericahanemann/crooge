@@ -24,11 +24,12 @@ interface CurrentBillPageProps {
 export default async function CurrentBillPage({
   searchParams,
 }: CurrentBillPageProps) {
-  const { card: rawCard } = await searchParams;
-  const locale = await getLocale();
-  const t = await getTranslations("creditCards");
-
-  const cards = await getCreditCards();
+  const [{ card: rawCard }, locale, t, cards] = await Promise.all([
+    searchParams,
+    getLocale(),
+    getTranslations("creditCards"),
+    getCreditCards(),
+  ]);
   const matched = cards.find((c) => c.id === rawCard) ?? cards[0];
 
   if (!matched) {

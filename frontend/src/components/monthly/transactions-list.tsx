@@ -35,10 +35,10 @@ export async function TransactionsList({
   category,
   pageSize = DEFAULT_TRANSACTIONS_PAGE_SIZE,
 }: TransactionsListProps) {
-  const t = await getTranslations("monthly");
-  const tCommon = await getTranslations("dialogs.common");
-  const locale = await getLocale();
-  const [page, categories, profile] = await Promise.all([
+  const [t, tCommon, locale, page, categories, profile] = await Promise.all([
+    getTranslations("monthly"),
+    getTranslations("dialogs.common"),
+    getLocale(),
     getMonthlyTransactions(month, { pageSize, search, category }),
     getCategories(),
     getProfile(),
