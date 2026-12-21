@@ -3,3 +3,90 @@
 
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
 <!-- END:nextjs-agent-rules -->
+
+# Frontend — agent guide
+
+Read the repo-wide guide first: `../AGENTS.md`.
+
+## Mandatory before any UI change
+
+- **Read `DESIGN.md` before you add, edit or remove anything visual.** It is the living source of truth for the design system: typography rules, colors, buttons, dialogs, layouts, and the reasoning behind them.
+- **Update `DESIGN.md` in the same change** whenever you learn or decide something about how the UI should look or behave.
+- **Check the bundled Next.js docs** (`node_modules/next/dist/docs/`) before you rely on a Next.js API from memory. This version differs from older releases. For example, the middleware file is named `proxy.ts`.
+
+## Stack
+
+- **Next.js App Router** (React 19, React Compiler enabled, Turbopack), TypeScript, `@/*` → `src/*`.
+- **Tailwind CSS 4**. Theme tokens are CSS variables in `src/app/globals.css`, including `--highlight` for the user-selectable accent color.
+- **shadcn (`base-nova` style, Base UI primitives)** in `src/components/ui/`. Those files are vendored and excluded from linting. Icons come from **lucide-react**, never emoji.
+- **next-intl** for i18n and localized routes, **next-themes** for light and dark mode, **recharts** for charts.
+- **Biome** for lint and format, **Vitest + React Testing Library + MSW** for component and unit tests, **Playwright** for E2E.
+
+## Commands (run inside `frontend/`)
+
+```bash
+npm run dev        # http://localhost:3000 (needs .env.local with NEXT_PUBLIC_API_URL and the backend running)
+npm run lint       # biome check
+npm run format     # biome format --write
+npm test           # vitest run (component/unit tests)
+npx vitest run src/components/<path>.test.tsx   # one file
+npm run test:e2e   # playwright: builds the app and boots a real backend + disposable Postgres (needs Docker; slow)
+npx tsc --noEmit   # typecheck (no script; `next build` also typechecks)
+```
+
+Before you call a change done: `npm run lint && npx tsc --noEmit && npm test`. Run the Playwright specs too when you change a user journey they cover.
+
+## Layout
+
+```
+src/
+  app/[locale]/
+    (app)/        # authenticated pages (sidebar shell + AuthGate)
+    (auth)/       # signin/signup (no sidebar)
+  components/
+    ui/           # shadcn/Base UI primitives (vendored, unlinted)
+    common/       # shared across features (dialogs, nav, toggles, transaction rows…)
+    <feature>/    # auth, monthly, credit-card, profile…
+  lib/
+    backend-fetch.ts   # authenticated fetch to the backend (server-only)
+    data.ts            # read layer: every server-side GET goes through here
+    *-actions.ts       # "use server" mutations, one file per resource
+    types.ts           # hand-written mirror of backend response shapes
+    limits.ts          # mirror of backend input bounds
+    session.ts         # httpOnly access/refresh cookies
+  i18n/
+    routing.ts         # locales + localized pathnames
+    messages/en.json, messages/pt-BR.json
+  proxy.ts             # next-intl locale routing (Next's renamed "middleware")
+tests/setup/           # vitest setup, MSW server, render-with-providers helper
+e2e/                   # Playwright specs + helpers
+```
+
+Tests sit next to the code they cover (`foo.tsx` → `foo.test.tsx`).
+
+## How data flows
+
+- **Reads:** async Server Components call functions in `src/lib/data.ts`, which go through `backendFetch`/`backendFetchJson`. The browser never calls the backend directly. Authentication is an httpOnly `access_token` cookie on the Next.js domain, forwarded as a `Bearer` header. When the token is missing or rejected, the user is redirected to `/signin`.
+- **Writes:** client components call Server Actions in `src/lib/*-actions.ts`. Actions return a result object (`{ ok: true, … } | { ok: false, code, message }`) instead of throwing, and map backend status codes and `code`s to cases the UI can show. After a successful mutation, the component calls `router.refresh()`.
+- **Streaming:** a page resolves only cheap inputs (search params, translations) and renders its header right away. Each data section fetches its own data inside its own `<Suspense>` with a matching skeleton. `app/[locale]/(app)/monthly/page.tsx` is the reference implementation. Use React `cache()` for data that several sections of one render need.
+- **URL state:** month, search, filters and page size live in search params (`?month=YYYY-MM`, `?q=`, …), not client state. Validate them and fall back to defaults silently.
+- **New backend endpoint or changed response:** update `types.ts` (and `limits.ts` for bounds), then add or adjust the `data.ts` function or server action.
+
+## Component rules
+
+- **Minimize `"use client"`.** Before you mark a component as client, ask whether all of it needs interactivity or only a small part. If only a part, extract just that part into a client component. Containers, sidebars and layout shells stay Server Components. Pass pre-rendered JSX (`React.ReactNode`) from server to client components, never component references or functions.
+- **No hardcoded user-facing text.** Every string goes in **both** `src/i18n/messages/en.json` and `src/i18n/messages/pt-BR.json`, under the matching key. Use `getTranslations` in async Server Components and `useTranslations` elsewhere. Format dates and month names with locale-aware `Intl`/`toLocaleString`, and money with the helpers in `src/lib/format.ts`, using the user's currency.
+- **Links and navigation** use `Link`, `redirect` and `useRouter` from `@/i18n/navigation` with the canonical path (e.g. `"/monthly"`), never a hardcoded localized URL. A new route also needs an entry in `pathnames` in `src/i18n/routing.ts` with a slug for each locale.
+- **Reuse before you build.** Shared building blocks already exist for dialogs, confirm dialogs, money inputs, category pickers, segmented controls and transaction rows. `DESIGN.md` names them and says when to use each one.
+- **Must work on touch and mobile.** Primary actions never depend on hover. Check every layout below the `lg` and `sm` breakpoints.
+- Don't edit files in `src/components/ui/` by hand unless you need to adapt a primitive to the design tokens. In that case, record it in `DESIGN.md`.
+
+## Testing
+
+Read `../.claude/skills/nextjs-frontend-testing/SKILL.md` before writing tests. The essentials:
+
+- Test what the user sees and does: query by role and label text, interact with `@testing-library/user-event`, and avoid asserting on implementation details.
+- Use `render` from `tests/setup/test-utils.tsx`, which wraps components in the next-intl (English messages) and theme providers.
+- Mock network calls with MSW (`tests/setup/msw-server.ts`). Unhandled requests fail the test. For server action tests, mock `@/lib/session` and `@/i18n/navigation` as the existing `*-actions.test.ts` files do.
+- Import `describe`/`it`/`expect` from `vitest` explicitly (globals are off).
+- Async Server Components and multi-page journeys (auth, create → see it listed) belong in Playwright (`e2e/`). Use the helpers in `e2e/helpers.ts`, such as signing up a fresh user.
