@@ -21,8 +21,10 @@ export async function StatementChartCard({
   selectedMonth,
   locale,
 }: StatementChartCardProps) {
-  const t = await getTranslations("creditCards");
-  const card = await getCreditCard(cardId);
+  const [t, card] = await Promise.all([
+    getTranslations("creditCards"),
+    getCreditCard(cardId),
+  ]);
   if (!card) return null;
 
   const bills = card.bills;
@@ -64,7 +66,12 @@ export async function StatementChartCard({
           />
         )}
       </div>
-      <BillsChart bills={bills} selectedMonth={selectedMonth} locale={locale} />
+      <BillsChart
+        cardId={cardId}
+        bills={bills}
+        selectedMonth={selectedMonth}
+        locale={locale}
+      />
     </div>
   );
 }

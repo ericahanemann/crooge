@@ -14,6 +14,7 @@ import { fmtCurrency, toIntlLocale } from "@/lib/format";
 import type { CreditCardBill } from "@/lib/types";
 
 interface BillsChartProps {
+  cardId: string;
   bills: CreditCardBill[];
   selectedMonth: string;
   locale: string;
@@ -37,6 +38,20 @@ export function barFill(bill: CreditCardBill, selectedMonth: string): string {
     return "color-mix(in oklch, var(--highlight) 28%, transparent)";
   }
   return "color-mix(in oklch, var(--muted-foreground) 35%, transparent)";
+}
+
+/**
+ * where a bar click navigates. Carries `?card=` along with `?month=` — the
+ * page falls back to the user's *first* card without it, so a month-only URL
+ * silently switched a second card's chart back to the first card. Exported
+ * for a direct unit test, same reason as `barFill`.
+ */
+export function billMonthHref(
+  pathname: string,
+  cardId: string,
+  month: string,
+): string {
+  return `${pathname}?${new URLSearchParams({ card: cardId, month })}`;
 }
 
 interface TooltipPayload {
@@ -72,9 +87,14 @@ function CustomTooltip({
 /**
  * recharts bar chart of all 13 months of bills
  *
- * clicking a bar updates the `?month=` search param (`router.push`), which is how the parent page decides `selectedMonth` — this chart is the only month-picker on the bills summary page
+ * clicking a bar updates the `?month=` search param (keeping `?card=`) (`router.push`), which is how the parent page decides `selectedMonth` — this chart is the only month-picker on the bills summary page
  */
-export function BillsChart({ bills, selectedMonth, locale }: BillsChartProps) {
+export function BillsChart({
+  cardId,
+  bills,
+  selectedMonth,
+  locale,
+}: BillsChartProps) {
   const router = useRouter();
   const pathname = usePathname();
   // Read directly from the auth context, same as the client dialogs
@@ -113,7 +133,9 @@ export function BillsChart({ bills, selectedMonth, locale }: BillsChartProps) {
             activeBar={false}
             // biome-ignore lint/suspicious/noExplicitAny: recharts merges bar geometry into click data
             onClick={(data: any) => {
-              router.push(`${pathname}?month=${data.month}`, { scroll: false });
+              router.push(billMonthHref(pathname, cardId, data.month), {
+                scroll: false,
+              });
             }}
           >
             {bills.map((bill) => (
