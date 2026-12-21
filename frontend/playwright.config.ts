@@ -3,6 +3,10 @@ import { defineConfig, devices } from "@playwright/test";
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
+  // Each worker is a full Chromium on top of `next start` and the backend —
+  // Playwright's default (half the cores) runs out of memory locally long
+  // before it runs out of CPU. CI keeps the default.
+  workers: process.env.CI ? undefined : 2,
   retries: process.env.CI ? 2 : 0,
   // These specs drive whole journeys (sign up, then several dialog
   // round-trips against a real backend), so the 30s default is tight.
