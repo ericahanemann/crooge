@@ -5,11 +5,14 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { useRouter } from "@/i18n/navigation";
 
 /**
- * client-side auth gate: "protected" redirects unauthenticated users to
- * /signin (used by the (app) layout); "guest" redirects already-authenticated
- * users to / (used by the (auth) layout, so a logged-in user can't land back
- * on the signin/signup form). Shows a loading state while `AuthProvider`'s
- * silent refresh bootstrap is still in flight.
+ * client-side half of the auth gate. The initial request is already gated
+ * on the server (`proxy.ts` → `lib/auth-proxy.ts`) and `AuthProvider` starts
+ * with the server's user, so a first render never blocks here. What's left
+ * is reacting to the session changing *after* load: "protected" sends the
+ * user to /signin once they sign out or a silent refresh fails (used by the
+ * (app) layout); "guest" sends them to / once they sign in (used by the
+ * (auth) layout). While that redirect is in flight it shows a loading state
+ * instead of the page it's leaving.
  */
 export function AuthGate({
   children,
@@ -31,8 +34,7 @@ export function AuthGate({
   }, [mode, status, router]);
 
   const blocked =
-    status === "loading" ||
-    (mode === "protected" && status !== "authenticated") ||
+    (mode === "protected" && status === "unauthenticated") ||
     (mode === "guest" && status === "authenticated");
 
   if (blocked) {

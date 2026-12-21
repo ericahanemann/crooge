@@ -28,14 +28,15 @@ interface MonthlyPageProps {
  * so slow sections don't block fast ones
  */
 export default async function MonthlyPage({ searchParams }: MonthlyPageProps) {
-  const {
-    month: monthParam,
-    q,
-    category,
-    pageSize: pageSizeParam,
-  } = await searchParams;
-  const locale = await getLocale();
-  const t = await getTranslations("monthly");
+  const [
+    { month: monthParam, q, category, pageSize: pageSizeParam },
+    locale,
+    t,
+  ] = await Promise.all([
+    searchParams,
+    getLocale(),
+    getTranslations("monthly"),
+  ]);
 
   // only "YYYY-MM" with a valid month (01–12) is accepted; anything else (missing,
   // malformed, out-of-range) silently falls back to the current month rather than

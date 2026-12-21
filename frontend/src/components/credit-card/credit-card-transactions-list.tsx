@@ -29,9 +29,9 @@ export async function CreditCardTransactionsList({
   month,
   locale,
 }: CreditCardTransactionsListProps) {
-  const t = await getTranslations("monthly");
-  const tCommon = await getTranslations("dialogs.common");
-  const [transactions, categories, profile] = await Promise.all([
+  const [t, tCommon, transactions, categories, profile] = await Promise.all([
+    getTranslations("monthly"),
+    getTranslations("dialogs.common"),
     getCreditCardTransactions(cardId, month),
     getCategories(),
     getProfile(),

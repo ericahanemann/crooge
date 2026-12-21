@@ -57,7 +57,7 @@ src/
   i18n/
     routing.ts         # locales + localized pathnames
     messages/en.json, messages/pt-BR.json
-  proxy.ts             # next-intl locale routing (Next's renamed "middleware")
+  proxy.ts             # next-intl locale routing + server-side auth gate (Next's renamed "middleware")
 tests/setup/           # vitest setup, MSW server, render-with-providers helper
 e2e/                   # Playwright specs + helpers
 ```
@@ -66,7 +66,8 @@ Tests sit next to the code they cover (`foo.tsx` → `foo.test.tsx`).
 
 ## How data flows
 
-- **Reads:** async Server Components call functions in `src/lib/data.ts`, which go through `backendFetch`/`backendFetchJson`. The browser never calls the backend directly. Authentication is an httpOnly `access_token` cookie on the Next.js domain, forwarded as a `Bearer` header. When the token is missing or rejected, the user is redirected to `/signin`.
+- **Reads:** async Server Components call functions in `src/lib/data.ts`, which go through `backendFetch`/`backendFetchJson`. The browser never calls the backend directly. Authentication is an httpOnly `access_token` cookie on the Next.js domain, forwarded as a `Bearer` header.
+- **Auth gate:** runs on the server, in `proxy.ts` (`src/lib/auth-proxy.ts`), before anything renders. It refreshes an expired access token from the refresh token, redirects signed-out visitors from app pages to `/signin`, and redirects signed-in users away from `/signin`/`/signup`. The locale layout passes the server's `/me` result to `AuthProvider` as a promise, so the first render already knows the user: never gate a first render on a client-side round trip. `AuthGate` only handles the session ending or starting after load (sign-out, a failed silent refresh, a completed sign-in). If the backend rejects a token mid-render, `backendFetch` still redirects to `/signin`.
 - **Writes:** client components call Server Actions in `src/lib/*-actions.ts`. Actions return a result object (`{ ok: true, … } | { ok: false, code, message }`) instead of throwing, and map backend status codes and `code`s to cases the UI can show. After a successful mutation, the component calls `router.refresh()`.
 - **Streaming:** a page resolves only cheap inputs (search params, translations) and renders its header right away. Each data section fetches its own data inside its own `<Suspense>` with a matching skeleton. `app/[locale]/(app)/monthly/page.tsx` is the reference implementation. Use React `cache()` for data that several sections of one render need.
 - **URL state:** month, search, filters and page size live in search params (`?month=YYYY-MM`, `?q=`, …), not client state. Validate them and fall back to defaults silently.

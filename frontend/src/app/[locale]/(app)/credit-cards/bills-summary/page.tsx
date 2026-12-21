@@ -20,9 +20,22 @@ interface BillsSummaryPageProps {
 export default async function BillsSummaryPage({
   searchParams,
 }: BillsSummaryPageProps) {
-  const { card: rawCard, month: rawMonth } = await searchParams;
-  const locale = await getLocale();
-  const t = await getTranslations("creditCards");
+  const [{ card: rawCard, month: rawMonth }, locale, t] = await Promise.all([
+    searchParams,
+    getLocale(),
+    getTranslations("creditCards"),
+  ]);
+
+  // Start the requested card's detail alongside the card list instead of
+  // after it: the list only validates `?card=` (and supplies the first-card
+  // fallback), so when the param is present (card switches and chart clicks
+  // both set it) the two requests overlap. `getCreditCard` is `cache()`d, so
+  // `StatementChartCard` reuses this same promise. A stale or foreign id
+  // 404s into `null` and is never used; the no-op `catch` only keeps a
+  // backend failure on an unused promise from surfacing as an unhandled
+  // rejection (wherever it *is* awaited, it still throws).
+  const requestedCard = rawCard ? getCreditCard(rawCard) : null;
+  requestedCard?.catch(() => {});
 
   const cards = await getCreditCards();
   const matched = cards.find((c) => c.id === rawCard) ?? cards[0];
@@ -41,14 +54,18 @@ export default async function BillsSummaryPage({
   }
 
   const selectedCard = matched.id;
-  const card = await getCreditCard(selectedCard);
 
   // falls back to the current month if `?month=` is missing or doesn't match any
-  // known bill (covers both an absent param and a stale/tampered one)
-  const selectedMonth =
-    rawMonth && card?.bills.some((b) => b.month === rawMonth)
-      ? rawMonth
-      : matched.currentMonth;
+  // known bill (covers both an absent param and a stale/tampered one). Only a
+  // present `?month=` needs the bill list to check against; without one, the
+  // month comes straight from the card summary and nothing waits on the detail.
+  let selectedMonth = matched.currentMonth;
+  if (rawMonth) {
+    const card = await (selectedCard === rawCard
+      ? requestedCard
+      : getCreditCard(selectedCard));
+    if (card?.bills.some((b) => b.month === rawMonth)) selectedMonth = rawMonth;
+  }
 
   return (
     <div className="flex flex-col flex-1 overflow-hidden">

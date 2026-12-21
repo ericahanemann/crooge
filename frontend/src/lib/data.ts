@@ -1,6 +1,11 @@
 import { cache } from "react";
-import type { AuthUser } from "./auth-api";
-import { BackendError, backendFetchJson } from "./backend-fetch";
+import { ApiError, type AuthUser, getMe } from "./auth-api";
+import {
+  BackendError,
+  backendFetchJson,
+  redirectToSignin,
+} from "./backend-fetch";
+import { getAccessToken } from "./session";
 import type {
   Category,
   CategoryKind,
@@ -29,15 +34,34 @@ const MAX_BILLS_PAGE_SIZE = 60;
 // the backend splits card detail/bills across separate endpoints.
 
 /**
+ * The signed-in user, or `null` when there's no session or the backend
+ * rejects the token. Never redirects, unlike every other read here: the
+ * locale layout calls it for *every* page, sign-in included, to seed
+ * `AuthProvider` (see `app/[locale]/layout.tsx`), and a redirect from the
+ * sign-in page's own render would loop.
+ */
+export const getSessionUser = cache(async (): Promise<AuthUser | null> => {
+  const token = await getAccessToken();
+  if (!token) return null;
+  try {
+    return await getMe(token);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) return null;
+    throw error;
+  }
+});
+
+/**
  * The signed-in user's profile/preferences — mainly fetched here for
  * `currency` (display formatting, never a data fetch concern of its own
- * elsewhere). Wrapped in React's `cache()` because several independent
- * `<Suspense>`-streamed sections on the same page (see `monthly/page.tsx`,
- * `current-bill/page.tsx`) each need it; this de-dupes those into one
- * `/me` request per render pass instead of one per section.
+ * elsewhere). Built on `getSessionUser`, and `cache()`d, so the locale
+ * layout and every `<Suspense>`-streamed section on the page (see
+ * `monthly/page.tsx`, `current-bill/page.tsx`) share one `/me` request per
+ * render pass. Redirects to `/signin` like any other authenticated read.
  */
 export const getProfile = cache(async (): Promise<AuthUser> => {
-  return backendFetchJson<AuthUser>("/me");
+  const user = await getSessionUser();
+  return user ?? redirectToSignin();
 });
 
 export async function getMonthlySummary(month: string) {
@@ -63,9 +87,17 @@ export async function getMonthlyTransactions(
   return backendFetchJson<TransactionsPage>(`/transactions?${params}`);
 }
 
-export async function getCreditCards(): Promise<CreditCardSummary[]> {
-  return backendFetchJson<CreditCardSummary[]>("/credit-cards");
-}
+/**
+ * `cache()`d like `getProfile`: the credit card pages read the card list in
+ * the page itself (to pick the selected card) and again in a streamed
+ * section. Next already de-dupes identical GET `fetch`es within a render, so
+ * this isn't about the network — it skips re-parsing the same JSON and keeps
+ * the de-dupe explicit instead of depending on fetch memoization.
+ */
+export const getCreditCards = cache(
+  async (): Promise<CreditCardSummary[]> =>
+    backendFetchJson<CreditCardSummary[]>("/credit-cards"),
+);
 
 /**
  * A card only has a persisted `CreditCardBill` row for cycles a transaction
@@ -86,7 +118,7 @@ function withCurrentBill(
 }
 
 /** Without `id`, uses the user's first card (the app only ever shows one card's worth of UI at a time, and there's no "add a card" flow yet). Returns `null` if the user has no cards, or the given `id` doesn't belong to them. */
-export async function getCreditCard(
+export const getCreditCard = cache(async function getCreditCard(
   id?: string,
 ): Promise<CreditCardDetail | null> {
   let cardId = id;
@@ -116,7 +148,7 @@ export async function getCreditCard(
     if (error instanceof BackendError && error.status === 404) return null;
     throw error;
   }
-}
+});
 
 export async function getCreditCardTransactions(
   cardId: string,
@@ -127,8 +159,7 @@ export async function getCreditCardTransactions(
   );
 }
 
-export async function getCategories(kind?: CategoryKind): Promise<Category[]> {
-  return backendFetchJson<Category[]>(
-    `/categories${kind ? `?kind=${kind}` : ""}`,
-  );
-}
+export const getCategories = cache(
+  async (kind?: CategoryKind): Promise<Category[]> =>
+    backendFetchJson<Category[]>(`/categories${kind ? `?kind=${kind}` : ""}`),
+);

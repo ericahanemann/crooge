@@ -3,7 +3,9 @@ import { AuthGate } from "@/components/common/auth-gate";
 /**
  * bare flex shell for `/signin` and `/signup` — no sidebar/header, unlike `(app)`'s `AppLayout`
  *
- * `AuthGate` in "guest" mode bounces already-authenticated users to `/`
+ * already-authenticated users are redirected to `/` by `proxy.ts` before
+ * render; `AuthGate` in "guest" mode does the same once a sign-in completes
+ * on this page
  */
 export default function AuthLayout({
   children,

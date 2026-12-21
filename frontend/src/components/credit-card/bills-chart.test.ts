@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CreditCardBill } from "@/lib/types";
-import { barFill } from "./bills-chart";
+import { barFill, billMonthHref } from "./bills-chart";
 
 function bill(
   status: CreditCardBill["status"],
@@ -26,5 +26,13 @@ describe("barFill", () => {
     const paid = barFill(bill("paid"), "2026-11");
     const current = barFill(bill("current"), "2026-11");
     expect(paid).not.toBe(current);
+  });
+});
+
+describe("billMonthHref", () => {
+  it("keeps the selected card in the URL so a bar click doesn't fall back to the first card", () => {
+    expect(
+      billMonthHref("/en/credit-cards/bills-summary", "card-2", "2027-01"),
+    ).toBe("/en/credit-cards/bills-summary?card=card-2&month=2027-01");
   });
 });
