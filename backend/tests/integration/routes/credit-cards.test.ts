@@ -1,6 +1,18 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { app } from "../../../src/app.ts";
-import { getCycleForDate } from "../../../src/modules/credit-cards/billing-cycle.ts";
+import {
+  cardSchedules,
+  getCycleForDate,
+} from "../../../src/modules/credit-cards/billing-cycle.ts";
 import {
   createTestCreditCard,
   createTestCreditCardWithBill,
@@ -188,69 +200,162 @@ describe("credit cards routes", () => {
       expect(response.statusCode).toBe(404);
     });
 
-    it("doesn't re-key existing bills when closingDay/dueDay change, but refreshes an unpaid bill's stored dates", async () => {
-      const user = await createTestUser();
-      const { card, bill } = await createTestCreditCardWithBill(user.id, {
-        card: { closingDay: 10, dueDay: 20 },
+    describe("changing the closing/due day", () => {
+      // Which cycle an edit applies from depends on today's date, so these
+      // pin the clock (Date only — timers and I/O stay real).
+      beforeEach(() => {
+        vi.useFakeTimers({ toFake: ["Date"] });
+        vi.setSystemTime(new Date("2026-03-05T12:00:00Z"));
       });
 
-      const response = await app.inject({
-        method: "PATCH",
-        url: `/api/v1/credit-cards/${card.id}`,
-        headers: await authHeader(user.id),
-        payload: {
-          name: card.name,
-          brand: "visa",
-          limit: Number(card.limit),
-          closingDay: 5,
-          dueDay: 15,
-        },
+      afterEach(() => {
+        vi.useRealTimers();
       });
 
-      expect(response.statusCode).toBe(200);
-      const updatedBill = await prisma.creditCardBill.findUniqueOrThrow({
-        where: { id: bill.id },
-      });
-      expect(updatedBill.cycleMonth).toBe(bill.cycleMonth);
-      const [year, month] = bill.cycleMonth.split("-").map(Number) as [
-        number,
-        number,
-      ];
-      expect(updatedBill.closingDate).toEqual(
-        new Date(Date.UTC(year, month - 1, 5)),
-      );
-      expect(updatedBill.dueDate).toEqual(
-        new Date(Date.UTC(year, month - 1, 15)),
-      );
-    });
+      function utc(year: number, month: number, day: number) {
+        return new Date(Date.UTC(year, month - 1, day));
+      }
 
-    it("leaves a paid bill's stored dates untouched when closingDay/dueDay change", async () => {
-      const user = await createTestUser();
-      const { card, bill } = await createTestCreditCardWithBill(user.id, {
-        card: { closingDay: 10, dueDay: 20 },
-        paidAt: new Date(),
-        paidAmount: 0,
+      async function patchSchedule(
+        userId: string,
+        card: Awaited<ReturnType<typeof createTestCreditCard>>,
+        closingDay: number,
+        dueDay: number,
+      ) {
+        return app.inject({
+          method: "PATCH",
+          url: `/api/v1/credit-cards/${card.id}`,
+          headers: await authHeader(userId),
+          payload: {
+            name: card.name,
+            brand: "visa",
+            limit: Number(card.limit),
+            closingDay,
+            dueDay,
+          },
+        });
+      }
+
+      it("applies from the open cycle when the new closing day is still ahead, refreshing that bill's dates", async () => {
+        const user = await createTestUser();
+        const { card, bill } = await createTestCreditCardWithBill(user.id, {
+          card: { closingDay: 10, dueDay: 20 },
+        });
+        expect(bill.cycleMonth).toBe("2026-03");
+
+        const response = await patchSchedule(user.id, card, 12, 22);
+
+        expect(response.statusCode).toBe(200);
+        const updatedBill = await prisma.creditCardBill.findUniqueOrThrow({
+          where: { id: bill.id },
+        });
+        expect(updatedBill.cycleMonth).toBe("2026-03");
+        expect(updatedBill.closingDate).toEqual(utc(2026, 3, 12));
+        expect(updatedBill.dueDate).toEqual(utc(2026, 3, 22));
+
+        const schedules = await prisma.creditCardSchedule.findMany({
+          where: { creditCardId: card.id },
+          orderBy: { effectiveFrom: "asc" },
+        });
+        expect(
+          schedules.map(({ effectiveFrom, closingDay, dueDay }) => ({
+            effectiveFrom,
+            closingDay,
+            dueDay,
+          })),
+        ).toEqual([
+          { effectiveFrom: "0000-01", closingDay: 10, dueDay: 20 },
+          { effectiveFrom: "2026-03", closingDay: 12, dueDay: 22 },
+        ]);
       });
 
-      const response = await app.inject({
-        method: "PATCH",
-        url: `/api/v1/credit-cards/${card.id}`,
-        headers: await authHeader(user.id),
-        payload: {
-          name: card.name,
-          brand: "visa",
-          limit: Number(card.limit),
-          closingDay: 5,
-          dueDay: 15,
-        },
+      it("keeps every bill before the change on its original dates and purchases, paid or not", async () => {
+        const user = await createTestUser();
+        const card = await createTestCreditCard(user.id, {
+          closingDay: 10,
+          dueDay: 20,
+        });
+        const billFor = (cycleMonth: string, month: number, paid = false) =>
+          prisma.creditCardBill.create({
+            data: {
+              creditCardId: card.id,
+              cycleMonth,
+              closingDate: utc(2026, month, 10),
+              dueDate: utc(2026, month, 20),
+              paidAt: paid ? utc(2026, month, 15) : null,
+              paidAmount: paid ? 30 : null,
+            },
+          });
+        const paidJanuary = await billFor("2026-01", 1, true);
+        const unpaidFebruary = await billFor("2026-02", 2);
+        const openMarch = await billFor("2026-03", 3);
+        const futureApril = await billFor("2026-04", 4);
+        await createTestTransaction(user.id, {
+          creditCardId: card.id,
+          paymentMethod: "CREDIT",
+          amount: 40,
+          date: utc(2026, 1, 15),
+        });
+
+        // Closing on the 5th would already have closed March's cycle today
+        // (Mar 5), so the change waits for April's.
+        const response = await patchSchedule(user.id, card, 5, 15);
+        expect(response.statusCode).toBe(200);
+
+        for (const before of [paidJanuary, unpaidFebruary, openMarch]) {
+          const after = await prisma.creditCardBill.findUniqueOrThrow({
+            where: { id: before.id },
+          });
+          expect(after.closingDate).toEqual(before.closingDate);
+          expect(after.dueDate).toEqual(before.dueDate);
+        }
+        const april = await prisma.creditCardBill.findUniqueOrThrow({
+          where: { id: futureApril.id },
+        });
+        expect(april.closingDate).toEqual(utc(2026, 4, 5));
+        expect(april.dueDate).toEqual(utc(2026, 4, 15));
+
+        // February's window is still Jan 10 – Feb 10, so the Jan 15 purchase
+        // stays on it rather than moving under the new closing day.
+        const transactions = await app.inject({
+          method: "GET",
+          url: `/api/v1/credit-cards/${card.id}/transactions?month=2026-02`,
+          headers: await authHeader(user.id),
+        });
+        expect(transactions.statusCode).toBe(200);
+        expect(
+          (transactions.json() as { amount: number }[]).map((t) => t.amount),
+        ).toEqual([-40]);
       });
 
-      expect(response.statusCode).toBe(200);
-      const unchangedBill = await prisma.creditCardBill.findUniqueOrThrow({
-        where: { id: bill.id },
+      it("replaces an earlier change made for the same cycle instead of stacking another", async () => {
+        const user = await createTestUser();
+        const card = await createTestCreditCard(user.id, {
+          closingDay: 10,
+          dueDay: 20,
+        });
+
+        expect((await patchSchedule(user.id, card, 12, 22)).statusCode).toBe(
+          200,
+        );
+        expect((await patchSchedule(user.id, card, 14, 24)).statusCode).toBe(
+          200,
+        );
+
+        const schedules = await prisma.creditCardSchedule.findMany({
+          where: { creditCardId: card.id },
+          orderBy: { effectiveFrom: "asc" },
+        });
+        expect(
+          schedules.map(({ effectiveFrom, closingDay }) => ({
+            effectiveFrom,
+            closingDay,
+          })),
+        ).toEqual([
+          { effectiveFrom: "0000-01", closingDay: 10 },
+          { effectiveFrom: "2026-03", closingDay: 14 },
+        ]);
       });
-      expect(unchangedBill.closingDate).toEqual(bill.closingDate);
-      expect(unchangedBill.dueDate).toEqual(bill.dueDate);
     });
   });
 
@@ -385,7 +490,7 @@ describe("credit cards routes", () => {
         closingDay: 10,
         dueDay: 20,
       });
-      const current = getCycleForDate(card.closingDay, card.dueDay, new Date());
+      const current = getCycleForDate(cardSchedules(card), new Date());
 
       // a bill from 2 cycles ago that was never paid off
       await prisma.creditCardBill.create({
@@ -432,7 +537,7 @@ describe("credit cards routes", () => {
         closingDay: 10,
         dueDay: 20,
       });
-      const current = getCycleForDate(card.closingDay, card.dueDay, new Date());
+      const current = getCycleForDate(cardSchedules(card), new Date());
 
       await prisma.creditCardBill.create({
         data: {
@@ -567,7 +672,7 @@ describe("credit cards routes", () => {
         closingDay: 10,
         dueDay: 20,
       });
-      const current = getCycleForDate(card.closingDay, card.dueDay, new Date());
+      const current = getCycleForDate(cardSchedules(card), new Date());
 
       await prisma.creditCardBill.create({
         data: {
@@ -621,7 +726,7 @@ describe("credit cards routes", () => {
         closingDay: 10,
         dueDay: 20,
       });
-      const cycle = getCycleForDate(card.closingDay, card.dueDay, new Date());
+      const cycle = getCycleForDate(cardSchedules(card), new Date());
 
       const lastDayOfCycle = new Date(
         Date.UTC(

@@ -3,6 +3,7 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { prisma } from "../../../lib/prisma.ts";
 import { getAvailableCredit } from "../bill.ts";
+import { cardSchedules, schedulesInclude } from "../billing-cycle.ts";
 import { creditCardSummaryResponseSchema } from "../schemas.ts";
 import { serializeCreditCardSummary } from "../serialize.ts";
 
@@ -23,11 +24,15 @@ export async function listCreditCards(app: FastifyInstance) {
       const cards = await prisma.creditCard.findMany({
         where: { userId: request.user.sub, archivedAt: null },
         orderBy: { createdAt: "asc" },
+        include: schedulesInclude,
       });
 
       const serialized = await Promise.all(
         cards.map(async (card) =>
-          serializeCreditCardSummary(card, await getAvailableCredit(card)),
+          serializeCreditCardSummary(
+            card,
+            await getAvailableCredit(card, cardSchedules(card)),
+          ),
         ),
       );
 

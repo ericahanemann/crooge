@@ -1,5 +1,9 @@
 import { prisma } from "../../lib/prisma.ts";
-import { ensureBills } from "../credit-cards/billing-cycle.ts";
+import {
+  cardSchedules,
+  ensureBills,
+  schedulesInclude,
+} from "../credit-cards/billing-cycle.ts";
 import { occurrenceInRange } from "./generate-occurrences.ts";
 
 /**
@@ -49,7 +53,11 @@ export async function materializeRecurringOccurrences(
       startDate: { lt: rangeEnd },
       OR: [{ endDate: null }, { endDate: { gt: rangeStart } }],
     },
-    include: { creditCard: { select: { closingDay: true, dueDay: true } } },
+    include: {
+      creditCard: {
+        select: { closingDay: true, dueDay: true, ...schedulesInclude },
+      },
+    },
   });
 
   const due = series.flatMap((s) => {
@@ -92,8 +100,7 @@ export async function materializeRecurringOccurrences(
       await ensureBills(
         tx,
         creditCardId,
-        card.closingDay,
-        card.dueDay,
+        cardSchedules(card),
         entries.map(({ date }) => date),
       );
     }

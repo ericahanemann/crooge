@@ -6,7 +6,12 @@ import {
 } from "../../../http/schemas/common.ts";
 import { prisma } from "../../../lib/prisma.ts";
 import { billStatus, getAvailableCredit, getBillAmount } from "../bill.ts";
-import { getCycleForDate } from "../billing-cycle.ts";
+import {
+  cardSchedules,
+  cycleDateFilter,
+  getCycleForDate,
+  schedulesInclude,
+} from "../billing-cycle.ts";
 import { creditCardDetailResponseSchema } from "../schemas.ts";
 import { serializeCreditCardSummary } from "../serialize.ts";
 
@@ -32,14 +37,15 @@ export async function getCreditCard(app: FastifyInstance) {
 
       const card = await prisma.creditCard.findFirst({
         where: { id, userId: request.user.sub },
+        include: schedulesInclude,
       });
       if (!card) {
         return reply.status(404).send({ message: "credit card not found" });
       }
 
+      const schedules = cardSchedules(card);
       const { cycleMonth, closingDate, dueDate } = getCycleForDate(
-        card.closingDay,
-        card.dueDay,
+        schedules,
         new Date(),
       );
 
@@ -50,8 +56,8 @@ export async function getCreditCard(app: FastifyInstance) {
               creditCardId_cycleMonth: { creditCardId: card.id, cycleMonth },
             },
           }),
-          getBillAmount(card.id, closingDate),
-          getAvailableCredit(card),
+          getBillAmount(card.id, cycleDateFilter(schedules, cycleMonth)),
+          getAvailableCredit(card, schedules),
           prisma.creditCardBill.count({
             where: {
               creditCardId: card.id,

@@ -7,7 +7,7 @@ import {
   requiredText,
 } from "../../../http/schemas/common.ts";
 import { prisma } from "../../../lib/prisma.ts";
-import { ensureBill } from "../billing-cycle.ts";
+import { cardSchedules, ensureBill, SCHEDULE_START } from "../billing-cycle.ts";
 import {
   creditCardBrandSchema,
   creditCardSummaryResponseSchema,
@@ -72,16 +72,17 @@ export async function createCreditCard(app: FastifyInstance) {
           limit: body.limit,
           closingDay: body.closingDay,
           dueDay: body.dueDay,
+          schedules: {
+            create: {
+              effectiveFrom: SCHEDULE_START,
+              closingDay: body.closingDay,
+              dueDay: body.dueDay,
+            },
+          },
         },
       });
 
-      await ensureBill(
-        prisma,
-        card.id,
-        card.closingDay,
-        card.dueDay,
-        new Date(),
-      );
+      await ensureBill(prisma, card.id, cardSchedules(card), new Date());
 
       return reply
         .status(201)

@@ -1,8 +1,15 @@
 import type { CreditCard, Prisma } from "../../generated/prisma/client.ts";
 import { prisma } from "../../lib/prisma.ts";
-import { cycleDateFilter, getCycleForDate } from "./billing-cycle.ts";
+import {
+  type CardSchedule,
+  cycleDateFilter,
+  getCycleForDate,
+} from "./billing-cycle.ts";
 
 type DbClient = Prisma.TransactionClient | typeof prisma;
+
+/** A cycle's purchase window, as returned by `cycleDateFilter`. */
+type CycleWindow = { gte: Date; lt: Date };
 
 /**
  * A bill's amount is always computed from its transactions rather than
@@ -14,12 +21,12 @@ type DbClient = Prisma.TransactionClient | typeof prisma;
  */
 export async function getBillAmount(
   creditCardId: string,
-  closingDate: Date,
+  window: CycleWindow,
   client: DbClient = prisma,
 ): Promise<number> {
   const aggregate = await client.transaction.aggregate({
     _sum: { amount: true },
-    where: { creditCardId, date: cycleDateFilter(closingDate) },
+    where: { creditCardId, date: window },
   });
 
   return Number(aggregate._sum.amount ?? 0);
@@ -30,16 +37,15 @@ export async function getBillAmount(
  * one per bill: fetches every transaction across the combined date range,
  * then sums each bill's own window in memory (in integer cents, so the
  * totals match what a SQL SUM over `Decimal(12,2)` would return). Results
- * are in the same order as `closingDates`.
+ * are in the same order as `windows`.
  */
 export async function getBillAmounts(
   creditCardId: string,
-  closingDates: Date[],
+  windows: CycleWindow[],
   client: DbClient = prisma,
 ): Promise<number[]> {
-  if (closingDates.length === 0) return [];
+  if (windows.length === 0) return [];
 
-  const windows = closingDates.map(cycleDateFilter);
   const earliest = Math.min(...windows.map((w) => w.gte.getTime()));
   const latest = Math.max(...windows.map((w) => w.lt.getTime()));
 
@@ -80,14 +86,11 @@ export function billStatus(
 
 /** `limit` minus whatever's outstanding on the currently open cycle (0 if it's already been paid off). See `getBillAmount` re: the optional `client`. */
 export async function getAvailableCredit(
-  card: Pick<CreditCard, "id" | "limit" | "closingDay" | "dueDay">,
+  card: Pick<CreditCard, "id" | "limit">,
+  schedules: CardSchedule[],
   client: DbClient = prisma,
 ): Promise<number> {
-  const { cycleMonth, closingDate } = getCycleForDate(
-    card.closingDay,
-    card.dueDay,
-    new Date(),
-  );
+  const { cycleMonth } = getCycleForDate(schedules, new Date());
 
   const bill = await client.creditCardBill.findUnique({
     where: { creditCardId_cycleMonth: { creditCardId: card.id, cycleMonth } },
@@ -95,7 +98,11 @@ export async function getAvailableCredit(
 
   const outstanding = bill?.paidAt
     ? 0
-    : await getBillAmount(card.id, closingDate, client);
+    : await getBillAmount(
+        card.id,
+        cycleDateFilter(schedules, cycleMonth),
+        client,
+      );
 
   return Number(card.limit) - outstanding;
 }

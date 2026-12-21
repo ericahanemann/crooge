@@ -12,7 +12,13 @@ import {
 } from "../../../http/schemas/common.ts";
 import { prisma } from "../../../lib/prisma.ts";
 import { getAvailableCredit } from "../../credit-cards/bill.ts";
-import { ensureBill, ensureBills } from "../../credit-cards/billing-cycle.ts";
+import {
+  type CardSchedule,
+  cardSchedules,
+  ensureBill,
+  ensureBills,
+  schedulesInclude,
+} from "../../credit-cards/billing-cycle.ts";
 import {
   generateInstallments,
   type Occurrence,
@@ -156,20 +162,26 @@ export async function createTransaction(app: FastifyInstance) {
         return reply.status(201).send([serializeTransaction(transaction)]);
       }
 
-      let card: Pick<
-        CreditCard,
-        "id" | "limit" | "closingDay" | "dueDay"
-      > | null = null;
+      let card: Pick<CreditCard, "id" | "limit"> | null = null;
+      let schedules: CardSchedule[] = [];
       if (body.paymentMethod === "credit") {
-        card = await prisma.creditCard.findFirst({
+        const found = await prisma.creditCard.findFirst({
           where: { id: body.creditCardId, userId, archivedAt: null },
-          select: { id: true, limit: true, closingDay: true, dueDay: true },
+          select: {
+            id: true,
+            limit: true,
+            closingDay: true,
+            dueDay: true,
+            ...schedulesInclude,
+          },
         });
-        if (!card) {
+        if (!found) {
           return reply.status(404).send({ message: "credit card not found" });
         }
+        card = found;
+        schedules = cardSchedules(found);
 
-        const available = await getAvailableCredit(card);
+        const available = await getAvailableCredit(card, schedules);
         if (body.amount > available) {
           return reply.status(422).send({
             message: "purchase exceeds available credit",
@@ -203,13 +215,7 @@ export async function createTransaction(app: FastifyInstance) {
           });
 
           if (resolvedCreditCardId && card) {
-            await ensureBill(
-              tx,
-              resolvedCreditCardId,
-              card.closingDay,
-              card.dueDay,
-              startDate,
-            );
+            await ensureBill(tx, resolvedCreditCardId, schedules, startDate);
           }
 
           const row = await tx.transaction.create({
@@ -261,8 +267,7 @@ export async function createTransaction(app: FastifyInstance) {
           await ensureBills(
             tx,
             resolvedCreditCardId,
-            card.closingDay,
-            card.dueDay,
+            schedules,
             occurrences.map((occurrence) => occurrence.date),
           );
         }

@@ -6,6 +6,70 @@ export interface BillingCycle {
   dueDate: Date;
 }
 
+/** One entry of a card's schedule history — a `CreditCardSchedule` row, see `schema.prisma`. */
+export interface CardSchedule {
+  effectiveFrom: string;
+  closingDay: number;
+  dueDay: number;
+}
+
+/** `effectiveFrom` of a card's first schedule — sorts before every real "YYYY-MM" cycle key. */
+export const SCHEDULE_START = "0000-01";
+
+/** Prisma `include`/`select` fragment loading a card's schedule history in the shape `cardSchedules` expects. */
+export const schedulesInclude = {
+  schedules: {
+    select: { effectiveFrom: true, closingDay: true, dueDay: true },
+    orderBy: { effectiveFrom: "asc" },
+  },
+} satisfies Prisma.CreditCardInclude;
+
+/**
+ * A card's schedule history, oldest first. A card with no `CreditCardSchedule`
+ * rows (or loaded without them) falls back to its own `closingDay`/`dueDay`
+ * for every cycle — which is exactly right for a card that's never had its
+ * schedule changed.
+ */
+export function cardSchedules(card: {
+  closingDay: number;
+  dueDay: number;
+  schedules?: CardSchedule[];
+}): CardSchedule[] {
+  if (card.schedules && card.schedules.length > 0) {
+    return [...card.schedules].sort((a, b) =>
+      a.effectiveFrom.localeCompare(b.effectiveFrom),
+    );
+  }
+  return [
+    {
+      effectiveFrom: SCHEDULE_START,
+      closingDay: card.closingDay,
+      dueDay: card.dueDay,
+    },
+  ];
+}
+
+/** The schedule in effect for `cycleMonth`: the latest one starting on or before it, or the earliest one for cycles predating the whole history. */
+function scheduleFor(
+  schedules: CardSchedule[],
+  cycleMonth: string,
+): CardSchedule {
+  const [first] = schedules;
+  if (!first) throw new Error("a card always has at least one schedule");
+  let found = first;
+  for (const schedule of schedules) {
+    if (schedule.effectiveFrom > cycleMonth) break;
+    found = schedule;
+  }
+  return found;
+}
+
+export function shiftCycleMonth(cycleMonth: string, delta: number): string {
+  const [year, month] = cycleMonth.split("-").map(Number) as [number, number];
+  const shifted = new Date(Date.UTC(year, month - 1 + delta, 1));
+  return shifted.toISOString().slice(0, 7);
+}
+
 /**
  * Whether `dueDay` falls in the same calendar month as `closingDay`, or the
  * month after. Inferred from the day numbers alone (no separate field):
@@ -30,91 +94,88 @@ function dueDateForClosing(
   return new Date(Date.UTC(dueYear, dueMonthIndex, dueDay));
 }
 
+/** Closing/due dates of an already-keyed cycle, under whichever schedule was in effect for it. */
+export function datesForCycleMonth(
+  schedules: CardSchedule[],
+  cycleMonth: string,
+): { closingDate: Date; dueDate: Date } {
+  const { closingDay, dueDay } = scheduleFor(schedules, cycleMonth);
+  const [year, month] = cycleMonth.split("-").map(Number) as [number, number];
+  const closingDate = new Date(Date.UTC(year, month - 1, closingDay));
+  const dueDate = dueDateForClosing(closingDate, closingDay, dueDay);
+  return { closingDate, dueDate };
+}
+
 /**
- * A purchase made before `closingDay` of a month belongs to the cycle that
+ * A purchase made before its month's closing date belongs to the cycle that
  * closes that month; made on or after it, the cycle has already closed for
  * the day, so it rolls into next month's cycle. `cycleMonth` is keyed by the
  * closing month (this becomes the API's `CreditCardBill.month` field).
  */
 export function getCycleForDate(
-  closingDay: number,
-  dueDay: number,
+  schedules: CardSchedule[],
   date: Date,
 ): BillingCycle {
-  const day = date.getUTCDate();
-  let cycleYear = date.getUTCFullYear();
-  let cycleMonthIndex = date.getUTCMonth();
-
-  if (day >= closingDay) {
-    cycleMonthIndex += 1;
-    if (cycleMonthIndex > 11) {
-      cycleMonthIndex = 0;
-      cycleYear += 1;
-    }
+  const sameMonth = date.toISOString().slice(0, 7);
+  const sameMonthDates = datesForCycleMonth(schedules, sameMonth);
+  if (date < sameMonthDates.closingDate) {
+    return { cycleMonth: sameMonth, ...sameMonthDates };
   }
 
-  const closingDate = new Date(
-    Date.UTC(cycleYear, cycleMonthIndex, closingDay),
-  );
-
-  const dueDate = dueDateForClosing(closingDate, closingDay, dueDay);
-
-  const cycleMonth = `${cycleYear}-${String(cycleMonthIndex + 1).padStart(2, "0")}`;
-
-  return { cycleMonth, closingDate, dueDate };
+  const nextMonth = shiftCycleMonth(sameMonth, 1);
+  return {
+    cycleMonth: nextMonth,
+    ...datesForCycleMonth(schedules, nextMonth),
+  };
 }
 
 /**
- * Prisma `date` filter for the transactions belonging to the cycle that
- * closes on `closingDate`: from the previous closing day (inclusive) up to
- * this one (exclusive). Must agree with `getCycleForDate`, which rolls a
- * purchase made on the closing day itself into the next cycle — every query
- * that windows a cycle goes through here so the two can't drift apart again.
+ * Prisma `date` filter for the transactions belonging to `cycleMonth`: from
+ * the previous cycle's closing date (inclusive) up to this one's
+ * (exclusive), each under its own schedule — so a cycle straddling a
+ * schedule change is shorter or longer than a month rather than leaving a
+ * gap or overlapping its neighbour. Must agree with `getCycleForDate`, which
+ * rolls a purchase made on the closing day itself into the next cycle —
+ * every query that windows a cycle goes through here so the two can't drift
+ * apart again.
  */
-export function cycleDateFilter(closingDate: Date): { gte: Date; lt: Date } {
-  const previousClosing = new Date(
-    Date.UTC(
-      closingDate.getUTCFullYear(),
-      closingDate.getUTCMonth() - 1,
-      closingDate.getUTCDate(),
-    ),
+export function cycleDateFilter(
+  schedules: CardSchedule[],
+  cycleMonth: string,
+): { gte: Date; lt: Date } {
+  const previous = datesForCycleMonth(
+    schedules,
+    shiftCycleMonth(cycleMonth, -1),
   );
-  return { gte: previousClosing, lt: closingDate };
+  const current = datesForCycleMonth(schedules, cycleMonth);
+  return { gte: previous.closingDate, lt: current.closingDate };
 }
 
-/** Inverse of the `cycleMonth` half of `getCycleForDate`: given a "YYYY-MM" key, the closing date of that cycle. */
-export function closingDateForCycleMonth(
+/**
+ * The first cycle an edited closing day applies to: the currently open
+ * cycle, if it would still be open under the new closing day — otherwise
+ * the one after it, so an edit never retroactively closes a cycle that's
+ * open right now. Every cycle before this one keeps the schedule it had.
+ */
+export function firstCycleForNewSchedule(
+  schedules: CardSchedule[],
   closingDay: number,
-  cycleMonth: string,
-): Date {
+  now: Date,
+): string {
+  const { cycleMonth } = getCycleForDate(schedules, now);
   const [year, month] = cycleMonth.split("-").map(Number) as [number, number];
-  return new Date(Date.UTC(year, month - 1, closingDay));
-}
-
-/** Re-derives `closingDate`/`dueDate` for an already-keyed cycle under a (possibly just-edited) closing/due day — used to refresh unpaid `CreditCardBill` rows after a schedule edit, without re-keying which transactions belong to which cycle. */
-export function datesForCycleMonth(
-  closingDay: number,
-  dueDay: number,
-  cycleMonth: string,
-): { closingDate: Date; dueDate: Date } {
-  const closingDate = closingDateForCycleMonth(closingDay, cycleMonth);
-  const dueDate = dueDateForClosing(closingDate, closingDay, dueDay);
-  return { closingDate, dueDate };
+  const newClosingDate = new Date(Date.UTC(year, month - 1, closingDay));
+  return now < newClosingDate ? cycleMonth : shiftCycleMonth(cycleMonth, 1);
 }
 
 /** Upserts the `CreditCardBill` row for whichever cycle `date` falls into, so it always exists to hold `paidAt`/`paidAmount`. */
 export async function ensureBill(
   tx: Prisma.TransactionClient,
   creditCardId: string,
-  closingDay: number,
-  dueDay: number,
+  schedules: CardSchedule[],
   date: Date,
 ) {
-  const { cycleMonth, closingDate, dueDate } = getCycleForDate(
-    closingDay,
-    dueDay,
-    date,
-  );
+  const { cycleMonth, closingDate, dueDate } = getCycleForDate(schedules, date);
 
   return tx.creditCardBill.upsert({
     where: { creditCardId_cycleMonth: { creditCardId, cycleMonth } },
@@ -132,13 +193,12 @@ export async function ensureBill(
 export async function ensureBills(
   tx: Prisma.TransactionClient,
   creditCardId: string,
-  closingDay: number,
-  dueDay: number,
+  schedules: CardSchedule[],
   dates: Date[],
 ) {
   const cycles = new Map<string, BillingCycle>();
   for (const date of dates) {
-    const cycle = getCycleForDate(closingDay, dueDay, date);
+    const cycle = getCycleForDate(schedules, date);
     cycles.set(cycle.cycleMonth, cycle);
   }
 

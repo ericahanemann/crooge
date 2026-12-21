@@ -7,6 +7,7 @@ import {
 } from "../../../http/schemas/common.ts";
 import { prisma } from "../../../lib/prisma.ts";
 import { getAvailableCredit } from "../bill.ts";
+import { cardSchedules, schedulesInclude } from "../billing-cycle.ts";
 
 /**
  * Archives a card (soft-delete via `archivedAt`) rather than hard-deleting
@@ -46,6 +47,7 @@ export async function deleteCreditCard(app: FastifyInstance) {
 
       const card = await prisma.creditCard.findFirst({
         where: { id, userId: request.user.sub },
+        include: schedulesInclude,
       });
       if (!card) {
         return reply.status(404).send({ message: "credit card not found" });
@@ -54,7 +56,7 @@ export async function deleteCreditCard(app: FastifyInstance) {
         return reply.status(204).send();
       }
 
-      const available = await getAvailableCredit(card);
+      const available = await getAvailableCredit(card, cardSchedules(card));
       if (available < Number(card.limit)) {
         return reply
           .status(409)
