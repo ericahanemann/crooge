@@ -67,6 +67,15 @@ export function MonthlyTransactionsFilter({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [searchInput, setSearchInput] = useState(search ?? "");
+  const [syncedSearch, setSyncedSearch] = useState(search);
+
+  // Re-sync the box when `?q=` changes from outside (back/forward, a month
+  // switch clearing it). Adjusted during render rather than in an effect, so
+  // there's no extra render showing the stale text first.
+  if (search !== syncedSearch) {
+    setSyncedSearch(search);
+    setSearchInput(search ?? "");
+  }
 
   const updateParams = useCallback(
     (next: { q?: string; category?: string; pageSize?: number }) => {
@@ -79,10 +88,6 @@ export function MonthlyTransactionsFilter({
     },
     [searchParams, pathname, router],
   );
-
-  useEffect(() => {
-    setSearchInput(search ?? "");
-  }, [search]);
 
   useEffect(() => {
     if (searchInput === (search ?? "")) return;

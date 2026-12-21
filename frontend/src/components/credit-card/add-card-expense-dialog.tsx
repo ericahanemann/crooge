@@ -85,7 +85,7 @@ export function AddCardExpenseDialog({
   const [description, setDescription] = useState("");
   const [amount, setAmount] = useState("");
   const [installmentCount, setInstallmentCount] = useState("2");
-  const [date, setDate] = useState(todayISO());
+  const [date, setDate] = useState(todayISO);
   const [category, setCategory] = useState<string | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   const [errors, setErrors] = useState<ExpenseFormErrors>({});

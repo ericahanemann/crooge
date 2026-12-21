@@ -3,6 +3,7 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { toIntlLocale } from "@/lib/format";
 
 interface MonthNavProps {
   currentMonth: string; // YYYY-MM
@@ -24,10 +25,9 @@ export function MonthNav({ currentMonth, locale }: MonthNavProps) {
   const searchParams = useSearchParams();
   const t = useTranslations("monthly");
 
-  const intlLocale = locale === "pt-BR" ? "pt-BR" : "en-US";
   const date = new Date(`${currentMonth}-01T12:00:00`);
   const label = date
-    .toLocaleString(intlLocale, { month: "long", year: "numeric" })
+    .toLocaleString(toIntlLocale(locale), { month: "long", year: "numeric" })
     .toUpperCase();
 
   function navigate(delta: number) {
