@@ -3,7 +3,7 @@
 import { CalendarClock } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { MoneyInput } from "@/components/common/money-input";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -64,26 +64,23 @@ export function AnteciparDialog({
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const selectedTotal = futureBills
-    .filter((b) => selected.has(b.month))
-    .reduce((sum, b) => sum + b.amount, 0);
-
-  useEffect(() => {
-    if (selectedTotal > 0) {
-      setAmount(selectedTotal.toFixed(2));
-    }
-  }, [selectedTotal]);
-
+  // Prefills the amount with the selected bills' total in the click handler
+  // itself, not an effect watching the total: one render per click instead of
+  // two, and the user's own edits to the field are only overwritten by an
+  // actual selection change.
   function toggleBill(month: string) {
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (next.has(month)) {
-        next.delete(month);
-      } else {
-        next.add(month);
-      }
-      return next;
-    });
+    const next = new Set(selected);
+    if (next.has(month)) {
+      next.delete(month);
+    } else {
+      next.add(month);
+    }
+    setSelected(next);
+
+    const total = futureBills
+      .filter((b) => next.has(b.month))
+      .reduce((sum, b) => sum + b.amount, 0);
+    if (total > 0) setAmount(total.toFixed(2));
   }
 
   function formatMonth(month: string): string {
