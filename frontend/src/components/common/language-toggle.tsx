@@ -2,7 +2,7 @@
 
 import { Menu } from "@base-ui/react/menu";
 import { Globe } from "lucide-react";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useAuth } from "@/components/auth/auth-provider";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
@@ -20,6 +20,7 @@ const localeLabels: Record<string, string> = {
  * which also resolves any localized pathname (e.g. "/monthly" → "/mensal").
  */
 export function LanguageToggle() {
+  const t = useTranslations("nav");
   const locale = useLocale();
   const pathname = usePathname();
   const router = useRouter();
@@ -39,7 +40,10 @@ export function LanguageToggle() {
 
   return (
     <Menu.Root>
-      <Menu.Trigger className="inline-flex size-8 items-center justify-center rounded-lg text-foreground/70 hover:bg-muted hover:text-foreground transition-colors outline-none cursor-pointer">
+      <Menu.Trigger
+        aria-label={t("changeLanguage")}
+        className="inline-flex size-8 items-center justify-center rounded-lg text-foreground/70 hover:bg-muted hover:text-foreground transition-colors outline-none cursor-pointer"
+      >
         <Globe size={16} />
       </Menu.Trigger>
       <Menu.Portal>

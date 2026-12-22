@@ -21,7 +21,9 @@ describe("ColorThemeToggle", () => {
     const user = userEvent.setup();
     render(<ColorThemeToggle />);
 
-    await user.click(screen.getByRole("button"));
+    await user.click(
+      screen.getByRole("button", { name: "Change accent color" }),
+    );
     await user.click(await screen.findByText("VIOLET"));
 
     expect(document.documentElement.getAttribute("data-color-theme")).toBe(

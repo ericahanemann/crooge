@@ -20,11 +20,11 @@ import type {
 
 /**
  * `GET /credit-cards/:id/bills` is paginated server-side (max page size 60 —
- * 5 years of monthly cycles). Every current UI (chart, current/future bill
- * lookups) wants the whole history in one shot, so this always asks for the
- * max page rather than the smaller default. Known limit: a card older than
- * 5 years would need real "load more" pagination here, which nothing in the
- * UI does yet.
+ * 5 years of monthly cycles). The bills-summary chart wants the whole
+ * history in one shot, so this always asks for the max page rather than the
+ * smaller default (the current-bill page narrows it with `from` instead).
+ * Known limit: a card older than 5 years would need real "load more"
+ * pagination here, which nothing in the UI does yet.
  */
 const MAX_BILLS_PAGE_SIZE = 60;
 
@@ -118,17 +118,30 @@ function withCurrentBill(
   return [...bills.slice(0, index), currentBill, ...bills.slice(index)];
 }
 
-/** Returns `null` if the card doesn't exist or doesn't belong to the user. */
+/**
+ * Returns `null` if the card doesn't exist or doesn't belong to the user.
+ *
+ * `fromMonth` limits `bills` to that cycle and later. The current-bill page
+ * passes the card's `currentMonth`: it only shows the open bill and the
+ * future ones, and the full history costs the backend a scan of every
+ * transaction in up to 60 cycles. Leave it out for the whole history (the
+ * bills-summary chart).
+ */
 export const getCreditCard = cache(async function getCreditCard(
   cardId: string,
+  fromMonth?: string,
 ): Promise<CreditCardDetail | null> {
+  const billsQuery = new URLSearchParams({
+    pageSize: String(MAX_BILLS_PAGE_SIZE),
+  });
+  if (fromMonth) billsQuery.set("from", fromMonth);
   try {
     const [detail, billsPage] = await Promise.all([
       backendFetchJson<CreditCardSummary & { currentBill: CreditCardBill }>(
         `/credit-cards/${cardId}`,
       ),
       backendFetchJson<CreditCardBillsPage>(
-        `/credit-cards/${cardId}/bills?pageSize=${MAX_BILLS_PAGE_SIZE}`,
+        `/credit-cards/${cardId}/bills?${billsQuery}`,
       ),
     ]);
     const { currentBill, ...summary } = detail;

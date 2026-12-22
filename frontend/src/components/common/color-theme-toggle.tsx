@@ -2,6 +2,7 @@
 
 import { Menu } from "@base-ui/react/menu";
 import { Palette } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { COLOR_THEME_OPTIONS, type ColorThemeKey } from "@/lib/color-themes";
@@ -19,6 +20,7 @@ import { cn } from "@/lib/utils";
  * also reflects a change made elsewhere (`PreferencesCard`)
  */
 export function ColorThemeToggle() {
+  const t = useTranslations("nav");
   const { updateProfile } = useAuth();
   const [colorTheme, setColorTheme] = useState<ColorThemeKey | null>(null);
 
@@ -43,7 +45,10 @@ export function ColorThemeToggle() {
         );
       }}
     >
-      <Menu.Trigger className="inline-flex size-8 items-center justify-center rounded-lg text-foreground/70 hover:bg-muted hover:text-foreground transition-colors outline-none cursor-pointer">
+      <Menu.Trigger
+        aria-label={t("changeAccentColor")}
+        className="inline-flex size-8 items-center justify-center rounded-lg text-foreground/70 hover:bg-muted hover:text-foreground transition-colors outline-none cursor-pointer"
+      >
         <Palette size={16} />
       </Menu.Trigger>
       <Menu.Portal>

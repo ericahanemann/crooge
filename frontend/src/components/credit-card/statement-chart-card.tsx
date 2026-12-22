@@ -1,5 +1,5 @@
 import { getTranslations } from "next-intl/server";
-import { getCreditCard } from "@/lib/data";
+import { getCreditCard, getProfile } from "@/lib/data";
 import { toIntlLocale } from "@/lib/format";
 import { AddCardExpenseDialog } from "./add-card-expense-dialog";
 import { AnteciparDialog } from "./antecipar-dialog";
@@ -21,9 +21,10 @@ export async function StatementChartCard({
   selectedMonth,
   locale,
 }: StatementChartCardProps) {
-  const [t, card] = await Promise.all([
+  const [t, card, profile] = await Promise.all([
     getTranslations("creditCards"),
     getCreditCard(cardId),
+    getProfile(),
   ]);
   if (!card) return null;
 
@@ -71,6 +72,7 @@ export async function StatementChartCard({
         bills={bills}
         selectedMonth={selectedMonth}
         locale={locale}
+        currency={profile.currency}
       />
     </div>
   );

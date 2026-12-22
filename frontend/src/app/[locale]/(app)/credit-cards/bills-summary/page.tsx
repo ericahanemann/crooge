@@ -6,16 +6,24 @@ import { CardSelector } from "@/components/credit-card/card-selector";
 import { ChartCardSkeleton } from "@/components/credit-card/chart-card-skeleton";
 import { CreditCardTransactionsList } from "@/components/credit-card/credit-card-transactions-list";
 import { StatementChartCard } from "@/components/credit-card/statement-chart-card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { getCreditCard, getCreditCards } from "@/lib/data";
 
 interface BillsSummaryPageProps {
   searchParams: Promise<{ card?: string; month?: string }>;
 }
 
+const SECTIONS_CLASS = "flex-1 overflow-auto p-4 sm:p-7 space-y-5";
+
 /**
  * bills summary page: `BillsChart` is the primary way `selectedMonth` changes — clicking a bar updates `?month=`, which this page re-reads on the next render
  *
- * renders a "no cards yet" message if the user has no card (no "add a card" flow exists yet)
+ * same RSC streaming pattern as the monthly page: the page resolves only
+ * cheap inputs and renders its header right away. Resolving the card and
+ * month needs the card list (and, with `?month=`, the card's bills), so that
+ * happens inside `BillsSummarySections`, behind the sections' skeletons.
+ * Awaiting it here instead held the whole page on the route-level
+ * "LOADING..." fallback until those requests came back
  */
 export default async function BillsSummaryPage({
   searchParams,
@@ -26,6 +34,44 @@ export default async function BillsSummaryPage({
     getTranslations("creditCards"),
   ]);
 
+  return (
+    <div className="flex flex-col flex-1 overflow-hidden">
+      <PageHeader title={t("summaryTitle")} />
+      <Suspense
+        fallback={
+          <div className={SECTIONS_CLASS}>
+            <Skeleton className="h-11 w-48 rounded-lg" />
+            <ChartCardSkeleton />
+            <TransactionsSkeleton />
+          </div>
+        }
+      >
+        <BillsSummarySections
+          rawCard={rawCard}
+          rawMonth={rawMonth}
+          locale={locale}
+        />
+      </Suspense>
+    </div>
+  );
+}
+
+/**
+ * resolves `?card=` (first card as fallback) and `?month=` (current cycle as
+ * fallback), then the chart and the transactions stream independently behind
+ * their own skeletons
+ *
+ * renders a "no cards yet" message if the user has no card
+ */
+async function BillsSummarySections({
+  rawCard,
+  rawMonth,
+  locale,
+}: {
+  rawCard: string | undefined;
+  rawMonth: string | undefined;
+  locale: string;
+}) {
   // Start the requested card's detail alongside the card list instead of
   // after it: the list only validates `?card=` (and supplies the first-card
   // fallback), so when the param is present (card switches and chart clicks
@@ -41,14 +87,12 @@ export default async function BillsSummaryPage({
   const matched = cards.find((c) => c.id === rawCard) ?? cards[0];
 
   if (!matched) {
+    const t = await getTranslations("creditCards");
     return (
-      <div className="flex flex-col flex-1 overflow-hidden">
-        <PageHeader title={t("summaryTitle")} />
-        <div className="flex-1 overflow-auto p-4 sm:p-7 flex items-center justify-center">
-          <span className="font-karantina text-2xl tracking-wide text-muted-foreground">
-            {t("noCards")}
-          </span>
-        </div>
+      <div className="flex-1 overflow-auto p-4 sm:p-7 flex items-center justify-center">
+        <span className="font-karantina text-2xl tracking-wide text-muted-foreground">
+          {t("noCards")}
+        </span>
       </div>
     );
   }
@@ -68,29 +112,26 @@ export default async function BillsSummaryPage({
   }
 
   return (
-    <div className="flex flex-col flex-1 overflow-hidden">
-      <PageHeader title={t("summaryTitle")} />
-      <div className="flex-1 overflow-auto p-4 sm:p-7 space-y-5">
-        <CardSelector
-          cards={cards.map(({ id, name }) => ({ id, name }))}
-          selectedCard={selectedCard}
+    <div className={SECTIONS_CLASS}>
+      <CardSelector
+        cards={cards.map(({ id, name }) => ({ id, name }))}
+        selectedCard={selectedCard}
+        selectedMonth={selectedMonth}
+      />
+      <Suspense fallback={<ChartCardSkeleton />}>
+        <StatementChartCard
+          cardId={selectedCard}
           selectedMonth={selectedMonth}
+          locale={locale}
         />
-        <Suspense fallback={<ChartCardSkeleton />}>
-          <StatementChartCard
-            cardId={selectedCard}
-            selectedMonth={selectedMonth}
-            locale={locale}
-          />
-        </Suspense>
-        <Suspense fallback={<TransactionsSkeleton />}>
-          <CreditCardTransactionsList
-            cardId={selectedCard}
-            month={selectedMonth}
-            locale={locale}
-          />
-        </Suspense>
-      </div>
+      </Suspense>
+      <Suspense fallback={<TransactionsSkeleton />}>
+        <CreditCardTransactionsList
+          cardId={selectedCard}
+          month={selectedMonth}
+          locale={locale}
+        />
+      </Suspense>
     </div>
   );
 }

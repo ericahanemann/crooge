@@ -235,6 +235,7 @@ flex items-center gap-1.5 font-karantina text-2xl tracking-wide uppercase text-m
 - All UI primitives: shadcn (style: `base-nova`, Base UI under the hood)
 - Icons: Lucide (`lucide-react`)
 - No emoji in UI
+- **Every control needs an accessible name.** Icon-only buttons get a translated `aria-label` (the header's theme/language/accent toggles, the burger). A `Select` trigger renders `<button role="combobox">`, and a combobox does *not* take its name from its visible text, so a dropdown that only shows its current value reads as an unnamed button: point the trigger's `aria-labelledby` at its visible label (`PreferencesCard`'s `Field` does this), or give it a translated `aria-label` when there's no visible label.
 
 ## Dialogs
 
@@ -350,6 +351,16 @@ Four stacked sections inside a scrollable `p-7 space-y-5` container:
    - **Credit card bill rows** (`readOnly`): the backend stores only the card's name as the description and an English "Credit Card Bill" label on the `isSystem` category, so both are translated at render time — description as `monthly.billDescription` ("{card} bill" / "Fatura {card}"), category label via `resolveCategory`'s `labels.creditCardBill` (`dialogs.common.creditCardBillCategory`). Never display a system category's stored label directly.
    - **Empty state:** "No transactions yet" (when data is empty); "No results" (when active filter returns nothing).
    - Padding: `py-1.5 sm:py-2.5` per row (tighter on mobile).
+
+### Bills summary chart
+
+`BillsChart` (`src/components/credit-card/bills-chart.tsx`) on `/credit-cards/bills-summary`: one bar per bill, oldest first, inside a nested `bg-card border rounded-xl p-5` tile, 180px tall including the x-axis.
+
+- **Server-rendered markup, no charting library.** Each bar is an i18n `Link` to `?card=&month=` (`scroll={false}`, `prefetch={false}`), which is how the page picks its month. recharts used to draw it and was ~40% of the page's JavaScript, plus a measuring pass on load, for a dozen bars and a tooltip. Reach for a library again only for a chart that genuinely needs one.
+- **Bars:** `rounded-t-[4px]`, 80% of their column's width, height proportional to the largest bill (a negative bill draws as empty). Colors come from `barFill`: full `--highlight` for the selected month, dimmed highlight for other unpaid bills, dimmed gray for paid ones.
+- **Tooltip:** month + amount, CSS-only on hover and keyboard focus. It's supplementary: on touch a tap navigates straight to the month, and the page shows that bill below. It anchors left or right on the outer bars so it never spills out of the card.
+- **X-axis labels** (`text-[11px]` short month) thin out with container queries so they never overlap on narrow screens: the latest bill is always labelled, and the rest show at every 2nd/4th/8th… bar, whatever fits `LABEL_SLOT_PX` per label.
+- **Accessibility:** each link's name is "Month YEAR: amount"; the selected bar carries `aria-current`.
 
 ### Credit card visual
 

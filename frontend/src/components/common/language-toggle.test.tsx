@@ -32,7 +32,7 @@ describe("LanguageToggle", () => {
     const user = userEvent.setup();
     render(<LanguageToggle />);
 
-    await user.click(screen.getByRole("button"));
+    await user.click(screen.getByRole("button", { name: "Change language" }));
     await user.click(await screen.findByText("PT"));
 
     expect(mockReplace).toHaveBeenCalledWith("/profile", { locale: "pt-BR" });

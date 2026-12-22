@@ -47,7 +47,7 @@ export const requiredText = (max: number) => z.string().trim().min(1).max(max);
 /** "YYYY-MM" cycle/month key shared by every route that scopes data to a calendar month or billing cycle. */
 export const MONTH_KEY_REGEX = /^\d{4}-(0[1-9]|1[0-2])$/;
 
-const monthKeySchema = z
+export const monthKeySchema = z
   .string()
   .regex(MONTH_KEY_REGEX)
   .describe('Month key in "YYYY-MM" format, e.g. "2026-08".');

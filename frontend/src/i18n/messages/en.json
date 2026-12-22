@@ -9,7 +9,10 @@
     "expand": "Expand sidebar",
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
-    "menuTitle": "Navigation menu"
+    "menuTitle": "Navigation menu",
+    "toggleTheme": "Toggle theme",
+    "changeLanguage": "Change language",
+    "changeAccentColor": "Change accent color"
   },
   "dashboard": {
     "title": "DASHBOARD"
