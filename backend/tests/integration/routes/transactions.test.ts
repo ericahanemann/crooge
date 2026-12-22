@@ -1102,6 +1102,52 @@ describe("transactions routes", () => {
   });
 
   describe("GET /transactions/summary", () => {
+    // Regression: the Monthly page reads the list and the summary in
+    // parallel, and both materialize overdue bills. The first time a user
+    // had one, both tried to create the backend-managed "Credit Card Bill"
+    // category and one of the two requests 500'd on its unique constraint.
+    it("survives the list and summary materializing a user's first overdue bill at the same time", async () => {
+      const user = await createTestUser();
+      const { card } = await createTestCreditCardWithBill(user.id, {
+        card: { closingDay: 10, dueDay: 20 },
+        cycleMonth: "2025-01",
+        closingDate: new Date(Date.UTC(2025, 0, 10)),
+        dueDate: new Date(Date.UTC(2025, 0, 20)),
+      });
+      await createTestTransaction(user.id, {
+        creditCardId: card.id,
+        paymentMethod: "CREDIT",
+        amount: 75,
+        date: new Date(Date.UTC(2025, 0, 1)),
+      });
+      const headers = await authHeader(user.id);
+
+      const responses = await Promise.all([
+        app.inject({
+          method: "GET",
+          url: "/api/v1/transactions/summary?month=2025-01",
+          headers,
+        }),
+        app.inject({
+          method: "GET",
+          url: "/api/v1/transactions?month=2025-01",
+          headers,
+        }),
+      ]);
+
+      expect(responses.map((r) => r.statusCode)).toEqual([200, 200]);
+      expect(
+        await prisma.category.count({
+          where: { userId: user.id, isSystem: true },
+        }),
+      ).toBe(1);
+      expect(
+        await prisma.transaction.count({
+          where: { userId: user.id, creditCardBillId: { not: null } },
+        }),
+      ).toBe(1);
+    });
+
     it("computes balance = income - spent", async () => {
       const user = await createTestUser();
       await createTestTransaction(user.id, {
