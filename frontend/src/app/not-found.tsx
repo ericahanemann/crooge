@@ -1,6 +1,6 @@
 import { Home } from "lucide-react";
 import Link from "next/link";
-import { StatusPageCard } from "@/components/common/status-page-card";
+import { StatusPageCard } from "@/components/status-page-card";
 
 /**
  * fallback for a 404 with no resolvable locale segment

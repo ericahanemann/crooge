@@ -1,4 +1,4 @@
-import { PageHeader } from "@/components/common/page-header";
+import { PageHeader } from "@/features/shell/page-header";
 
 // this root "/" page sits above the `[locale]` segment, so proxy.ts's next-intl
 // middleware normally redirects any request here to "/en" or "/pt-BR" before it

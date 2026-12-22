@@ -1,13 +1,13 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
-import { PageHeader } from "@/components/common/page-header";
-import { TransactionsSkeleton } from "@/components/common/transactions-skeleton";
-import { CreditCardSection } from "@/components/monthly/credit-card-section";
-import { CreditCardSectionSkeleton } from "@/components/monthly/credit-card-section-skeleton";
-import { MonthNav } from "@/components/monthly/month-nav";
-import { MonthlySummaryCards } from "@/components/monthly/monthly-summary-cards";
-import { MonthlySummarySkeleton } from "@/components/monthly/monthly-summary-skeleton";
-import { TransactionsList } from "@/components/monthly/transactions-list";
+import { CreditCardSection } from "@/features/monthly/credit-card-section";
+import { CreditCardSectionSkeleton } from "@/features/monthly/credit-card-section-skeleton";
+import { MonthNav } from "@/features/monthly/month-nav";
+import { MonthlySummaryCards } from "@/features/monthly/monthly-summary-cards";
+import { MonthlySummarySkeleton } from "@/features/monthly/monthly-summary-skeleton";
+import { TransactionsList } from "@/features/monthly/transactions-list";
+import { PageHeader } from "@/features/shell/page-header";
+import { TransactionsSkeleton } from "@/features/transactions/transactions-skeleton";
 import { pageMetadata } from "@/lib/metadata";
 
 export const generateMetadata = pageMetadata("monthly");

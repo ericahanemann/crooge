@@ -3,7 +3,7 @@
 import { AlertTriangle } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { StatusPageCard } from "@/components/common/status-page-card";
+import { StatusPageCard } from "@/components/status-page-card";
 
 /**
  * next.js error boundary for the `[locale]` segment — catches render-time errors from

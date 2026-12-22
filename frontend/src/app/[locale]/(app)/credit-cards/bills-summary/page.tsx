@@ -1,13 +1,13 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
-import { PageHeader } from "@/components/common/page-header";
-import { TransactionsSkeleton } from "@/components/common/transactions-skeleton";
-import { CardSelector } from "@/components/credit-card/card-selector";
-import { ChartCardSkeleton } from "@/components/credit-card/chart-card-skeleton";
-import { CreditCardTransactionsList } from "@/components/credit-card/credit-card-transactions-list";
-import { StatementChartCard } from "@/components/credit-card/statement-chart-card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getCreditCard, getCreditCards } from "@/lib/data";
+import { BillChartCard } from "@/features/credit-cards/bills/bill-chart-card";
+import { ChartCardSkeleton } from "@/features/credit-cards/bills/chart-card-skeleton";
+import { CreditCardTransactionsList } from "@/features/credit-cards/bills/credit-card-transactions-list";
+import { CardSelector } from "@/features/credit-cards/cards/card-selector";
+import { getCreditCard, getCreditCards } from "@/features/credit-cards/queries";
+import { PageHeader } from "@/features/shell/page-header";
+import { TransactionsSkeleton } from "@/features/transactions/transactions-skeleton";
 import { pageMetadata } from "@/lib/metadata";
 
 export const generateMetadata = pageMetadata("statementsSummary");
@@ -79,7 +79,7 @@ async function BillsSummarySections({
   // after it: the list only validates `?card=` (and supplies the first-card
   // fallback), so when the param is present (card switches and chart clicks
   // both set it) the two requests overlap. `getCreditCard` is `cache()`d, so
-  // `StatementChartCard` reuses this same promise. A stale or foreign id
+  // `BillChartCard` reuses this same promise. A stale or foreign id
   // 404s into `null` and is never used; the no-op `catch` only keeps a
   // backend failure on an unused promise from surfacing as an unhandled
   // rejection (wherever it *is* awaited, it still throws).
@@ -122,7 +122,7 @@ async function BillsSummarySections({
         selectedMonth={selectedMonth}
       />
       <Suspense fallback={<ChartCardSkeleton />}>
-        <StatementChartCard
+        <BillChartCard
           cardId={selectedCard}
           selectedMonth={selectedMonth}
           locale={locale}

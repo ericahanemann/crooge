@@ -4,6 +4,16 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   plugins: [tsconfigPaths(), react()],
+  resolve: {
+    alias: {
+      // Next resolves `server-only` to an empty module in every server
+      // bundle and to a throwing one in client bundles. Tests run modules
+      // that are server-only (actions, queries, the API wrappers) directly,
+      // so resolve it the way the server does. The package isn't installed
+      // separately: Next ships it.
+      "server-only": "next/dist/compiled/server-only/empty.js",
+    },
+  },
   test: {
     environment: "jsdom",
     setupFiles: ["./tests/setup/vitest.setup.ts"],

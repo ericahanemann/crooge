@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations } from "next-intl/server";
-import { AuthProvider } from "@/components/auth/auth-provider";
-import { getSessionUser } from "@/lib/data";
+import { AuthProvider } from "@/features/auth/auth-provider";
+import { getSessionUser } from "@/features/auth/queries";
 
 // Open Graph wants territory-qualified locales with an underscore.
 const OG_LOCALES: Record<string, string> = { en: "en_US", "pt-BR": "pt_BR" };

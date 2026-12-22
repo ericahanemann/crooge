@@ -1,4 +1,4 @@
-import { AuthGate } from "@/components/common/auth-gate";
+import { AuthGate } from "@/features/auth/auth-gate";
 
 /**
  * bare flex shell for `/signin` and `/signup` — no sidebar/header, unlike `(app)`'s `AppLayout`

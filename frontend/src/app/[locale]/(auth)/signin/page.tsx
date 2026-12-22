@@ -1,6 +1,6 @@
 import { useTranslations } from "next-intl";
-import { AuthPageShell } from "@/components/auth/auth-page-shell";
-import { AuthSigninForm } from "@/components/auth/auth-signin-form";
+import { AuthPageShell } from "@/features/auth/auth-page-shell";
+import { AuthSigninForm } from "@/features/auth/auth-signin-form";
 import { pageMetadata } from "@/lib/metadata";
 
 export const generateMetadata = pageMetadata("signin", {

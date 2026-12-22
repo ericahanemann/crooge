@@ -33,7 +33,7 @@ npm run dev        # http://localhost:3000 (needs .env.local with NEXT_PUBLIC_AP
 npm run lint       # biome check
 npm run format     # biome format --write
 npm test           # vitest run (component/unit tests)
-npx vitest run src/components/<path>.test.tsx   # one file
+npx vitest run src/features/<feature>/<file>.test.tsx   # one file
 npm run test:e2e   # playwright: builds the app and boots a real backend + disposable Postgres (needs Docker; slow)
 npm run typecheck  # tsc --noEmit (`next build` also typechecks)
 ```
@@ -42,41 +42,55 @@ Before you call a change done: `npm run lint && npm run typecheck && npm test`. 
 
 ## Layout
 
+Code is organized **by feature**. `app/` only does routing, and shared code sits in a few layers underneath:
+
 ```
 src/
-  app/[locale]/
-    (app)/        # authenticated pages (sidebar shell + AuthGate)
-    (auth)/       # signin/signup (no sidebar)
-  components/
-    ui/           # shadcn/Base UI primitives (vendored, unlinted)
-    common/       # shared across features (dialogs, nav, toggles, transaction rows…)
-    <feature>/    # auth, monthly, credit-card, profile…
-  lib/
-    backend-fetch.ts   # authenticated fetch to the backend (server-only)
-    data.ts            # read layer: every server-side GET goes through here
-    *-actions.ts       # "use server" mutations, one file per resource
-    types.ts           # hand-written mirror of backend response shapes
-    limits.ts          # mirror of backend input bounds
-    session.ts         # httpOnly access/refresh cookies
+  app/                 # routing only: pages, layouts, loading/error, metadata files
+    [locale]/(app)/    #   signed-in pages (sidebar shell + AuthGate)
+    [locale]/(auth)/   #   signin/signup (no sidebar)
+  features/            # one folder per domain: its components, plus:
+    <feature>/queries.ts   #   server-side reads (async Server Components call these), `server-only`
+    <feature>/actions.ts   #   "use server" mutations (client components call these)
+    auth/              #   session: AuthProvider/useAuth, AuthGate, the proxy's gate, sign-in/up, backend auth API
+    shell/             #   the signed-in frame: sidebar, mobile menu, page header, avatar, preference toggles
+    transactions/      #   add income/expense, edit dialog, row list, filters, expense form fields
+    categories/        #   category picker, icons, starter set
+    credit-cards/      #   cards/ (visual, selector, add/archive) and bills/ (bill cards, charts, pay early, a bill's transactions)
+    monthly/           #   the monthly page's sections
+    profile/
+  components/          # generic UI with no domain or session knowledge
+    ui/                #   shadcn/Base UI primitives (vendored, unlinted)
+    *.tsx              #   confirm-dialog, money-input, status-page-card
+  server/              # server-only infrastructure: backend-fetch.ts, session.ts (httpOnly cookies)
+  lib/                 # plain shared code, safe on either side:
+    types.ts           #   hand-written mirror of backend response and input shapes
+    limits.ts          #   mirror of backend input bounds
+    api-error.ts       #   the backend's error shape as a class (thrown server-side, checked client-side)
+    format.ts, utils.ts, color-themes.ts, metadata.ts, site.ts
   i18n/
-    routing.ts         # locales + localized pathnames
-    localized-path.ts  # canonical route + locale → URL path, without next/navigation (proxy, sitemap)
+    routing.ts         #   locales + localized pathnames
+    localized-path.ts  #   canonical route + locale → URL path, without next/navigation (proxy, sitemap)
     messages/en.json, messages/pt-BR.json
   proxy.ts             # next-intl locale routing + server-side auth gate (Next's renamed "middleware")
 tests/setup/           # vitest setup, MSW server, render-with-providers helper
 e2e/                   # Playwright specs + helpers
 ```
 
+**Import direction.** `app → features → components / server / lib / i18n`. Biome (`noRestrictedImports` in `biome.json`) fails the lint if shared code imports a feature or a route, or if a feature imports from `app/`. Features may import each other's files directly (credit cards reuse the transactions expense form, every feature uses `useAuth`), but never through an `index.ts` barrel: barrels defeat tree-shaking and slow Turbopack.
+
+**Where a new file goes.** In the feature whose domain it belongs to, even when only one page uses it today. If it knows nothing about the domain or the session (a generic input, a layout primitive), it goes in `components/`. If it's pure logic or a type that more than one layer needs, it goes in `lib/`. Code that must never reach the browser (it reads cookies or calls the backend with the user's token) starts with `import "server-only"`, so a client import fails the build instead of leaking. Inside a feature, files stay flat until the folder gets hard to scan; then split it by subdomain, as `credit-cards/` is (`cards/`, `bills/`, with the shared `queries.ts`/`actions.ts` at the feature root). A component with a test is still a single file next to its `.test.tsx`, not a folder: a folder per component only pays off with an `index.ts` barrel, and barrels are out.
+
 Tests sit next to the code they cover (`foo.tsx` → `foo.test.tsx`).
 
 ## How data flows
 
-- **Reads:** async Server Components call functions in `src/lib/data.ts`, which go through `backendFetch`/`backendFetchJson`. The browser never calls the backend directly. Authentication is an httpOnly `access_token` cookie on the Next.js domain, forwarded as a `Bearer` header.
-- **Auth gate:** runs on the server, in `proxy.ts` (`src/lib/auth-proxy.ts`), before anything renders. It refreshes an expired access token from the refresh token, redirects signed-out visitors from app pages to `/signin`, and redirects signed-in users away from `/signin`/`/signup`. The locale layout passes the server's `/me` result to `AuthProvider` as a promise, so the first render already knows the user: never gate a first render on a client-side round trip. `AuthGate` only handles the session ending or starting after load (sign-out, a failed silent refresh, a completed sign-in). If the backend rejects a token mid-render, `backendFetch` still redirects to `/signin`.
-- **Writes:** client components call Server Actions in `src/lib/*-actions.ts`. Actions return a result object (`{ ok: true, … } | { ok: false, code, message }`) instead of throwing, and map backend status codes and `code`s to cases the UI can show. After a successful mutation, the component calls `router.refresh()`.
+- **Reads:** async Server Components call the `queries.ts` of the feature that owns the data, which go through `backendFetch`/`backendFetchJson` (`src/server/backend-fetch.ts`). The browser never calls the backend directly. Authentication is an httpOnly `access_token` cookie on the Next.js domain, forwarded as a `Bearer` header.
+- **Auth gate:** runs on the server, in `proxy.ts` (`src/features/auth/auth-proxy.ts`), before anything renders. It refreshes an expired access token from the refresh token, redirects signed-out visitors from app pages to `/signin`, and redirects signed-in users away from `/signin`/`/signup`. The locale layout passes the server's `/me` result to `AuthProvider` as a promise, so the first render already knows the user: never gate a first render on a client-side round trip. `AuthGate` only handles the session ending or starting after load (sign-out, a failed silent refresh, a completed sign-in). If the backend rejects a token mid-render, `backendFetch` still redirects to `/signin`.
+- **Writes:** client components call Server Actions in the owning feature's `actions.ts`. Actions return a result object (`{ ok: true, … } | { ok: false, code, message }`) instead of throwing, and map backend status codes and `code`s to cases the UI can show. After a successful mutation, the component calls `router.refresh()`.
 - **Streaming:** a page resolves only cheap inputs (search params, translations) and renders its header right away. Each data section fetches its own data inside its own `<Suspense>` with a matching skeleton. `app/[locale]/(app)/monthly/page.tsx` is the reference implementation. Use React `cache()` for data that several sections of one render need.
 - **URL state:** month, search, filters and page size live in search params (`?month=YYYY-MM`, `?q=`, …), not client state. Validate them and fall back to defaults silently.
-- **New backend endpoint or changed response:** update `types.ts` (and `limits.ts` for bounds), then add or adjust the `data.ts` function or server action.
+- **New backend endpoint or changed response:** update `types.ts` (and `limits.ts` for bounds), then add or adjust the function in the feature's `queries.ts` or `actions.ts`.
 
 ## Component rules
 
@@ -95,7 +109,7 @@ Read `../.claude/skills/nextjs-frontend-testing/SKILL.md` before writing tests. 
 
 - Test what the user sees and does: query by role and label text, interact with `@testing-library/user-event`, and avoid asserting on implementation details.
 - Use `render` from `tests/setup/test-utils.tsx`, which wraps components in the next-intl (English messages) and theme providers.
-- Mock network calls with MSW (`tests/setup/msw-server.ts`). Unhandled requests fail the test. For server action tests, mock `@/lib/session` and `@/i18n/navigation` as the existing `*-actions.test.ts` files do.
+- Mock network calls with MSW (`tests/setup/msw-server.ts`). Unhandled requests fail the test. For server action tests, mock `@/server/session` and `@/i18n/navigation` as the existing `features/*/actions.test.ts` files do. `server-only` resolves to an empty module under Vitest (`vitest.config.mts`), so server modules import normally in tests.
 - Import `describe`/`it`/`expect` from `vitest` explicitly (globals are off).
 - Async Server Components and multi-page journeys (auth, create → see it listed) belong in Playwright (`e2e/`). Use the helpers in `e2e/helpers.ts`, such as signing up a fresh user.
 
