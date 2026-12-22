@@ -183,4 +183,77 @@ describe("query budget of hot read paths", () => {
       (withTwelve.body.items as { amount: number }[]).map((b) => b.amount),
     ).toEqual(Array(12).fill(0.1));
   });
+
+  it("GET /credit-cards/:id derives available credit from the current bill it already loads, without looking it up again", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-03-05T12:00:00Z"));
+    try {
+      const user = await createTestUser();
+      const card = await createTestCreditCard(user.id, {
+        limit: 1000,
+        closingDay: 10,
+        dueDay: 20,
+      });
+      await createTestTransaction(user.id, {
+        creditCardId: card.id,
+        paymentMethod: "CREDIT",
+        amount: 250,
+        date: utc(2026, 3, 1),
+      });
+
+      const { queries, body } = await get(
+        user.id,
+        `/api/v1/credit-cards/${card.id}`,
+      );
+
+      // card + current bill row + current bill amount + upcoming count.
+      // Going through `getAvailableCredit` here re-fetched the bill row and
+      // re-summed the cycle (6 queries).
+      expect(queries).toBe(4);
+      expect(body.available).toBe(750);
+      expect(body.currentBill).toMatchObject({ month: "2026-03", amount: 250 });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("GET /credit-cards/due-bills answers in a fixed number of queries, however many cards and bills there are", async () => {
+    async function userWithCards(count: number) {
+      const user = await createTestUser();
+      for (let c = 0; c < count; c++) {
+        const card = await createTestCreditCard(user.id, {
+          closingDay: 4,
+          dueDay: 10,
+        });
+        for (let i = 0; i < 6; i++) {
+          const closingDate = utc(2026, 1 + i, 4);
+          await prisma.creditCardBill.create({
+            data: {
+              creditCardId: card.id,
+              cycleMonth: closingDate.toISOString().slice(0, 7),
+              closingDate,
+              dueDate: utc(2026, 1 + i, 10),
+            },
+          });
+          await createTestTransaction(user.id, {
+            creditCardId: card.id,
+            paymentMethod: "CREDIT",
+            amount: 10,
+            date: utc(2026, 1 + i, 1),
+          });
+        }
+      }
+      return user;
+    }
+    const url = "/api/v1/credit-cards/due-bills?month=2026-03";
+    const one = await userWithCards(1);
+    const four = await userWithCards(4);
+
+    const withOne = await get(one.id, url);
+    const withFour = await get(four.id, url);
+
+    expect(withOne.queries).toBe(3);
+    expect(withFour.queries).toBe(3);
+    expect(withFour.body).toHaveLength(4);
+  });
 });
