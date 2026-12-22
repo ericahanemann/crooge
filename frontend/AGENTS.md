@@ -1,7 +1,11 @@
 <!-- BEGIN:nextjs-agent-rules -->
-# This is NOT the Next.js you know
 
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
 <!-- END:nextjs-agent-rules -->
 
 # Frontend — agent guide
@@ -19,7 +23,7 @@ Read the repo-wide guide first: `../AGENTS.md`.
 - **Next.js App Router** (React 19, React Compiler enabled, Turbopack), TypeScript, `@/*` → `src/*`.
 - **Tailwind CSS 4**. Theme tokens are CSS variables in `src/app/globals.css`, including `--highlight` for the user-selectable accent color.
 - **shadcn (`base-nova` style, Base UI primitives)** in `src/components/ui/`. Those files are vendored and excluded from linting. Icons come from **lucide-react**, never emoji.
-- **next-intl** for i18n and localized routes, **next-themes** for light and dark mode, **recharts** for charts.
+- **next-intl** for i18n and localized routes, **next-themes** for light and dark mode. No charting library: the bills chart is hand-rolled server markup (see `DESIGN.md`, "Bills summary chart"), because recharts alone was ~40% of that page's JavaScript.
 - **Biome** for lint and format, **Vitest + React Testing Library + MSW** for component and unit tests, **Playwright** for E2E.
 
 ## Commands (run inside `frontend/`)
@@ -91,3 +95,11 @@ Read `../.claude/skills/nextjs-frontend-testing/SKILL.md` before writing tests. 
 - Mock network calls with MSW (`tests/setup/msw-server.ts`). Unhandled requests fail the test. For server action tests, mock `@/lib/session` and `@/i18n/navigation` as the existing `*-actions.test.ts` files do.
 - Import `describe`/`it`/`expect` from `vitest` explicitly (globals are off).
 - Async Server Components and multi-page journeys (auth, create → see it listed) belong in Playwright (`e2e/`). Use the helpers in `e2e/helpers.ts`, such as signing up a fresh user.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
