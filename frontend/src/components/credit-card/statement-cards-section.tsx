@@ -4,6 +4,8 @@ import { NextStatementsCard } from "./next-statements-card";
 
 interface StatementCardsSectionProps {
   cardId: string;
+  /** the card's open cycle: bills before it are never shown here, so they aren't fetched */
+  currentMonth: string;
   locale: string;
 }
 
@@ -15,9 +17,10 @@ interface StatementCardsSectionProps {
  */
 export async function StatementCardsSection({
   cardId,
+  currentMonth,
   locale,
 }: StatementCardsSectionProps) {
-  const card = await getCreditCard(cardId);
+  const card = await getCreditCard(cardId, currentMonth);
   const currentBill = card?.bills.find((b) => b.status === "current");
   const futureBills = card?.bills.filter((b) => b.status === "future") ?? [];
 
