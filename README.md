@@ -16,6 +16,7 @@ A personal finance app — Next.js frontend, Fastify + Prisma + Postgres backend
 ```bash
 git clone <repo-url>
 cd crooge
+npm install                   # root tooling: concurrently, plus the git pre-commit hook (husky + lint-staged)
 ```
 
 ### 2. Backend
@@ -64,7 +65,7 @@ If frontend and backend are exposed on different hosts (e.g. separate forwarded 
 Once both `.env` files exist (one-time setup above), install the root tooling and use the root `dev` script instead of starting Postgres/backend/frontend by hand:
 
 ```bash
-npm install            # installs concurrently, used to run both dev servers
+npm install            # installs concurrently (runs both dev servers) and the git pre-commit hook
 npm run dev             # starts Postgres, waits for it, then runs backend + frontend together
 ```
 
@@ -81,7 +82,19 @@ npm run services:down   # stop and remove the Postgres container + network
 ## Other useful commands (run inside `backend/` or `frontend/`)
 
 ```bash
-npm run typecheck     # backend only
-npm run lint          # Biome check
+npm run typecheck     # tsc --noEmit
+npm run lint          # Biome check (format + lint + import order)
 npm run format        # Biome format --write
+```
+
+## Quality gates
+
+- **Pre-commit hook (local).** `npm install` at the repo root installs a husky `pre-commit` hook that runs lint-staged. For every staged file inside `frontend/` or `backend/`, it runs `biome check --write` with that package's Biome. Fixable problems (formatting, import order, safe lint fixes) are fixed and re-staged. Anything else blocks the commit. Root-level files aren't checked. Skip the hook in an emergency with `git commit --no-verify`, and CI still runs the full checks.
+- **CI (remote).** On every PR and every push to `main`, GitHub Actions runs `biome ci` and the typecheck (`.github/workflows/linting.yml`), plus the backend and frontend unit/integration tests (`testing.yml`). E2E (`e2e.yml`) is run by hand from the Actions tab.
+
+If the hook can't find `node` when you commit from a GUI client (VS Code's Source Control, for example) and Node comes from nvm, put the nvm loader in `~/.config/husky/init.sh`, which husky sources before every hook:
+
+```sh
+export NVM_DIR="$HOME/.nvm"
+[ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
 ```

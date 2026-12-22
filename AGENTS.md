@@ -16,10 +16,11 @@ docs/       Product docs: requirements and business rules, TODO/roadmap
 scripts/    Root helper scripts (e.g. waiting for Postgres before `npm run dev`)
 .claude/skills/   Agent skills: testing playbooks (backend and frontend) and React/Next.js performance rules. Plain Markdown, so any agent can read them.
 .agents/skills/   Third-party skills installed with the `skills` CLI, pinned in `skills-lock.json` and linked into `.claude/skills/`. Update them with the CLI, not by hand.
-.github/workflows/  CI: lint/format and tests on every PR; E2E is manual (workflow_dispatch)
+.husky/     Git hooks (husky). `pre-commit` runs lint-staged with the per-package `.lintstagedrc.json`
+.github/workflows/  CI on every PR and push to main: Biome + typecheck, and tests. E2E is manual (workflow_dispatch)
 ```
 
-`backend/` and `frontend/` are independent npm packages, each with its own `package.json`, lockfile, `node_modules`, `.nvmrc` and `biome.json` (both extend the root `biome.json`). Run package commands from inside the package folder. The root `package.json` only orchestrates local dev.
+`backend/` and `frontend/` are independent npm packages, each with its own `package.json`, lockfile, `node_modules`, `.nvmrc` and `biome.json` (both extend the root `biome.json`). Run package commands from inside the package folder. The root `package.json` only orchestrates local dev and installs the git hooks (husky + lint-staged).
 
 ## Sources of truth (read these instead of guessing)
 
@@ -66,7 +67,7 @@ These hold across both packages. Breaking one of them is a bug even when the tes
   - **Staging:** `git add` only the files this change touched, never `git add .`/`-A`, so unrelated uncommitted work stays out.
   - **Commit messages are a single line** in Conventional Commits format with a scope: `feat(backend): …`, `fix(frontend): …`, `test(backend): …`, `docs: …`. No body, and no trailers: no `Co-Authored-By`, no "Generated with" lines. Split unrelated changes into separate commits, one line each.
 - **Don't run destructive commands on the dev database.** Never run `docker compose down -v`, drop or reset the database, or run `prisma migrate reset` against the local Postgres (`backend/docker-compose.yml`) unless the user asks for it. The user keeps real local data there. Automated tests never need it: they start their own disposable Postgres through Testcontainers.
-- **Verify before you say it's done.** Run the checks for every package you touched (listed in each package's guide): Biome lint and format, typecheck, and tests. CI runs the same Biome and test commands on every PR.
+- **Verify before you say it's done.** Run the checks for every package you touched (listed in each package's guide): Biome lint and format, typecheck, and tests. CI runs `npm run lint:ci` (`biome ci`), `npm run typecheck` and `npm test` in each package. The pre-commit hook only covers Biome on staged files, so it doesn't replace these checks.
 - **Add tests with behavior changes.** Every bug fix or feature gets a test that fails without it. Follow the testing skills linked above.
 - **Comments explain *why*.** The codebase uses comments for decisions, trade-offs and non-obvious constraints, not to restate code. Keep that style, and update a comment when its reasoning changes.
 - **Match the existing patterns.** Before you add something new, find the closest existing example (a route, a dialog, a server action) and follow its shape.
