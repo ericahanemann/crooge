@@ -1,6 +1,11 @@
 import { useTranslations } from "next-intl";
 import { AuthPageShell } from "@/components/auth/auth-page-shell";
 import { AuthSigninForm } from "@/components/auth/auth-signin-form";
+import { pageMetadata } from "@/lib/metadata";
+
+export const generateMetadata = pageMetadata("signin", {
+  canonicalPath: "/signin",
+});
 
 /**
  * server component (no "use client") — the `Math.random()` subtitle pick below runs
@@ -12,7 +17,11 @@ export default function SigninPage() {
   const subtitle = subtitles[Math.floor(Math.random() * subtitles.length)];
 
   return (
-    <AuthPageShell title={t("title")} subtitle={subtitle}>
+    <AuthPageShell
+      heading={t("heading")}
+      title={t("title")}
+      subtitle={subtitle}
+    >
       <AuthSigninForm />
     </AuthPageShell>
   );

@@ -1,7 +1,42 @@
+import type { Metadata } from "next";
 import { NextIntlClientProvider } from "next-intl";
-import { getMessages } from "next-intl/server";
+import { getMessages, getTranslations } from "next-intl/server";
 import { AuthProvider } from "@/components/auth/auth-provider";
 import { getSessionUser } from "@/lib/data";
+
+// Open Graph wants territory-qualified locales with an underscore.
+const OG_LOCALES: Record<string, string> = { en: "en_US", "pt-BR": "pt_BR" };
+
+/**
+ * Site-wide defaults in the visitor's language. Pages only set `title` (see
+ * `pageMetadata` in `lib/metadata.ts`), so everything here reaches every
+ * page: Next merges metadata per top-level key, and a page that set its own
+ * `openGraph` would drop these fields instead of extending them.
+ *
+ * The preview image comes from the `app/opengraph-image.png` file convention.
+ */
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "metadata" });
+  const description = t("description");
+
+  return {
+    title: { template: "%s · Crooge", default: "Crooge" },
+    description,
+    openGraph: {
+      type: "website",
+      siteName: "Crooge",
+      title: "Crooge",
+      description,
+      locale: OG_LOCALES[locale] ?? OG_LOCALES.en,
+    },
+    twitter: { card: "summary_large_image" },
+  };
+}
 
 /**
  * wraps every page under `[locale]` (both the `(app)` and `(auth)` groups) in

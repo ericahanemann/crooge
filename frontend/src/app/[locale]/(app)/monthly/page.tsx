@@ -8,6 +8,9 @@ import { MonthNav } from "@/components/monthly/month-nav";
 import { MonthlySummaryCards } from "@/components/monthly/monthly-summary-cards";
 import { MonthlySummarySkeleton } from "@/components/monthly/monthly-summary-skeleton";
 import { TransactionsList } from "@/components/monthly/transactions-list";
+import { pageMetadata } from "@/lib/metadata";
+
+export const generateMetadata = pageMetadata("monthly");
 
 interface MonthlyPageProps {
   searchParams: Promise<{

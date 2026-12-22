@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { type CanonicalPath, localizedPath } from "@/i18n/localized-path";
 import { routing } from "@/i18n/routing";
 import { ApiError, getMe, refreshSession, type Session } from "./auth-api";
 import {
@@ -8,16 +9,7 @@ import {
   REFRESH_TOKEN_COOKIE_OPTIONS,
 } from "./session";
 
-type AppLocale = (typeof routing.locales)[number];
-type CanonicalPath = keyof typeof routing.pathnames;
-
 const GUEST_PATHS: CanonicalPath[] = ["/signin", "/signup"];
-
-function localizedPath(path: CanonicalPath, locale: AppLocale): string {
-  const entry = routing.pathnames[path];
-  const slug = typeof entry === "string" ? entry : entry[locale];
-  return slug === "/" ? `/${locale}` : `/${locale}${slug}`;
-}
 
 /**
  * Refresh tokens are single-use, and presenting one twice revokes the whole

@@ -60,6 +60,8 @@ npm run dev                   # http://localhost:3000
 
 If frontend and backend are exposed on different hosts (e.g. separate forwarded ports in Codespaces), update `NEXT_PUBLIC_API_URL` above and the backend's `FRONTEND_URL` (step 2) to match each other's actual origins — the backend's CORS check and the frontend's auth cookie both depend on these matching reality.
 
+In production, also set `SITE_URL` to the public origin the app is served from (e.g. `https://crooge.example.com`). It must be present **at build time**: the prerendered `sitemap.xml` and `robots.txt`, canonical links and link-preview images all use it, and without it they point at `http://localhost:3000`. `SERVER_ACTIONS_ALLOWED_ORIGIN` (the same host, without the scheme) is needed too, or every form submit is rejected (see `frontend/next.config.ts`).
+
 ## Day-to-day: running everything at once
 
 Once both `.env` files exist (one-time setup above), install the root tooling and use the root `dev` script instead of starting Postgres/backend/frontend by hand:

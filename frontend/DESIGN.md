@@ -8,7 +8,7 @@
 
 ### Logo assets
 
-Two files, and only these two:
+Two files, and only these two, for every logo drawn inside the UI:
 
 - **`public/crooge-logo.svg`** — the full logo: cow + "CROOGE" wordmark, already combined into one asset. Use it anywhere the wordmark fits (sidebar expanded, mobile menu header, auth pages).
 - **`public/cow-icon.svg`** — the cow mark alone. Use it only where the wordmark doesn't fit (sidebar collapsed).
@@ -34,6 +34,23 @@ Both files are solid-white fills, so both always carry `className="invert dark:i
 The collapsed cow is deliberately *smaller* than the cow inside the expanded logo (27 vs 40), so it doesn't crowd the `w-14` rail — the mark does shrink slightly when the sidebar collapses, and that's the intended look, not a mismatch to "fix".
 
 `alt="Crooge"` on every one of them — since the full logo is now a single image, there's no longer a decorative `alt=""` half to pair with a labelled one.
+
+### Browser icons and link previews
+
+Rasterized from the two files above. The UI never uses them:
+
+| File | What it's for | Look |
+|------|---------------|------|
+| `src/app/icon.svg`, `src/app/favicon.ico` (16/32/48) | browser tab | white cow on a `#0a0a0a` rounded square, cow at 78% width |
+| `src/app/apple-icon.png` (180) | iOS home screen | white cow on a full-bleed `#0a0a0a` square, 62% width (iOS rounds the corners) |
+| `public/icon-192.png`, `public/icon-512.png` | web manifest (Android install), `any` and `maskable` | full-bleed `#0a0a0a` square, cow at 60% width so it stays inside the maskable safe zone (a centered circle 80% across) |
+| `src/app/[locale]/opengraph-image.png` (1200×630) | link previews (WhatsApp, Slack, X…) | the dark auth brand card: `#0a0a0a`, inverted cow pattern at 10%, white `crooge-logo.svg` centered at 620px wide |
+
+The tab icon always has its dark tile: the bare cow is white on transparent, so it would vanish on a light tab strip, and an SVG favicon can't follow the app's theme cookie. `#0a0a0a` is the dark `--background`. The cow stays white, not the pink accent, because users can change the accent.
+
+The preview image sits in `[locale]`, not `app/`, on purpose: the `[locale]` layout sets `openGraph`, and Next replaces a parent's `openGraph` (image included) instead of merging into it, so an image file one level up gets dropped. Its alt text is `opengraph-image.alt.txt` next to it.
+
+To regenerate after a logo change, compose the same layers with `sharp` (already installed through Next) and keep the sizes and ratios above.
 
 ## Typography
 
@@ -297,6 +314,8 @@ Two-column split (desktop only, `hidden lg:flex` on left):
 - **Right (flex-1):** Vertically centered `max-w-sm` column: logo on top → intro paragraph → form fields → primary submit → OR divider → Google button → cross-link.
 
 On mobile the left card is hidden; the right form fills the full viewport.
+
+The page's `<h1>` ("Sign in to Crooge", `auth.<page>.heading`) is `sr-only`, at the top of the right column. The brand card's slogan can't be the heading: it's a joke, not a description of the page, and it's hidden below `lg`. The logo already tells sighted users where they are, so the heading stays invisible.
 
 ### Cow Pattern
 

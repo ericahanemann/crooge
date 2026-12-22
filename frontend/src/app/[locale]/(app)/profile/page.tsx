@@ -3,6 +3,9 @@ import { PageHeader } from "@/components/common/page-header";
 import { DeleteAccountCard } from "@/components/profile/delete-account-card";
 import { PreferencesCard } from "@/components/profile/preferences-card";
 import { ProfileCard } from "@/components/profile/profile-card";
+import { pageMetadata } from "@/lib/metadata";
+
+export const generateMetadata = pageMetadata("profile");
 
 /**
  * Reached only via the avatar dropdown's "My profile" link — not a sidebar

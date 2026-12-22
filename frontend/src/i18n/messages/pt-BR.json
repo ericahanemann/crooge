@@ -163,6 +163,7 @@
   "auth": {
     "signin": {
       "title": "STAY CROOOOOGY",
+      "heading": "Entre no Crooge",
       "subtitles": [
         "Sua carteira sentiu sua falta. Nós não.",
         "Bem-vindo de volta. Vamos ver o estrago.",
@@ -187,6 +188,7 @@
     },
     "signup": {
       "title": "GET CROOOOOGY",
+      "heading": "Crie sua conta no Crooge",
       "subtitles": [
         "Seu dinheiro finalmente tem uma babá.",
         "Sem planilha. Promessa.",
@@ -294,6 +296,18 @@
       "confirmDescription": "Tem certeza absoluta? Isso exclui permanentemente sua conta e todos os seus dados. Isso não pode ser desfeito.",
       "currentPasswordLabel": "SENHA ATUAL",
       "errorIncorrectPassword": "Senha incorreta."
+    }
+  },
+  "metadata": {
+    "description": "Acompanhe sua renda e seus gastos do mês, organize categorias e fique de olho nas faturas do cartão.",
+    "titles": {
+      "dashboard": "Dashboard",
+      "monthly": "Mensal",
+      "currentStatement": "Fatura atual",
+      "statementsSummary": "Resumo de faturas",
+      "profile": "Perfil",
+      "signin": "Entrar",
+      "signup": "Criar conta"
     }
   }
 }

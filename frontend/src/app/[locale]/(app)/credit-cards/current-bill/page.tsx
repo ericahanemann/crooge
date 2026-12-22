@@ -9,6 +9,9 @@ import { CreditCardTransactionsList } from "@/components/credit-card/credit-card
 import { StatementCardsSection } from "@/components/credit-card/statement-cards-section";
 import { StatementCardsSkeleton } from "@/components/credit-card/statement-cards-skeleton";
 import { getCreditCards } from "@/lib/data";
+import { pageMetadata } from "@/lib/metadata";
+
+export const generateMetadata = pageMetadata("currentStatement");
 
 interface CurrentBillPageProps {
   searchParams: Promise<{ card?: string }>;

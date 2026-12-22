@@ -60,6 +60,7 @@ src/
     session.ts         # httpOnly access/refresh cookies
   i18n/
     routing.ts         # locales + localized pathnames
+    localized-path.ts  # canonical route + locale → URL path, without next/navigation (proxy, sitemap)
     messages/en.json, messages/pt-BR.json
   proxy.ts             # next-intl locale routing + server-side auth gate (Next's renamed "middleware")
 tests/setup/           # vitest setup, MSW server, render-with-providers helper
@@ -84,6 +85,8 @@ Tests sit next to the code they cover (`foo.tsx` → `foo.test.tsx`).
 - **Links and navigation** use `Link`, `redirect` and `useRouter` from `@/i18n/navigation` with the canonical path (e.g. `"/monthly"`), never a hardcoded localized URL. A new route also needs an entry in `pathnames` in `src/i18n/routing.ts` with a slug for each locale.
 - **Reuse before you build.** Shared building blocks already exist for dialogs, confirm dialogs, money inputs, category pickers, segmented controls and transaction rows. `DESIGN.md` names them and says when to use each one.
 - **Must work on touch and mobile.** Primary actions never depend on hover. Check every layout below the `lg` and `sm` breakpoints.
+- **Every page sets its tab title** with `export const generateMetadata = pageMetadata("<key>")` from `src/lib/metadata.ts`, with the title under `metadata.titles` in both message files, in normal case ("Monthly", not the uppercase on-page heading). The `[locale]` layout adds " · Crooge" and owns `description` and `openGraph`. Don't set those in a page: Next replaces a top-level metadata key a page sets instead of merging it, so the page would lose the shared preview image.
+- **Search engines only see signed-out pages.** Everything under `(app)` is `noindex`. A new page a signed-out visitor can reach goes in `INDEXABLE_PATHS` (`src/lib/metadata.ts`), which adds it to the sitemap, and passes `canonicalPath` to `pageMetadata`. Absolute URLs come from `SITE_URL` (`src/lib/site.ts`), which production must set at build time.
 - Don't edit files in `src/components/ui/` by hand unless you need to adapt a primitive to the design tokens. In that case, record it in `DESIGN.md`.
 
 ## Testing

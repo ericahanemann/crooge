@@ -8,6 +8,9 @@ import { CreditCardTransactionsList } from "@/components/credit-card/credit-card
 import { StatementChartCard } from "@/components/credit-card/statement-chart-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getCreditCard, getCreditCards } from "@/lib/data";
+import { pageMetadata } from "@/lib/metadata";
+
+export const generateMetadata = pageMetadata("statementsSummary");
 
 interface BillsSummaryPageProps {
   searchParams: Promise<{ card?: string; month?: string }>;
