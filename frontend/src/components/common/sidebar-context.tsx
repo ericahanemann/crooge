@@ -1,15 +1,10 @@
 "use client";
 
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useState,
-} from "react";
+import { createContext, useCallback, useContext, useState } from "react";
+import { SIDEBAR_COLLAPSED_COOKIE } from "@/lib/sidebar-cookie";
 
 /**
- * @property collapsed - desktop sidebar width state, persisted to `localStorage`.
+ * @property collapsed - desktop sidebar width state, persisted to the `sidebar-collapsed` cookie.
  * @property mobileOpen - whether the full-screen `MobileMenu` overlay is open (separate from `collapsed`, mobile has no collapse state).
  */
 interface SidebarContextValue {
@@ -33,25 +28,27 @@ const SidebarContext = createContext<SidebarContextValue>({
  *
  * mounted once in the `(app)` layout, above both `AppSidebar` and `MobileMenu`.
  *
- * `collapsed` starts `false` on every render (server and first client paint)
- * and is synced from `localStorage` in an effect after mount, rather than
- * read eagerly — avoids a server/client hydration mismatch, at the cost of a
- * brief expanded-then-collapsed flash for returning users who collapsed it.
+ * `defaultCollapsed` comes from the `sidebar-collapsed` cookie, read by the
+ * `(app)` layout on the server — same idea as the `theme` cookie in the root
+ * layout. The server and the first client render agree, so there's no
+ * hydration mismatch and no expanded-then-collapsed jump on load (which
+ * `localStorage`, readable only after mount, couldn't avoid).
  */
-export function SidebarProvider({ children }: { children: React.ReactNode }) {
-  const [collapsed, setCollapsed] = useState(false);
+export function SidebarProvider({
+  children,
+  defaultCollapsed = false,
+}: {
+  children: React.ReactNode;
+  defaultCollapsed?: boolean;
+}) {
+  const [collapsed, setCollapsed] = useState(defaultCollapsed);
   const [mobileOpen, setMobileOpen] = useState(false);
-
-  useEffect(() => {
-    if (localStorage.getItem("sidebar-collapsed") === "true") {
-      setCollapsed(true);
-    }
-  }, []);
 
   const toggle = useCallback(() => {
     setCollapsed((prev) => {
       const next = !prev;
-      localStorage.setItem("sidebar-collapsed", String(next));
+      // biome-ignore lint/suspicious/noDocumentCookie: Cookie Store API not yet widely supported
+      document.cookie = `${SIDEBAR_COLLAPSED_COOKIE}=${next};path=/;max-age=31536000;SameSite=Lax`;
       return next;
     });
   }, []);

@@ -1,7 +1,6 @@
 "use client";
 
 import { Moon, Sun } from "lucide-react";
-import { useEffect, useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { Button } from "@/components/ui/button";
 
@@ -11,24 +10,18 @@ import { Button } from "@/components/ui/button";
  * the server already sets the `dark` class on `<html>` from the `theme` cookie,
  * so this component doesn't own the source of truth
  *
- * it toggles the class + cookie and mirrors the current state into
- * local `isDark` just to pick the right icon
- *
- * `isDark` starts `null` (icon hidden) until the effect reads the class post-mount, avoiding a
- * server/client mismatch
+ * the icon is picked by CSS (`dark:` variant) rather than mirrored into React
+ * state: the server-rendered HTML already shows the right icon, with no
+ * blank-until-mounted placeholder, and it stays correct when something else
+ * (`PreferencesCard`) flips the class. The click handler reads the class at
+ * click time for the same reason
  */
 export function ThemeToggle() {
   const { updateProfile } = useAuth();
-  const [isDark, setIsDark] = useState<boolean | null>(null);
-
-  useEffect(() => {
-    setIsDark(document.documentElement.classList.contains("dark"));
-  }, []);
 
   function toggle() {
-    const next = !isDark;
+    const next = !document.documentElement.classList.contains("dark");
     const theme = next ? "dark" : "light";
-    setIsDark(next);
     document.documentElement.classList.toggle("dark", next);
     // biome-ignore lint/suspicious/noDocumentCookie: Cookie Store API not yet widely supported
     document.cookie = `theme=${theme};path=/;max-age=31536000;SameSite=Lax`;
@@ -49,13 +42,8 @@ export function ThemeToggle() {
       aria-label="Toggle theme"
       className="cursor-pointer"
     >
-      {isDark === null ? (
-        <span className="size-4" />
-      ) : isDark ? (
-        <Sun size={16} />
-      ) : (
-        <Moon size={16} />
-      )}
+      <Sun size={16} className="hidden dark:block" />
+      <Moon size={16} className="dark:hidden" />
     </Button>
   );
 }
