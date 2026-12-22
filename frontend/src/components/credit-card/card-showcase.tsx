@@ -47,6 +47,11 @@ export async function CardShowcase({
   // but guard here too rather than trust that invariant with a non-null
   // assertion — a missing current bill degrades to "—" instead of crashing.
   const currentBill = card.bills.find((b) => b.status === "current");
+  // Only what the client components below actually read: every prop passed
+  // to a client component is serialized into the RSC payload, and `bills`
+  // alone can be 60 rows the edit dialog never touches.
+  const { bills: _bills, ...cardSummary } = card;
+  const cardOptions = cards.map(({ id, name }) => ({ id, name }));
   const localeStr = toIntlLocale(locale);
 
   const fmt = (dateStr?: string) =>
@@ -80,11 +85,11 @@ export async function CardShowcase({
           {/* mobile: the selector shrinks to whatever the 3 buttons leave over */}
           <div className="flex items-center gap-2 sm:gap-3">
             <CardSelector
-              cards={cards}
+              cards={cardOptions}
               selectedCard={selectedCard}
               className="min-w-0 flex-1 sm:w-48 sm:flex-none"
             />
-            <AddCreditCardDialog key={card.id} card={card} />
+            <AddCreditCardDialog key={card.id} card={cardSummary} />
             <ArchiveCreditCardButton
               key={`archive-${card.id}`}
               cardId={card.id}

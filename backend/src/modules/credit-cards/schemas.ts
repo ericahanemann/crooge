@@ -92,3 +92,32 @@ export const creditCardBillsPageResponseSchema = z
 z.globalRegistry.add(creditCardBillsPageResponseSchema, {
   id: "CreditCardBillsPage",
 });
+
+/**
+ * One card's slice of `GET /credit-cards/due-bills`: the bill due in the
+ * requested month and what's still owed after it — everything the Monthly
+ * page's card tile shows, in one call instead of list → detail → bills.
+ */
+export const creditCardDueBillResponseSchema = z
+  .object({
+    card: z.object({
+      id: z.uuid(),
+      name: z.string(),
+      brand: creditCardBrandSchema,
+    }),
+    bill: creditCardBillResponseSchema
+      .nullable()
+      .describe(
+        "The bill whose due date falls in the requested month — the one that hits the account balance that month. Null if none is due then. The currently open cycle counts even before anything has created its bill row, matching `GET /credit-cards/:id`'s `currentBill`.",
+      ),
+    upcomingTotal: z
+      .number()
+      .describe(
+        "Sum of every unpaid bill due after the requested month (not after today).",
+      ),
+  })
+  .describe("A card's bill due in one month, plus its unpaid bills after it.");
+
+z.globalRegistry.add(creditCardDueBillResponseSchema, {
+  id: "CreditCardDueBill",
+});

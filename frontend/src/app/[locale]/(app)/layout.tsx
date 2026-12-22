@@ -1,7 +1,9 @@
+import { cookies } from "next/headers";
 import { AuthGate } from "@/components/common/auth-gate";
 import { MobileMenu } from "@/components/common/mobile-menu";
 import { AppSidebar } from "@/components/common/sidebar";
 import { SidebarProvider } from "@/components/common/sidebar-context";
+import { SIDEBAR_COLLAPSED_COOKIE } from "@/lib/sidebar-cookie";
 
 /**
  * shell for all authenticated app pages (dashboard, monthly, credit cards) — sidebar +
@@ -14,11 +16,22 @@ import { SidebarProvider } from "@/components/common/sidebar-context";
  * signed-out visitors never reach this layout: `proxy.ts` redirects them to
  * /signin before render. `AuthGate` covers the session ending *after* load
  * (sign-out, a failed silent refresh)
+ *
+ * the collapsed state is read from its cookie here, on the server, so the
+ * sidebar renders at its final width on the first paint
  */
-export default function AppLayout({ children }: { children: React.ReactNode }) {
+export default async function AppLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const cookieStore = await cookies();
+  const defaultCollapsed =
+    cookieStore.get(SIDEBAR_COLLAPSED_COOKIE)?.value === "true";
+
   return (
     <AuthGate mode="protected">
-      <SidebarProvider>
+      <SidebarProvider defaultCollapsed={defaultCollapsed}>
         <AppSidebar />
         <MobileMenu />
         <main className="flex flex-col flex-1 overflow-hidden min-w-0">

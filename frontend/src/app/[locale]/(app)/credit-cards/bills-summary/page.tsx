@@ -72,7 +72,7 @@ export default async function BillsSummaryPage({
       <PageHeader title={t("summaryTitle")} />
       <div className="flex-1 overflow-auto p-4 sm:p-7 space-y-5">
         <CardSelector
-          cards={cards}
+          cards={cards.map(({ id, name }) => ({ id, name }))}
           selectedCard={selectedCard}
           selectedMonth={selectedMonth}
         />

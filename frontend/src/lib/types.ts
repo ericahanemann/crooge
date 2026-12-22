@@ -62,6 +62,15 @@ export interface TransactionsPage {
   categories: CategoryId[];
 }
 
+/** One card's entry in `GET /credit-cards/due-bills`: the bill due in the requested month and the unpaid total due after it. */
+export interface CreditCardDueBill {
+  card: Pick<CreditCardSummary, "id" | "name" | "brand">;
+  /** Null when no bill is due that month. */
+  bill: CreditCardBill | null;
+  /** Unpaid bills due after the requested month (not after today). */
+  upcomingTotal: number;
+}
+
 export interface CreditCardDetail extends CreditCardSummary {
   bills: CreditCardBill[];
 }

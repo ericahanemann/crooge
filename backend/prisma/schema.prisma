@@ -218,8 +218,9 @@ model CreditCardBill {
   paidAmount   Decimal?     @map("paid_amount") @db.Decimal(12, 2)
   transaction  Transaction?
 
+  // Also serves lookups by `creditCardId` alone (leading column), so no
+  // separate index on it.
   @@unique([creditCardId, cycleMonth])
-  @@index([creditCardId])
   @@map("credit_card_bills")
 }
 
@@ -262,7 +263,8 @@ model Category {
   createdAt  DateTime     @default(now()) @map("created_at")
   updatedAt  DateTime     @updatedAt @map("updated_at")
 
+  // Also serves lookups by `userId` alone (leading column), so no separate
+  // index on it.
   @@unique([userId, kind, label])
-  @@index([userId])
   @@map("categories")
 }

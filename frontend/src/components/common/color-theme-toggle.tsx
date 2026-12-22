@@ -2,7 +2,7 @@
 
 import { Menu } from "@base-ui/react/menu";
 import { Palette } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { COLOR_THEME_OPTIONS, type ColorThemeKey } from "@/lib/color-themes";
 import { cn } from "@/lib/utils";
@@ -12,22 +12,15 @@ import { cn } from "@/lib/utils";
  *
  * sets `data-color-theme` on `<html>` from a cookie to avoid a flash
  *
- * this component just writes the attribute + cookie on selection and
- * mirrors it into state
+ * this component just writes the attribute + cookie on selection. The
+ * trigger never depends on the current color, so it renders on the server
+ * like any other button (no blank placeholder until mount); only the open
+ * menu needs the active key, read from `<html>` each time it opens so it
+ * also reflects a change made elsewhere (`PreferencesCard`)
  */
 export function ColorThemeToggle() {
   const { updateProfile } = useAuth();
   const [colorTheme, setColorTheme] = useState<ColorThemeKey | null>(null);
-
-  useEffect(() => {
-    const current =
-      (document.documentElement.getAttribute(
-        "data-color-theme",
-      ) as ColorThemeKey) ?? "pink";
-    setColorTheme(current);
-  }, []);
-
-  if (!colorTheme) return <div className="size-8" />;
 
   function switchColor(key: ColorThemeKey) {
     document.documentElement.setAttribute("data-color-theme", key);
@@ -40,7 +33,16 @@ export function ColorThemeToggle() {
   }
 
   return (
-    <Menu.Root>
+    <Menu.Root
+      onOpenChange={(open) => {
+        if (!open) return;
+        setColorTheme(
+          (document.documentElement.getAttribute(
+            "data-color-theme",
+          ) as ColorThemeKey | null) ?? "pink",
+        );
+      }}
+    >
       <Menu.Trigger className="inline-flex size-8 items-center justify-center rounded-lg text-foreground/70 hover:bg-muted hover:text-foreground transition-colors outline-none cursor-pointer">
         <Palette size={16} />
       </Menu.Trigger>

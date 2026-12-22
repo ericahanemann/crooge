@@ -609,6 +609,228 @@ describe("credit cards routes", () => {
     });
   });
 
+  describe("GET /credit-cards/due-bills", () => {
+    // Which cycle is "open" depends on today's date, so pin the clock
+    // (Date only — timers and I/O stay real). On 2026-03-05 a card closing
+    // the 10th / due the 20th has 2026-03 open: closes Mar 10, due Mar 20.
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2026-03-05T12:00:00Z"));
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    function utc(year: number, month: number, day: number) {
+      return new Date(Date.UTC(year, month - 1, day));
+    }
+
+    async function addBill(
+      creditCardId: string,
+      cycleMonth: string,
+      closingDate: Date,
+      dueDate: Date,
+      paidAt: Date | null = null,
+    ) {
+      await prisma.creditCardBill.create({
+        data: { creditCardId, cycleMonth, closingDate, dueDate, paidAt },
+      });
+    }
+
+    async function charge(
+      userId: string,
+      creditCardId: string,
+      amount: number,
+      date: Date,
+    ) {
+      await createTestTransaction(userId, {
+        creditCardId,
+        paymentMethod: "CREDIT",
+        amount,
+        date,
+      });
+    }
+
+    async function getDueBills(userId: string, month: string) {
+      return app.inject({
+        method: "GET",
+        url: `/api/v1/credit-cards/due-bills?month=${month}`,
+        headers: await authHeader(userId),
+      });
+    }
+
+    /** Due Jan (unpaid, 80) → Feb (paid, 30) → Mar (open, no row, 250) → Apr (unpaid, 40) → May (paid early, 60). */
+    async function cardWithHistory(userId: string) {
+      const card = await createTestCreditCard(userId, {
+        name: "Nubank",
+        brand: "MASTERCARD",
+        closingDay: 10,
+        dueDay: 20,
+      });
+      await addBill(card.id, "2026-01", utc(2026, 1, 10), utc(2026, 1, 20));
+      await charge(userId, card.id, 80, utc(2025, 12, 20));
+      await addBill(
+        card.id,
+        "2026-02",
+        utc(2026, 2, 10),
+        utc(2026, 2, 20),
+        utc(2026, 2, 18),
+      );
+      await charge(userId, card.id, 30, utc(2026, 1, 15));
+      await charge(userId, card.id, 250, utc(2026, 3, 1));
+      await addBill(card.id, "2026-04", utc(2026, 4, 10), utc(2026, 4, 20));
+      await charge(userId, card.id, 40, utc(2026, 3, 15));
+      await addBill(
+        card.id,
+        "2026-05",
+        utc(2026, 5, 10),
+        utc(2026, 5, 20),
+        utc(2026, 3, 1),
+      );
+      await charge(userId, card.id, 60, utc(2026, 4, 15));
+      return card;
+    }
+
+    it("returns an empty list for a user with no cards", async () => {
+      const user = await createTestUser();
+
+      const response = await getDueBills(user.id, "2026-03");
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toEqual([]);
+    });
+
+    it("returns the open cycle as the bill due this month even before it has a bill row, plus the unpaid total after it", async () => {
+      const user = await createTestUser();
+      const card = await cardWithHistory(user.id);
+
+      const response = await getDueBills(user.id, "2026-03");
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toEqual([
+        {
+          card: { id: card.id, name: "Nubank", brand: "mastercard" },
+          bill: {
+            month: "2026-03",
+            amount: 250,
+            status: "current",
+            closingDate: "2026-03-10",
+            dueDate: "2026-03-20",
+          },
+          // April's 40; May was paid early.
+          upcomingTotal: 40,
+        },
+      ]);
+    });
+
+    it("returns a past month's unpaid bill as overdue, and counts every unpaid bill after that month (not after today)", async () => {
+      const user = await createTestUser();
+      await cardWithHistory(user.id);
+
+      const response = await getDueBills(user.id, "2026-01");
+
+      const [entry] = response.json();
+      expect(entry.bill).toEqual({
+        month: "2026-01",
+        amount: 80,
+        status: "overdue",
+        closingDate: "2026-01-10",
+        dueDate: "2026-01-20",
+      });
+      // March's open 250 + April's 40; February and May are paid.
+      expect(entry.upcomingTotal).toBe(290);
+    });
+
+    it("returns a paid bill with its paid status", async () => {
+      const user = await createTestUser();
+      await cardWithHistory(user.id);
+
+      const response = await getDueBills(user.id, "2026-02");
+
+      expect(response.json()[0].bill).toMatchObject({
+        month: "2026-02",
+        amount: 30,
+        status: "paid",
+      });
+    });
+
+    it("returns a null bill for a month with nothing due", async () => {
+      const user = await createTestUser();
+      await cardWithHistory(user.id);
+
+      const response = await getDueBills(user.id, "2025-06");
+
+      const [entry] = response.json();
+      expect(entry.bill).toBeNull();
+      expect(entry.upcomingTotal).toBe(370);
+    });
+
+    it("finds a bill that closed the month before it's due", async () => {
+      const user = await createTestUser();
+      // Closes the 25th, due the 5th of the next month: the bill due in
+      // March is the 2026-02 cycle (Jan 25 – Feb 25).
+      const card = await createTestCreditCard(user.id, {
+        closingDay: 25,
+        dueDay: 5,
+      });
+      await addBill(card.id, "2026-02", utc(2026, 2, 25), utc(2026, 3, 5));
+      await charge(user.id, card.id, 120, utc(2026, 2, 1));
+
+      const response = await getDueBills(user.id, "2026-03");
+
+      expect(response.json()[0].bill).toEqual({
+        month: "2026-02",
+        amount: 120,
+        status: "overdue",
+        closingDate: "2026-02-25",
+        dueDate: "2026-03-05",
+      });
+    });
+
+    it("lists the caller's active cards oldest first, skipping archived cards and other users' cards", async () => {
+      const user = await createTestUser();
+      const other = await createTestUser();
+      const first = await createTestCreditCard(user.id, { name: "First" });
+      await createTestCreditCard(user.id, {
+        name: "Archived",
+        archivedAt: new Date(),
+      });
+      const second = await createTestCreditCard(user.id, { name: "Second" });
+      await charge(user.id, second.id, 15, utc(2026, 3, 1));
+      const othersCard = await createTestCreditCard(other.id);
+      await charge(other.id, othersCard.id, 999, utc(2026, 3, 1));
+
+      const response = await getDueBills(user.id, "2026-03");
+
+      const body = response.json();
+      expect(body.map((e: { card: { name: string } }) => e.card.name)).toEqual([
+        "First",
+        "Second",
+      ]);
+      expect(body[0].card.id).toBe(first.id);
+      expect(body[0].bill.amount).toBe(0);
+      expect(body[1].bill.amount).toBe(15);
+    });
+
+    it("rejects a malformed month with 400", async () => {
+      const user = await createTestUser();
+
+      const response = await getDueBills(user.id, "2026-13");
+
+      expect(response.statusCode).toBe(400);
+    });
+
+    it("rejects an unauthenticated request with 401", async () => {
+      const response = await app.inject({
+        method: "GET",
+        url: "/api/v1/credit-cards/due-bills?month=2026-03",
+      });
+
+      expect(response.statusCode).toBe(401);
+    });
+  });
+
   describe("GET /credit-cards/:id/bills", () => {
     it("returns default pagination", async () => {
       const user = await createTestUser();

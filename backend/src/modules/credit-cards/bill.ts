@@ -57,6 +57,19 @@ export async function getBillAmounts(
     select: { date: true, amount: true },
   });
 
+  return sumByWindow(rows, windows);
+}
+
+/**
+ * The in-memory half of `getBillAmounts`: sums already-fetched transaction
+ * rows into each window, in integer cents so the totals match what a SQL
+ * SUM over `Decimal(12,2)` would return. For callers that fetch one card's
+ * (or several cards') rows themselves in a single query.
+ */
+export function sumByWindow(
+  rows: { date: Date; amount: { toString(): string } | number }[],
+  windows: CycleWindow[],
+): number[] {
   return windows.map((window) => {
     let cents = 0;
     for (const row of rows) {
@@ -84,7 +97,24 @@ export function billStatus(
   return bill.cycleMonth > currentCycleMonth ? "future" : "overdue";
 }
 
-/** `limit` minus whatever's outstanding on the currently open cycle (0 if it's already been paid off). See `getBillAmount` re: the optional `client`. */
+/** `limit` minus whatever's outstanding on the currently open cycle (0 if that cycle's bill is already paid off). */
+export function availableCredit(
+  limit: CreditCard["limit"] | number,
+  currentBill: { paidAt: Date | null } | null,
+  currentAmount: number,
+): number {
+  return Number(limit) - (currentBill?.paidAt ? 0 : currentAmount);
+}
+
+/**
+ * `availableCredit` for a card, fetching what it needs. See `getBillAmount`
+ * re: the optional `client`. The bill lookup and the amount sum run in
+ * parallel rather than skipping the sum for a paid bill: one round trip
+ * instead of two on every call, for a cheap indexed aggregate whose result
+ * is occasionally unused. A caller that already has the current bill row
+ * and amount (`GET /credit-cards/:id`) should call `availableCredit`
+ * directly instead of fetching both again.
+ */
 export async function getAvailableCredit(
   card: Pick<CreditCard, "id" | "limit">,
   schedules: CardSchedule[],
@@ -92,17 +122,12 @@ export async function getAvailableCredit(
 ): Promise<number> {
   const { cycleMonth } = getCycleForDate(schedules, new Date());
 
-  const bill = await client.creditCardBill.findUnique({
-    where: { creditCardId_cycleMonth: { creditCardId: card.id, cycleMonth } },
-  });
+  const [bill, amount] = await Promise.all([
+    client.creditCardBill.findUnique({
+      where: { creditCardId_cycleMonth: { creditCardId: card.id, cycleMonth } },
+    }),
+    getBillAmount(card.id, cycleDateFilter(schedules, cycleMonth), client),
+  ]);
 
-  const outstanding = bill?.paidAt
-    ? 0
-    : await getBillAmount(
-        card.id,
-        cycleDateFilter(schedules, cycleMonth),
-        client,
-      );
-
-  return Number(card.limit) - outstanding;
+  return availableCredit(card.limit, bill, amount);
 }

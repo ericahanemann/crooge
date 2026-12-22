@@ -22,28 +22,49 @@ import {
 const CREDIT_CARD_BILL_CATEGORY_LABEL = "Credit Card Bill";
 const CREDIT_CARD_BILL_CATEGORY_ICON = "banknote";
 
+/**
+ * Not a Prisma `upsert`: that runs as a lookup followed by an insert, so two
+ * concurrent first calls (the Monthly page reads `GET /transactions` and
+ * `GET /transactions/summary` in parallel, and both materialize overdue
+ * bills) both saw no row, both inserted, and the loser 500'd on the unique
+ * constraint. `createMany` with `skipDuplicates` is `INSERT ... ON CONFLICT
+ * DO NOTHING`, which never fails on the race, and unlike catching the
+ * error it doesn't abort the surrounding transaction when `client` is one.
+ * The usual case (the category exists) is still a single query.
+ */
 export async function ensureCreditCardBillCategory(
   client: Prisma.TransactionClient,
   userId: string,
 ): Promise<string> {
-  const category = await client.category.upsert({
-    where: {
-      userId_kind_label: {
-        userId,
-        kind: "EXPENSE",
-        label: CREDIT_CARD_BILL_CATEGORY_LABEL,
-      },
+  const where = {
+    userId_kind_label: {
+      userId,
+      kind: "EXPENSE" as const,
+      label: CREDIT_CARD_BILL_CATEGORY_LABEL,
     },
-    update: {},
-    create: {
+  };
+
+  const existing = await client.category.findUnique({
+    where,
+    select: { id: true },
+  });
+  if (existing) return existing.id;
+
+  await client.category.createMany({
+    data: {
       userId,
       kind: "EXPENSE",
       label: CREDIT_CARD_BILL_CATEGORY_LABEL,
       icon: CREDIT_CARD_BILL_CATEGORY_ICON,
       isSystem: true,
     },
+    skipDuplicates: true,
   });
 
+  const category = await client.category.findUniqueOrThrow({
+    where,
+    select: { id: true },
+  });
   return category.id;
 }
 
@@ -111,7 +132,7 @@ export async function materializeBillTransaction(
  * is a no-op — both would have computed the same amount for the same bill.
  *
  * Query count doesn't grow with the number of overdue bills: one lookup,
- * then (only if anything is overdue) one category upsert, one amount query
+ * then (only if anything is overdue) one category lookup (plus an insert the first time), one amount query
  * per card, and one insert.
  */
 export async function materializeOverdueBills(

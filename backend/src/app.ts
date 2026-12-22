@@ -38,6 +38,7 @@ import { createCreditCard } from "./modules/credit-cards/routes/create-credit-ca
 import { deleteCreditCard } from "./modules/credit-cards/routes/delete-credit-card.ts";
 import { getCreditCard } from "./modules/credit-cards/routes/get-credit-card.ts";
 import { listCreditCardBills } from "./modules/credit-cards/routes/list-credit-card-bills.ts";
+import { listCreditCardDueBills } from "./modules/credit-cards/routes/list-credit-card-due-bills.ts";
 import { listCreditCardTransactions } from "./modules/credit-cards/routes/list-credit-card-transactions.ts";
 import { listCreditCards } from "./modules/credit-cards/routes/list-credit-cards.ts";
 import { payCreditCardBill } from "./modules/credit-cards/routes/pay-credit-card-bill.ts";
@@ -193,6 +194,7 @@ app.register(
     api.register(updateCreditCard);
     api.register(deleteCreditCard);
     api.register(listCreditCards);
+    api.register(listCreditCardDueBills);
     api.register(getCreditCard);
     api.register(listCreditCardBills);
     api.register(listCreditCardTransactions);

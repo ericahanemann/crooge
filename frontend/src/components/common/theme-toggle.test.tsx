@@ -28,4 +28,16 @@ describe("ThemeToggle", () => {
     expect(document.documentElement.classList.contains("dark")).toBe(true);
     expect(mockUpdateProfile).toHaveBeenCalledWith({ theme: "dark" });
   });
+
+  it("flips from whatever theme the page is in at click time, even if something else changed it after mount", async () => {
+    const user = userEvent.setup();
+    render(<ThemeToggle />);
+
+    // e.g. `PreferencesCard` switching to dark while the header toggle is mounted
+    document.documentElement.classList.add("dark");
+    await user.click(screen.getByRole("button", { name: /toggle theme/i }));
+
+    expect(document.documentElement.classList.contains("dark")).toBe(false);
+    expect(mockUpdateProfile).toHaveBeenCalledWith({ theme: "light" });
+  });
 });
