@@ -18,7 +18,10 @@ export default defineConfig({
       // below only starts once this responds.
       command: "npm run test:e2e:server",
       cwd: "../backend",
-      url: "http://localhost:3333/categories",
+      // `/health` on purpose: Playwright only counts 2xx, 3xx and 400–403 as
+      // ready. A business route breaks this whenever it moves (it 404s), as
+      // `/categories` did when the API moved under `/api/v1`.
+      url: "http://localhost:3333/health",
       reuseExistingServer: !process.env.CI,
       timeout: 60_000,
       // Default (`stdout: "ignore"`) only surfaces this process's output if
