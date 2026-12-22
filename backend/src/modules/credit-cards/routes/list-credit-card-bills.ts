@@ -43,7 +43,7 @@ export async function listCreditCardBills(app: FastifyInstance) {
     },
     async (request, reply) => {
       const { id } = request.params;
-      const { page, pageSize } = request.query;
+      const { page, pageSize, from } = request.query;
 
       const card = await prisma.creditCard.findFirst({
         where: { id, userId: request.user.sub },
@@ -59,14 +59,18 @@ export async function listCreditCardBills(app: FastifyInstance) {
         new Date(),
       );
 
+      const where = {
+        creditCardId: card.id,
+        ...(from && { cycleMonth: { gte: from } }),
+      };
       const [bills, total] = await Promise.all([
         prisma.creditCardBill.findMany({
-          where: { creditCardId: card.id },
+          where,
           orderBy: { cycleMonth: "desc" },
           skip: (page - 1) * pageSize,
           take: pageSize,
         }),
-        prisma.creditCardBill.count({ where: { creditCardId: card.id } }),
+        prisma.creditCardBill.count({ where }),
       ]);
 
       const amounts = await getBillAmounts(

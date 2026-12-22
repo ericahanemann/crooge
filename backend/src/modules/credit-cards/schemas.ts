@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { monthKeySchema } from "../../http/schemas/common.ts";
 
 export const creditCardBrandSchema = z.enum([
   "visa",
@@ -77,13 +78,24 @@ z.globalRegistry.add(creditCardDetailResponseSchema, {
 export const listCreditCardBillsQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(60).default(12),
+  // The current-bill page only shows the open cycle and the ones after it;
+  // without this it had to page through up to 60 cycles of history (and
+  // every transaction in them) just to discard the past ones.
+  from: monthKeySchema
+    .optional()
+    .describe("Only cycles from this month on (inclusive)."),
 });
 
 /** One page of a card's bills, most recent cycle first (mirrors `GET /transactions`' newest-first convention). */
 export const creditCardBillsPageResponseSchema = z
   .object({
     items: z.array(creditCardBillResponseSchema),
-    total: z.number().int().describe("Total bills the card has ever had."),
+    total: z
+      .number()
+      .int()
+      .describe(
+        "Total bills the card has ever had (from `from` on, when given).",
+      ),
     page: z.number().int(),
     pageSize: z.number().int(),
   })

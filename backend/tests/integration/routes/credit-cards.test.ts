@@ -11,6 +11,7 @@ import {
 import { app } from "../../../src/app.ts";
 import {
   cardSchedules,
+  cycleDateFilter,
   getCycleForDate,
 } from "../../../src/modules/credit-cards/billing-cycle.ts";
 import {
@@ -938,6 +939,77 @@ describe("credit cards routes", () => {
       expect(statuses).toContain("future");
       expect(statuses).toContain("paid");
       expect(statuses).toContain("overdue");
+    });
+
+    it("returns only cycles from `from` on, with their amounts", async () => {
+      const user = await createTestUser();
+      const card = await createTestCreditCard(user.id, {
+        closingDay: 10,
+        dueDay: 20,
+      });
+      const current = getCycleForDate(cardSchedules(card), new Date());
+      const past = nextCycleMonth(current.cycleMonth, -1);
+      const future = nextCycleMonth(current.cycleMonth, 1);
+
+      for (const cycleMonth of [past, current.cycleMonth, future]) {
+        await prisma.creditCardBill.create({
+          data: {
+            creditCardId: card.id,
+            cycleMonth,
+            closingDate: new Date(),
+            dueDate: new Date(),
+            paidAt: null,
+          },
+        });
+      }
+      // One purchase in the current cycle, and one in the previous cycle
+      // that must not leak into the result (its window is excluded).
+      const window = cycleDateFilter(cardSchedules(card), current.cycleMonth);
+      const day = 24 * 60 * 60 * 1000;
+      await createTestTransaction(user.id, {
+        creditCardId: card.id,
+        paymentMethod: "CREDIT",
+        amount: 40,
+        date: new Date(window.gte.getTime() + day),
+      });
+      await createTestTransaction(user.id, {
+        creditCardId: card.id,
+        paymentMethod: "CREDIT",
+        amount: 100,
+        date: new Date(window.gte.getTime() - day),
+      });
+
+      const response = await app.inject({
+        method: "GET",
+        url: `/api/v1/credit-cards/${card.id}/bills?from=${current.cycleMonth}`,
+        headers: await authHeader(user.id),
+      });
+
+      expect(response.statusCode).toBe(200);
+      const body = response.json();
+      expect(body.total).toBe(2);
+      expect(
+        body.items.map((b: { month: string; amount: number }) => [
+          b.month,
+          b.amount,
+        ]),
+      ).toEqual([
+        [future, 0],
+        [current.cycleMonth, 40],
+      ]);
+    });
+
+    it("rejects a malformed `from` with 400", async () => {
+      const user = await createTestUser();
+      const card = await createTestCreditCard(user.id);
+
+      const response = await app.inject({
+        method: "GET",
+        url: `/api/v1/credit-cards/${card.id}/bills?from=2026-13`,
+        headers: await authHeader(user.id),
+      });
+
+      expect(response.statusCode).toBe(400);
     });
   });
 
