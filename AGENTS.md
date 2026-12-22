@@ -55,6 +55,7 @@ These hold across both packages. Breaking one of them is a bug even when the tes
 - **API contract.** All business routes live under `/api/v1`. The frontend is the only consumer and ships from the same commit as the backend. The frontend keeps hand-written mirrors of the backend's contract, so a change to a response shape, error code or input bound must update both sides in the same change:
   - response types: `frontend/src/lib/types.ts` (and other types in `frontend/src/lib/`)
   - input bounds: `frontend/src/lib/limits.ts` mirrors `backend/src/http/schemas/common.ts`
+  - error body: `frontend/src/lib/api-error.ts` (`ApiError`: `status`, `message`, `issues`); each feature's `actions.ts` maps status codes and `code`s to UI cases
 - **Error shape.** Errors are `{ message }`. Validation errors are `400 { message, issues }`. When one status code can mean several things (e.g. 422), the response carries an explicit `code` so the frontend can tell the cases apart.
 - **Users see two languages.** Every user-facing string exists in English and Brazilian Portuguese (see `frontend/AGENTS.md`). Code, comments, commits and docs are in English.
 
