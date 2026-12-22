@@ -2,7 +2,7 @@
 
 import { Check } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import {
@@ -50,6 +50,14 @@ export function PreferencesCard() {
     String(user?.savingsRate ?? 0),
   );
   const [justSaved, setJustSaved] = useState<string | null>(null);
+  const id = useId();
+  const labelIds = {
+    locale: `${id}-locale`,
+    theme: `${id}-theme`,
+    colorTheme: `${id}-color-theme`,
+    currency: `${id}-currency`,
+    savingsRate: `${id}-savings-rate`,
+  };
 
   if (!user) return null;
   // Captured as primitives (not re-read off `user` below) — TS's control-flow
@@ -128,12 +136,16 @@ export function PreferencesCard() {
         {t("heading")}
       </p>
 
-      <Field label={t("localeLabel")} saved={justSaved === "locale"}>
+      <Field
+        labelId={labelIds.locale}
+        label={t("localeLabel")}
+        saved={justSaved === "locale"}
+      >
         <Select
           value={user.locale}
           onValueChange={(value) => applyLocale(value as Locale)}
         >
-          <SelectTrigger>
+          <SelectTrigger aria-labelledby={labelIds.locale}>
             <SelectValue>{LOCALE_DISPLAY_NAMES[user.locale]}</SelectValue>
           </SelectTrigger>
           <SelectContent>
@@ -146,23 +158,33 @@ export function PreferencesCard() {
         </Select>
       </Field>
 
-      <Field label={t("themeLabel")} saved={justSaved === "theme"}>
-        <SegmentedControl
-          options={[
-            { value: "light", label: t("themeLight") },
-            { value: "dark", label: t("themeDark") },
-          ]}
-          value={user.theme}
-          onChange={applyTheme}
-        />
+      <Field
+        labelId={labelIds.theme}
+        label={t("themeLabel")}
+        saved={justSaved === "theme"}
+      >
+        <fieldset aria-labelledby={labelIds.theme} className="min-w-0">
+          <SegmentedControl
+            options={[
+              { value: "light", label: t("themeLight") },
+              { value: "dark", label: t("themeDark") },
+            ]}
+            value={user.theme}
+            onChange={applyTheme}
+          />
+        </fieldset>
       </Field>
 
-      <Field label={t("colorThemeLabel")} saved={justSaved === "colorTheme"}>
+      <Field
+        labelId={labelIds.colorTheme}
+        label={t("colorThemeLabel")}
+        saved={justSaved === "colorTheme"}
+      >
         <Select
           value={user.colorTheme}
           onValueChange={(value) => applyColorTheme(value as ColorTheme)}
         >
-          <SelectTrigger>
+          <SelectTrigger aria-labelledby={labelIds.colorTheme}>
             <SelectValue>
               <span
                 className="size-3 rounded-full shrink-0"
@@ -192,12 +214,16 @@ export function PreferencesCard() {
         </Select>
       </Field>
 
-      <Field label={t("currencyLabel")} saved={justSaved === "currency"}>
+      <Field
+        labelId={labelIds.currency}
+        label={t("currencyLabel")}
+        saved={justSaved === "currency"}
+      >
         <Select
           value={user.currency}
           onValueChange={(value) => applyCurrency(value as Currency)}
         >
-          <SelectTrigger>
+          <SelectTrigger aria-labelledby={labelIds.currency}>
             <SelectValue>
               {CURRENCY_OPTIONS.find((o) => o.key === user.currency)?.label}
             </SelectValue>
@@ -213,6 +239,7 @@ export function PreferencesCard() {
       </Field>
 
       <Field
+        labelId={labelIds.savingsRate}
         label={t("savingsRateLabel")}
         hint={t("savingsRateHint")}
         saved={justSaved === "savingsRate"}
@@ -226,6 +253,8 @@ export function PreferencesCard() {
             value={savingsRate}
             onChange={(e) => setSavingsRate(e.target.value)}
             onBlur={commitSavingsRate}
+            aria-labelledby={labelIds.savingsRate}
+            aria-describedby={`${labelIds.savingsRate}-hint`}
             className="h-10 w-24 rounded-lg border border-border bg-transparent px-3 py-1.5 text-sm font-sans outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
           />
           <span className="font-sans text-sm text-muted-foreground">%</span>
@@ -235,12 +264,21 @@ export function PreferencesCard() {
   );
 }
 
+/**
+ * `label` is a plain span, not a `<label>`: most controls here are Base UI
+ * Select triggers, `<button role="combobox">`, which (unlike a plain button)
+ * don't take their accessible name from their text. Each control points
+ * `aria-labelledby` at `labelId` instead, and the hint, if any, is
+ * `${labelId}-hint` for `aria-describedby`.
+ */
 function Field({
+  labelId,
   label,
   hint,
   saved,
   children,
 }: {
+  labelId: string;
   label: string;
   hint?: string;
   saved: boolean;
@@ -249,7 +287,10 @@ function Field({
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-center justify-between">
-        <span className="font-sans text-sm text-muted-foreground uppercase">
+        <span
+          id={labelId}
+          className="font-sans text-sm text-muted-foreground uppercase"
+        >
           {label}
         </span>
         <span
@@ -263,7 +304,12 @@ function Field({
       </div>
       {children}
       {hint && (
-        <p className="font-sans text-xs text-muted-foreground">{hint}</p>
+        <p
+          id={`${labelId}-hint`}
+          className="font-sans text-xs text-muted-foreground"
+        >
+          {hint}
+        </p>
       )}
     </div>
   );

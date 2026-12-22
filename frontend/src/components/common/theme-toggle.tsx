@@ -1,6 +1,7 @@
 "use client";
 
 import { Moon, Sun } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useAuth } from "@/components/auth/auth-provider";
 import { Button } from "@/components/ui/button";
 
@@ -17,6 +18,7 @@ import { Button } from "@/components/ui/button";
  * click time for the same reason
  */
 export function ThemeToggle() {
+  const t = useTranslations("nav");
   const { updateProfile } = useAuth();
 
   function toggle() {
@@ -39,7 +41,7 @@ export function ThemeToggle() {
       variant="ghost"
       size="icon"
       onClick={toggle}
-      aria-label="Toggle theme"
+      aria-label={t("toggleTheme")}
       className="cursor-pointer"
     >
       <Sun size={16} className="hidden dark:block" />

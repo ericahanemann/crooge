@@ -235,6 +235,7 @@ flex items-center gap-1.5 font-karantina text-2xl tracking-wide uppercase text-m
 - All UI primitives: shadcn (style: `base-nova`, Base UI under the hood)
 - Icons: Lucide (`lucide-react`)
 - No emoji in UI
+- **Every control needs an accessible name.** Icon-only buttons get a translated `aria-label` (the header's theme/language/accent toggles, the burger). A `Select` trigger renders `<button role="combobox">`, and a combobox does *not* take its name from its visible text, so a dropdown that only shows its current value reads as an unnamed button: point the trigger's `aria-labelledby` at its visible label (`PreferencesCard`'s `Field` does this), or give it a translated `aria-label` when there's no visible label.
 
 ## Dialogs
 
