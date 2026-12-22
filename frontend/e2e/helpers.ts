@@ -37,6 +37,7 @@ export async function signUpAndLand(page: Page): Promise<string> {
     await page.waitForURL(/\/(en|pt-BR)\/?$/, { timeout: 20_000 });
   } catch (error) {
     const bodyText = await page
+      // biome-ignore lint/performance/useDomNodeTextContent: this dump is the *visible* text for debugging; textContent would also print every <script>, including Next's inline payload.
       .evaluate(() => document.body.innerText)
       .catch(() => "<could not read page text>");
     console.error(

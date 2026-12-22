@@ -12,8 +12,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "biome check",
     "format": "biome format --write",
-    "lint:format:check": "biome format .",
-    "lint:lint:check": "biome lint .",
+    "lint:ci": "biome ci",
     "postinstall": "prisma generate",
     "db:migrate:deploy": "prisma migrate deploy",
     "test": "vitest run",
@@ -26,29 +25,37 @@
     "@fastify/jwt": "10.2.1",
     "@fastify/rate-limit": "11.2.1",
     "@fastify/swagger": "9.8.1",
-    "@fastify/swagger-ui": "6.1.1",
+    "@fastify/swagger-ui": "6.1.5",
     "@node-rs/argon2": "2.0.2",
-    "@prisma/adapter-pg": "7.9.1",
-    "@prisma/client": "7.9.1",
-    "@sentry/node": "11.8.0",
-    "fastify": "5.12.5",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "@sentry/node": "11.29.0",
+    "fastify": "5.12.10",
     "fastify-type-provider-zod": "7.0.0",
     "google-auth-library": "11.1.0",
     "pg": "8.22.0",
-    "zod": "4.4.3"
+    "zod": "4.6.7"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.2.0",
-    "@testcontainers/postgresql": "12.1.0",
+    "@biomejs/biome": "2.6.11",
+    "@testcontainers/postgresql": "12.2.3",
     "@types/node": "24.13.3",
     "@types/pg": "8.20.0",
     "dotenv": "17.4.2",
-    "prisma": "7.9.1",
+    "prisma": "7.10.1",
     "typescript": "6.0.3",
-    "vitest": "5.0.0"
+    "vitest": "5.1.2"
   },
   "allowScripts": {
-    "@prisma/engines@7.9.1": true,
-    "prisma@7.9.1": true
+    "@prisma/engines@7.10.1": true,
+    "prisma@7.10.1": true
+  },
+  "overrides": {
+    "prisma": {
+      "mysql2": "3.25.0"
+    },
+    "@prisma/config": {
+      "effect": "3.22.6"
+    }
   }
 }

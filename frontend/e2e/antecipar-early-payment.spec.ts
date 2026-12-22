@@ -1,6 +1,16 @@
 import { expect, test } from "@playwright/test";
 import { signUpAndLand } from "./helpers";
 
+/** `YYYY-MM-DD` for `day` of the month `monthsAhead` months from today (local time) */
+function dayOfMonthsAhead(monthsAhead: number, day: number): string {
+  const date = new Date();
+  // Set the day first: moving the month from e.g. Jan 31 would overflow.
+  date.setDate(day);
+  date.setMonth(date.getMonth() + monthsAhead);
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${String(day).padStart(2, "0")}`;
+}
+
 test("a future bill can be paid early via antecipar, and drops out of the next-statements total", async ({
   page,
 }) => {
@@ -23,11 +33,12 @@ test("a future bill can be paid early via antecipar, and drops out of the next-s
 
   // A purchase dated well into the future lands in a "future" billing
   // cycle (closingDay defaults to 1, so any day past the 1st already rolls
-  // into next month's cycle even for "today").
+  // into next month's cycle even for "today"). The date is relative to
+  // today: a hardcoded one stops being in the future and breaks the test.
   await page.getByRole("button", { name: "ADD TRANSACTION" }).click();
   await page.getByLabel("NAME").fill("Future purchase");
   await page.getByRole("textbox", { name: "AMOUNT" }).fill("80");
-  await page.getByLabel("DATE").fill("2026-11-15");
+  await page.getByLabel("DATE").fill(dayOfMonthsAhead(2, 15));
   await page.getByRole("combobox").click();
   await page.getByText("SHOPPING").click();
   await page.getByRole("button", { name: "ADD", exact: true }).click();
@@ -35,7 +46,13 @@ test("a future bill can be paid early via antecipar, and drops out of the next-s
   await expect(page.getByText("R$80,00").first()).toBeVisible();
 
   await page.getByRole("button", { name: "ANTICIPATE" }).click();
-  await page.getByText(/2026/).click();
+  // Pick the bill row by the purchase's amount, not by its month label,
+  // which changes with the date.
+  await page
+    .getByRole("dialog")
+    .getByRole("button")
+    .filter({ hasText: "R$80,00" })
+    .click();
   await expect(page.getByRole("textbox", { name: "AMOUNT" })).toHaveValue(
     "80.00",
   );

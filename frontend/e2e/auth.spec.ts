@@ -35,7 +35,9 @@ test("an invalid sign-in shows an error and keeps the user on the page", async (
 
   await page.getByLabel(/email/i).fill(`nobody-${Date.now()}@example.test`);
   await page.getByLabel(/password/i).fill(WRONG_PASSWORD);
-  await page.getByRole("button", { name: /sign in/i }).click();
+  // Exact name: a loose /sign in/i also matches Google's own "Sign in with
+  // Google" button, and strict mode refuses to pick between the two.
+  await page.getByRole("button", { name: "SIGN IN", exact: true }).click();
 
   await expect(page.getByText(/invalid email or password/i)).toBeVisible();
   await expect(page).toHaveURL(/\/signin$/);
