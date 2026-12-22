@@ -351,6 +351,16 @@ Four stacked sections inside a scrollable `p-7 space-y-5` container:
    - **Empty state:** "No transactions yet" (when data is empty); "No results" (when active filter returns nothing).
    - Padding: `py-1.5 sm:py-2.5` per row (tighter on mobile).
 
+### Bills summary chart
+
+`BillsChart` (`src/components/credit-card/bills-chart.tsx`) on `/credit-cards/bills-summary`: one bar per bill, oldest first, inside a nested `bg-card border rounded-xl p-5` tile, 180px tall including the x-axis.
+
+- **Server-rendered markup, no charting library.** Each bar is an i18n `Link` to `?card=&month=` (`scroll={false}`, `prefetch={false}`), which is how the page picks its month. recharts used to draw it and was ~40% of the page's JavaScript, plus a measuring pass on load, for a dozen bars and a tooltip. Reach for a library again only for a chart that genuinely needs one.
+- **Bars:** `rounded-t-[4px]`, 80% of their column's width, height proportional to the largest bill (a negative bill draws as empty). Colors come from `barFill`: full `--highlight` for the selected month, dimmed highlight for other unpaid bills, dimmed gray for paid ones.
+- **Tooltip:** month + amount, CSS-only on hover and keyboard focus. It's supplementary: on touch a tap navigates straight to the month, and the page shows that bill below. It anchors left or right on the outer bars so it never spills out of the card.
+- **X-axis labels** (`text-[11px]` short month) thin out with container queries so they never overlap on narrow screens: the latest bill is always labelled, and the rest show at every 2nd/4th/8th… bar, whatever fits `LABEL_SLOT_PX` per label.
+- **Accessibility:** each link's name is "Month YEAR: amount"; the selected bar carries `aria-current`.
+
 ### Credit card visual
 
 - Aspect ratio: `0.63` (portrait — taller than wide)
