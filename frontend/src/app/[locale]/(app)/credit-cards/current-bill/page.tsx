@@ -1,14 +1,17 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
-import { PageHeader } from "@/components/common/page-header";
-import { TransactionsSkeleton } from "@/components/common/transactions-skeleton";
-import { AddCreditCardDialog } from "@/components/credit-card/add-credit-card-dialog";
-import { CardHeaderSection } from "@/components/credit-card/card-header-section";
-import { CardShowcaseSkeleton } from "@/components/credit-card/card-showcase-skeleton";
-import { CreditCardTransactionsList } from "@/components/credit-card/credit-card-transactions-list";
-import { StatementCardsSection } from "@/components/credit-card/statement-cards-section";
-import { StatementCardsSkeleton } from "@/components/credit-card/statement-cards-skeleton";
-import { getCreditCards } from "@/lib/data";
+import { BillCardsSection } from "@/features/credit-cards/bills/bill-cards-section";
+import { BillCardsSkeleton } from "@/features/credit-cards/bills/bill-cards-skeleton";
+import { CreditCardTransactionsList } from "@/features/credit-cards/bills/credit-card-transactions-list";
+import { AddCreditCardDialog } from "@/features/credit-cards/cards/add-credit-card-dialog";
+import { CardHeaderSection } from "@/features/credit-cards/cards/card-header-section";
+import { CardShowcaseSkeleton } from "@/features/credit-cards/cards/card-showcase-skeleton";
+import { getCreditCards } from "@/features/credit-cards/queries";
+import { PageHeader } from "@/features/shell/page-header";
+import { TransactionsSkeleton } from "@/features/transactions/transactions-skeleton";
+import { pageMetadata } from "@/lib/metadata";
+
+export const generateMetadata = pageMetadata("currentStatement");
 
 interface CurrentBillPageProps {
   searchParams: Promise<{ card?: string }>;
@@ -39,7 +42,7 @@ export default async function CurrentBillPage({
         fallback={
           <div className={SECTIONS_CLASS}>
             <CardShowcaseSkeleton />
-            <StatementCardsSkeleton />
+            <BillCardsSkeleton />
             <TransactionsSkeleton />
           </div>
         }
@@ -88,8 +91,8 @@ async function CurrentBillSections({
           locale={locale}
         />
       </Suspense>
-      <Suspense fallback={<StatementCardsSkeleton />}>
-        <StatementCardsSection
+      <Suspense fallback={<BillCardsSkeleton />}>
+        <BillCardsSection
           cardId={matched.id}
           currentMonth={matched.currentMonth}
           locale={locale}

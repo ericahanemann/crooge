@@ -1,7 +1,8 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Karantina, Nunito_Sans } from "next/font/google";
 import { cookies, headers } from "next/headers";
 import "./globals.css";
+import { DARK_BACKGROUND, LIGHT_BACKGROUND, SITE_URL } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 const karantina = Karantina({
@@ -15,10 +16,26 @@ const nunitoSans = Nunito_Sans({
   variable: "--font-sans",
 });
 
+// Translated titles, descriptions and Open Graph fields live in the
+// `[locale]` layout. This level only covers the locale-less fallbacks (the
+// root 404) and the absolute-URL base every segment below inherits.
 export const metadata: Metadata = {
+  metadataBase: SITE_URL,
+  applicationName: "Crooge",
   title: "Crooge",
-  description: "Get croogy. Control your finances.",
 };
+
+/**
+ * Tints the mobile browser's address bar to match the page. It follows the
+ * theme cookie, so it's right on every full load; a theme toggle mid-session
+ * only catches up on the next one, which is acceptable for a bar color.
+ */
+export async function generateViewport(): Promise<Viewport> {
+  const theme = (await cookies()).get("theme")?.value ?? "dark";
+  return {
+    themeColor: theme === "dark" ? DARK_BACKGROUND : LIGHT_BACKGROUND,
+  };
+}
 
 /**
  * outermost layout (above the `[locale]` segment) — the one place `<html>`/`<body>` are

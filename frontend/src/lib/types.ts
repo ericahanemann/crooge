@@ -1,4 +1,6 @@
-// shared shapes returned by lib/data.ts, sourced from the real backend API.
+// hand-written mirror of the backend's response and input shapes, shared by
+// every feature's `queries.ts` and `actions.ts`. Keep it in step with the
+// backend in the same change (see the repo-wide AGENTS.md).
 
 /** Every category, seeded or user-created, is a real per-user row — see `Category` below. This is just that row's id. */
 export type CategoryId = string;
@@ -84,4 +86,59 @@ export interface Category {
   icon: string;
   isFallback: boolean;
   isSystem: boolean;
+}
+
+// ---- account and session (auth endpoints) ----
+
+export type Locale = "en" | "pt-BR";
+
+export type Theme = "light" | "dark";
+
+export type ColorTheme = "pink" | "violet" | "emerald" | "amber" | "sky";
+
+export type Currency = "BRL" | "USD" | "EUR";
+
+export interface AuthUser {
+  id: string;
+  name: string;
+  email: string;
+  locale: Locale;
+  theme: Theme;
+  colorTheme: ColorTheme;
+  currency: Currency;
+  savingsRate: number;
+  /** Google's own picture URL, set automatically on Google sign-in/link. Null → `UserAvatar` falls back to initials. There's no way to set this by hand. */
+  avatarUrl: string | null;
+  /** False for a Google-only account that's never set one — `updatePassword` doesn't need `currentPassword` in that case. */
+  hasPassword: boolean;
+  hasGoogleAccount: boolean;
+}
+
+/** Every field optional — a caller sends only what changed. */
+export interface UpdateProfileInput {
+  name?: string;
+  email?: string;
+  currentPassword?: string;
+  locale?: Locale;
+  theme?: Theme;
+  colorTheme?: ColorTheme;
+  currency?: Currency;
+  savingsRate?: number;
+}
+
+export interface SignupCategory {
+  kind: "expense" | "income";
+  label: string;
+  icon: string;
+  isFallback?: boolean;
+}
+
+export interface Session {
+  accessToken: string;
+  refreshToken: string;
+}
+
+export interface GoogleSession extends Session {
+  /** Whether this call created a brand-new account — the frontend needs this to decide which way preference-cookie reconciliation goes, same distinction `signUpAction`/`signInAction` make for password auth. */
+  created: boolean;
 }

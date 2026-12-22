@@ -163,6 +163,7 @@
   "auth": {
     "signin": {
       "title": "STAY CROOOOOGY",
+      "heading": "Sign in to Crooge",
       "subtitles": [
         "Your wallet missed you. We didn't.",
         "Welcome back. Let's see the damage.",
@@ -187,6 +188,7 @@
     },
     "signup": {
       "title": "GET CROOOOOGY",
+      "heading": "Create your Crooge account",
       "subtitles": [
         "Your money finally has a babysitter.",
         "No spreadsheets required. We promise.",
@@ -294,6 +296,18 @@
       "confirmDescription": "Are you absolutely sure? This permanently deletes your account and all of its data. This can't be undone.",
       "currentPasswordLabel": "CURRENT PASSWORD",
       "errorIncorrectPassword": "Incorrect password."
+    }
+  },
+  "metadata": {
+    "description": "Track your monthly income and expenses, organize categories and stay ahead of your credit card bills.",
+    "titles": {
+      "dashboard": "Dashboard",
+      "monthly": "Monthly",
+      "currentStatement": "Current statement",
+      "statementsSummary": "Statements summary",
+      "profile": "Profile",
+      "signin": "Sign in",
+      "signup": "Create account"
     }
   }
 }

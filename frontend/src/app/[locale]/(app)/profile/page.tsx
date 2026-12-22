@@ -1,8 +1,11 @@
 import { getTranslations } from "next-intl/server";
-import { PageHeader } from "@/components/common/page-header";
-import { DeleteAccountCard } from "@/components/profile/delete-account-card";
-import { PreferencesCard } from "@/components/profile/preferences-card";
-import { ProfileCard } from "@/components/profile/profile-card";
+import { DeleteAccountCard } from "@/features/profile/delete-account-card";
+import { PreferencesCard } from "@/features/profile/preferences-card";
+import { ProfileCard } from "@/features/profile/profile-card";
+import { PageHeader } from "@/features/shell/page-header";
+import { pageMetadata } from "@/lib/metadata";
+
+export const generateMetadata = pageMetadata("profile");
 
 /**
  * Reached only via the avatar dropdown's "My profile" link — not a sidebar

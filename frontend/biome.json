@@ -19,6 +19,56 @@
   },
   "overrides": [
     {
+      "includes": [
+        "src/components/**",
+        "src/lib/**",
+        "src/server/**",
+        "src/i18n/**"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@/features/**",
+                      "@/app/**",
+                      "**/features/**",
+                      "**/app/**"
+                    ],
+                    "message": "Shared code (components, lib, server, i18n) never imports a feature or a route. Move what both need down into a shared folder (see frontend/AGENTS.md, Layout)."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/features/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["@/app/**", "**/app/**"],
+                    "message": "Features never import from app/: routes compose features, not the other way round (see frontend/AGENTS.md, Layout)."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
       "includes": ["src/components/ui/**"],
       "linter": {
         "enabled": false
