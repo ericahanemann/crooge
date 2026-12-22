@@ -5,7 +5,7 @@ import {
   idParamSchema,
 } from "../../../http/schemas/common.ts";
 import { prisma } from "../../../lib/prisma.ts";
-import { billStatus, getAvailableCredit, getBillAmount } from "../bill.ts";
+import { availableCredit, billStatus, getBillAmount } from "../bill.ts";
 import {
   cardSchedules,
   cycleDateFilter,
@@ -49,26 +49,30 @@ export async function getCreditCard(app: FastifyInstance) {
         new Date(),
       );
 
-      const [currentBillRow, amount, available, upcomingBillsCount] =
-        await Promise.all([
-          prisma.creditCardBill.findUnique({
-            where: {
-              creditCardId_cycleMonth: { creditCardId: card.id, cycleMonth },
-            },
-          }),
-          getBillAmount(card.id, cycleDateFilter(schedules, cycleMonth)),
-          getAvailableCredit(card, schedules),
-          prisma.creditCardBill.count({
-            where: {
-              creditCardId: card.id,
-              cycleMonth: { gt: cycleMonth },
-              paidAt: null,
-            },
-          }),
-        ]);
+      // The current bill row and amount are exactly what available credit
+      // is derived from, so it's computed from these rather than through
+      // `getAvailableCredit`, which would look both up a second time.
+      const [currentBillRow, amount, upcomingBillsCount] = await Promise.all([
+        prisma.creditCardBill.findUnique({
+          where: {
+            creditCardId_cycleMonth: { creditCardId: card.id, cycleMonth },
+          },
+        }),
+        getBillAmount(card.id, cycleDateFilter(schedules, cycleMonth)),
+        prisma.creditCardBill.count({
+          where: {
+            creditCardId: card.id,
+            cycleMonth: { gt: cycleMonth },
+            paidAt: null,
+          },
+        }),
+      ]);
 
       return reply.status(200).send({
-        ...serializeCreditCardSummary(card, available),
+        ...serializeCreditCardSummary(
+          card,
+          availableCredit(card.limit, currentBillRow, amount),
+        ),
         currentBill: {
           month: cycleMonth,
           amount,

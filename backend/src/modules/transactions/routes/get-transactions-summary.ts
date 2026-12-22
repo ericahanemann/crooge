@@ -51,29 +51,21 @@ export async function getTransactionsSummary(app: FastifyInstance) {
       await materializeOverdueBills(userId);
       await materializeRecurringOccurrences(userId, start, end);
 
-      const [monthIncome, monthExpense] = await Promise.all([
-        prisma.transaction.aggregate({
-          _sum: { amount: true },
-          where: {
-            userId,
-            creditCardId: null,
-            type: "INCOME",
-            date: { gte: start, lt: end },
-          },
-        }),
-        prisma.transaction.aggregate({
-          _sum: { amount: true },
-          where: {
-            userId,
-            creditCardId: null,
-            type: "EXPENSE",
-            date: { gte: start, lt: end },
-          },
-        }),
-      ]);
+      // One grouped scan of the month's rows instead of a SUM per type.
+      const totals = await prisma.transaction.groupBy({
+        by: ["type"],
+        _sum: { amount: true },
+        where: {
+          userId,
+          creditCardId: null,
+          date: { gte: start, lt: end },
+        },
+      });
+      const sumOf = (type: "INCOME" | "EXPENSE") =>
+        Number(totals.find((row) => row.type === type)?._sum.amount ?? 0);
 
-      const income = Number(monthIncome._sum.amount ?? 0);
-      const spent = Number(monthExpense._sum.amount ?? 0);
+      const income = sumOf("INCOME");
+      const spent = sumOf("EXPENSE");
       const balance = income - spent;
 
       return reply.status(200).send({ balance, income, spent });
