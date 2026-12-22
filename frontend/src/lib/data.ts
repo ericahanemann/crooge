@@ -12,6 +12,7 @@ import type {
   CreditCardBill,
   CreditCardBillsPage,
   CreditCardDetail,
+  CreditCardDueBill,
   CreditCardSummary,
   Transaction,
   TransactionsPage,
@@ -117,17 +118,10 @@ function withCurrentBill(
   return [...bills.slice(0, index), currentBill, ...bills.slice(index)];
 }
 
-/** Without `id`, uses the user's first card (the app only ever shows one card's worth of UI at a time, and there's no "add a card" flow yet). Returns `null` if the user has no cards, or the given `id` doesn't belong to them. */
+/** Returns `null` if the card doesn't exist or doesn't belong to the user. */
 export const getCreditCard = cache(async function getCreditCard(
-  id?: string,
+  cardId: string,
 ): Promise<CreditCardDetail | null> {
-  let cardId = id;
-  if (!cardId) {
-    const [firstCard] = await getCreditCards();
-    if (!firstCard) return null;
-    cardId = firstCard.id;
-  }
-
   try {
     const [detail, billsPage] = await Promise.all([
       backendFetchJson<CreditCardSummary & { currentBill: CreditCardBill }>(
@@ -149,6 +143,20 @@ export const getCreditCard = cache(async function getCreditCard(
     throw error;
   }
 });
+
+/**
+ * For each active card, oldest first: the bill due in `month` and what's
+ * unpaid after it. The Monthly page's card tile reads this instead of
+ * `getCreditCards` → `getCreditCard`, which fetched every bill the card had
+ * (and computed every card's available credit) to show one bill and one sum.
+ */
+export async function getCreditCardDueBills(
+  month: string,
+): Promise<CreditCardDueBill[]> {
+  return backendFetchJson<CreditCardDueBill[]>(
+    `/credit-cards/due-bills?month=${month}`,
+  );
+}
 
 export async function getCreditCardTransactions(
   cardId: string,

@@ -2,7 +2,7 @@ import { ArrowRight } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { CardVisual } from "@/components/credit-card/card-visual";
 import { Link } from "@/i18n/navigation";
-import { getCreditCard, getProfile } from "@/lib/data";
+import { getCreditCardDueBills, getProfile } from "@/lib/data";
 import { fmtCurrency, parseLocalDate, toIntlLocale } from "@/lib/format";
 import type { CreditCardBillStatus } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -29,25 +29,24 @@ interface CreditCardSectionProps {
  * stored closing/due dates, so a month from before a card's schedule was
  * edited still shows the dates it actually had.
  *
- * fetches its own data (`getCreditCard`) rather than receiving props.
- * Renders nothing if the user has no card yet; a month with no bill due
- * shows a zero amount and no dates
+ * fetches its own data (`getCreditCardDueBills`) rather than receiving
+ * props, and shows the user's first (oldest) card. The backend picks the
+ * bill due in `month` and sums the unpaid ones after it, so this tile no
+ * longer downloads the card's whole bill history to show one row. Renders
+ * nothing if the user has no card yet; a month with no bill due shows a
+ * zero amount and no dates
  */
 export async function CreditCardSection({ month }: CreditCardSectionProps) {
-  const [t, locale, card, profile] = await Promise.all([
+  const [t, locale, dueBills, profile] = await Promise.all([
     getTranslations("monthly"),
     getLocale(),
-    getCreditCard(),
+    getCreditCardDueBills(month),
     getProfile(),
   ]);
 
-  if (!card) return null;
-
-  const bill = card.bills.find((b) => b.dueDate.startsWith(`${month}-`));
-
-  const upcomingBills = card.bills
-    .filter((b) => b.status !== "paid" && b.dueDate.slice(0, 7) > month)
-    .reduce((sum, b) => sum + b.amount, 0);
+  const [first] = dueBills;
+  if (!first) return null;
+  const { card, bill, upcomingTotal: upcomingBills } = first;
 
   const fmtDate = (dateStr: string | undefined) =>
     dateStr
