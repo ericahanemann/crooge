@@ -31,10 +31,10 @@ npm run format     # biome format --write
 npm test           # vitest run (component/unit tests)
 npx vitest run src/components/<path>.test.tsx   # one file
 npm run test:e2e   # playwright: builds the app and boots a real backend + disposable Postgres (needs Docker; slow)
-npx tsc --noEmit   # typecheck (no script; `next build` also typechecks)
+npm run typecheck  # tsc --noEmit (`next build` also typechecks)
 ```
 
-Before you call a change done: `npm run lint && npx tsc --noEmit && npm test`. Run the Playwright specs too when you change a user journey they cover.
+Before you call a change done: `npm run lint && npm run typecheck && npm test`. Run the Playwright specs too when you change a user journey they cover.
 
 ## Layout
 

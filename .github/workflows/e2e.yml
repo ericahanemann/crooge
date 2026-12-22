@@ -2,16 +2,26 @@ name: E2E
 
 on: workflow_dispatch
 
+permissions:
+  contents: read
+
 jobs:
   frontend-e2e-tests:
     name: Frontend E2E Tests
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: "backend/.nvmrc"
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
 
       # The Playwright webServer boots a real backend (tests/e2e-server.ts,
       # cwd ../backend) against a disposable Testcontainers Postgres, so it
@@ -28,7 +38,7 @@ jobs:
       - run: npm run test:e2e
         working-directory: frontend
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: playwright-report
