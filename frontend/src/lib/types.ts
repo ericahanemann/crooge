@@ -112,6 +112,27 @@ export interface AuthUser {
   /** False for a Google-only account that's never set one — `updatePassword` doesn't need `currentPassword` in that case. */
   hasPassword: boolean;
   hasGoogleAccount: boolean;
+  pendingFriendRequests: number;
+}
+
+// ---- friendships ----
+
+export type FriendshipStatus = "pending" | "accepted";
+export type FriendshipDirection = "sent" | "received";
+
+export interface FriendshipUser {
+  id: string;
+  name: string;
+  email: string;
+  avatarUrl: string | null;
+}
+
+export interface Friendship {
+  id: string;
+  status: FriendshipStatus;
+  direction: FriendshipDirection;
+  user: FriendshipUser;
+  createdAt: string;
 }
 
 /** Every field optional — a caller sends only what changed. */

@@ -24,27 +24,32 @@ export async function getMe(app: FastifyInstance) {
       },
     },
     async (request, reply) => {
-      const user = await prisma.user.findUnique({
-        where: { id: request.user.sub },
-        select: {
-          id: true,
-          name: true,
-          email: true,
-          password: true,
-          googleId: true,
-          avatarUrl: true,
-          locale: true,
-          theme: true,
-          colorTheme: true,
-          currency: true,
-          savingsRate: true,
-        },
-      });
+      const [user, pendingFriendRequests] = await Promise.all([
+        prisma.user.findUnique({
+          where: { id: request.user.sub },
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            password: true,
+            googleId: true,
+            avatarUrl: true,
+            locale: true,
+            theme: true,
+            colorTheme: true,
+            currency: true,
+            savingsRate: true,
+          },
+        }),
+        prisma.friendship.count({
+          where: { addresseeId: request.user.sub, status: "PENDING" },
+        }),
+      ]);
       if (!user) {
         return reply.status(404).send({ message: "user not found" });
       }
 
-      return reply.status(200).send(serializeMe(user));
+      return reply.status(200).send(serializeMe(user, pendingFriendRequests));
     },
   );
 }

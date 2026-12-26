@@ -18,6 +18,7 @@ interface NavLinkProps {
   href: AppPathname;
   label: string;
   icon: ReactNode;
+  badge?: ReactNode;
 }
 
 /** single sidebar nav row
@@ -26,7 +27,7 @@ interface NavLinkProps {
  *
  * shows a floating tooltip with the full label when the sidebar is collapsed to icon-only
  */
-export function NavLink({ href, label, icon }: NavLinkProps) {
+export function NavLink({ href, label, icon, badge }: NavLinkProps) {
   const pathname = usePathname();
   const { collapsed } = useSidebar();
   const active = pathname === href;
@@ -42,7 +43,12 @@ export function NavLink({ href, label, icon }: NavLinkProps) {
           collapsed ? "justify-center px-0 py-2.5" : "gap-3 px-3 py-2.5",
         )}
       >
-        <span className="shrink-0">{icon}</span>
+        <span className="relative shrink-0">
+          {icon}
+          {collapsed && badge && (
+            <span className="absolute -top-1 -right-1.5">{badge}</span>
+          )}
+        </span>
         <span
           className={cn(
             "font-karantina text-2xl tracking-wide whitespace-nowrap overflow-hidden transition-[opacity,max-width] duration-200",
@@ -51,6 +57,7 @@ export function NavLink({ href, label, icon }: NavLinkProps) {
         >
           {label}
         </span>
+        {!collapsed && badge}
       </Link>
       {collapsed && (
         <div className="absolute left-full top-1/2 -translate-y-1/2 ml-2 z-50 px-2.5 py-1 rounded-md bg-card border border-border shadow-md font-karantina text-xl tracking-wide uppercase whitespace-nowrap opacity-0 pointer-events-none group-hover/nav-item:opacity-100 transition-opacity duration-150">

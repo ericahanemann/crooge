@@ -47,6 +47,7 @@ const passwordUser: AuthUser = {
   avatarUrl: null,
   hasPassword: true,
   hasGoogleAccount: false,
+  pendingFriendRequests: 0,
 };
 
 const googleOnlyUser: AuthUser = {

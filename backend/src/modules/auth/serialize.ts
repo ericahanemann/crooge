@@ -22,7 +22,7 @@ type MeSource = Pick<
  * only at write time (`PATCH /me`) — trusted here, not re-checked. Same
  * pattern as `categories/serialize.ts`'s `icon` cast.
  */
-export function serializeMe(user: MeSource) {
+export function serializeMe(user: MeSource, pendingFriendRequests: number) {
   return {
     id: user.id,
     name: user.name,
@@ -37,5 +37,6 @@ export function serializeMe(user: MeSource) {
     // booleans.
     hasPassword: user.password !== null,
     hasGoogleAccount: user.googleId !== null,
+    pendingFriendRequests,
   };
 }

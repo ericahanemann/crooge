@@ -77,16 +77,23 @@ export async function linkGoogle(app: FastifyInstance) {
       }
 
       try {
-        const updated = await prisma.user.update({
-          where: { id: userId },
-          data: {
-            googleId: profile.googleId,
-            // Only prefill — never overwrite an avatar the user already
-            // set by hand.
-            ...(user.avatarUrl ? {} : { avatarUrl: profile.picture }),
-          },
-        });
-        return reply.status(200).send(serializeMe(updated));
+        const [updated, pendingFriendRequests] = await Promise.all([
+          prisma.user.update({
+            where: { id: userId },
+            data: {
+              googleId: profile.googleId,
+              // Only prefill — never overwrite an avatar the user already
+              // set by hand.
+              ...(user.avatarUrl ? {} : { avatarUrl: profile.picture }),
+            },
+          }),
+          prisma.friendship.count({
+            where: { addresseeId: userId, status: "PENDING" },
+          }),
+        ]);
+        return reply
+          .status(200)
+          .send(serializeMe(updated, pendingFriendRequests));
       } catch (error) {
         if (
           error instanceof Prisma.PrismaClientKnownRequestError &&

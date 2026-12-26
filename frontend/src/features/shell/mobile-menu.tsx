@@ -1,9 +1,16 @@
 "use client";
 
-import { CalendarDays, CreditCard, LayoutDashboard, X } from "lucide-react";
+import {
+  CalendarDays,
+  CreditCard,
+  LayoutDashboard,
+  Users,
+  X,
+} from "lucide-react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
+import { FriendsBadge } from "@/features/friends/friends-badge";
 import { Link, usePathname } from "@/i18n/navigation";
 import type { routing } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
@@ -18,11 +25,13 @@ function MobileNavLink({
   href,
   label,
   icon,
+  badge,
   onClose,
 }: {
   href: AppPathname;
   label: string;
   icon: React.ReactNode;
+  badge?: React.ReactNode;
   onClose: () => void;
 }) {
   const pathname = usePathname();
@@ -41,6 +50,7 @@ function MobileNavLink({
     >
       <span className="shrink-0">{icon}</span>
       {label}
+      {badge}
     </Link>
   );
 }
@@ -216,6 +226,13 @@ export function MobileMenu() {
           href="/monthly"
           label={t("monthly")}
           icon={<CalendarDays size={20} strokeWidth={1.5} />}
+          onClose={closeMobile}
+        />
+        <MobileNavLink
+          href="/friends"
+          label={t("friends")}
+          icon={<Users size={20} strokeWidth={1.5} />}
+          badge={<FriendsBadge />}
           onClose={closeMobile}
         />
         <MobileNavGroup

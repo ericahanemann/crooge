@@ -127,12 +127,17 @@ export async function updateMe(app: FastifyInstance) {
       // level as any other field here.
 
       try {
-        const user = await prisma.user.update({
-          where: { id: userId },
-          data: fields,
-        });
+        const [user, pendingFriendRequests] = await Promise.all([
+          prisma.user.update({
+            where: { id: userId },
+            data: fields,
+          }),
+          prisma.friendship.count({
+            where: { addresseeId: userId, status: "PENDING" },
+          }),
+        ]);
 
-        return reply.status(200).send(serializeMe(user));
+        return reply.status(200).send(serializeMe(user, pendingFriendRequests));
       } catch (error) {
         if (
           error instanceof Prisma.PrismaClientKnownRequestError &&

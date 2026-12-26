@@ -92,6 +92,10 @@ export const meResponseSchema = z
       .describe(
         "Whether a Google account is linked (`POST /sessions/google` or `POST /me/google`).",
       ),
+    pendingFriendRequests: z
+      .int()
+      .min(0)
+      .describe("Number of incoming pending friend requests."),
   })
   .describe("The authenticated user's profile.");
 

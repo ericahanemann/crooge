@@ -30,6 +30,10 @@ export const routing = defineRouting({
       en: "/profile",
       "pt-BR": "/perfil",
     },
+    "/friends": {
+      en: "/friends",
+      "pt-BR": "/amigos",
+    },
     "/signin": {
       en: "/signin",
       "pt-BR": "/entrar",
