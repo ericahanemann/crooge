@@ -16,6 +16,7 @@ const user: AuthUser = {
   avatarUrl: null,
   hasPassword: true,
   hasGoogleAccount: false,
+  pendingFriendRequests: 0,
 };
 
 vi.mock("@/features/auth/auth-provider", () => ({

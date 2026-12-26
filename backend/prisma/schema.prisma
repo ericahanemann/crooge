@@ -54,6 +54,8 @@ model User {
   creditCards   CreditCard[]
   categories    Category[]
   recurringSeries RecurringSeries[]
+  sentFriendRequests     Friendship[] @relation("SentFriendRequests")
+  receivedFriendRequests Friendship[] @relation("ReceivedFriendRequests")
 
   @@map("users")
 }
@@ -244,6 +246,31 @@ model CreditCardSchedule {
 
   @@unique([creditCardId, effectiveFrom])
   @@map("credit_card_schedules")
+}
+
+enum FriendshipStatus {
+  PENDING
+  ACCEPTED
+}
+
+// A directional friendship request. `requester` sends the invite;
+// `addressee` must accept before the row becomes ACCEPTED. Decline
+// deletes the row (no DECLINED status), so the requester can re-send.
+// The unique constraint is directional — the POST route checks both
+// `(A→B)` and `(B→A)` before inserting.
+model Friendship {
+  id          String           @id @default(uuid())
+  requesterId String           @map("requester_id")
+  addresseeId String           @map("addressee_id")
+  status      FriendshipStatus @default(PENDING)
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @updatedAt @map("updated_at")
+
+  requester   User @relation("SentFriendRequests", fields: [requesterId], references: [id], onDelete: Cascade)
+  addressee   User @relation("ReceivedFriendRequests", fields: [addresseeId], references: [id], onDelete: Cascade)
+
+  @@unique([requesterId, addresseeId])
+  @@map("friendships")
 }
 
 enum CategoryKind {

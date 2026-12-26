@@ -43,6 +43,10 @@ import { listCreditCardTransactions } from "./modules/credit-cards/routes/list-c
 import { listCreditCards } from "./modules/credit-cards/routes/list-credit-cards.ts";
 import { payCreditCardBill } from "./modules/credit-cards/routes/pay-credit-card-bill.ts";
 import { updateCreditCard } from "./modules/credit-cards/routes/update-credit-card.ts";
+import { acceptFriendship } from "./modules/friendships/routes/accept-friendship.ts";
+import { createFriendship } from "./modules/friendships/routes/create-friendship.ts";
+import { deleteFriendship } from "./modules/friendships/routes/delete-friendship.ts";
+import { listFriendships } from "./modules/friendships/routes/list-friendships.ts";
 import { createTransaction } from "./modules/transactions/routes/create-transaction.ts";
 import { deleteTransaction } from "./modules/transactions/routes/delete-transaction.ts";
 import { getTransactionsSummary } from "./modules/transactions/routes/get-transactions-summary.ts";
@@ -154,6 +158,10 @@ app.register(swagger, {
         description:
           "User-defined custom categories, on top of the built-in ones.",
       },
+      {
+        name: "friendships",
+        description: "Friend requests and accepted friendships.",
+      },
     ],
     components: {
       securitySchemes: {
@@ -203,6 +211,10 @@ app.register(
     api.register(createCategory);
     api.register(updateCategory);
     api.register(deleteCategory);
+    api.register(listFriendships);
+    api.register(createFriendship);
+    api.register(acceptFriendship);
+    api.register(deleteFriendship);
   },
   { prefix: API_V1_PREFIX },
 );

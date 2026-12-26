@@ -12,7 +12,8 @@
     "menuTitle": "Menu de navegação",
     "toggleTheme": "Alternar tema",
     "changeLanguage": "Mudar idioma",
-    "changeAccentColor": "Mudar cor de destaque"
+    "changeAccentColor": "Mudar cor de destaque",
+    "friends": "AMIGOS"
   },
   "dashboard": {
     "title": "DASHBOARD"
@@ -298,6 +299,38 @@
       "errorIncorrectPassword": "Senha incorreta."
     }
   },
+  "friends": {
+    "title": "AMIGOS",
+    "pendingRequests": "SOLICITAÇÕES PENDENTES",
+    "incoming": "RECEBIDAS",
+    "sent": "ENVIADAS",
+    "accept": "Aceitar",
+    "decline": "Recusar",
+    "cancel": "Cancelar solicitação",
+    "pending": "PENDENTE",
+    "friendsCount": "AMIGOS ({count})",
+    "addFriend": "+ ADICIONAR AMIGO",
+    "searchPlaceholder": "Buscar amigos...",
+    "removeFriend": "Remover amigo",
+    "removeTitle": "REMOVER AMIGO",
+    "removeDescription": "Tem certeza que deseja remover {name} dos seus amigos? Você pode enviar uma nova solicitação depois.",
+    "removeConfirm": "REMOVER",
+    "removeCancel": "CANCELAR",
+    "emptyFriends": "Nenhum amigo ainda",
+    "emptySearch": "Sem resultados",
+    "addFriendTitle": "ADICIONAR AMIGO",
+    "addFriendEmail": "E-MAIL",
+    "addFriendEmailPlaceholder": "amigo@email.com",
+    "addFriendSubmit": "ENVIAR SOLICITAÇÃO",
+    "addFriendSubmitting": "ENVIANDO...",
+    "addFriendSuccess": "Solicitação enviada!",
+    "errorNotFound": "Nenhuma conta encontrada com este e-mail.",
+    "errorSelf": "Você não pode enviar uma solicitação de amizade para si mesmo.",
+    "errorAlreadyFriends": "Vocês já são amigos.",
+    "errorAlreadySent": "Você já enviou uma solicitação para esta pessoa.",
+    "errorPendingIncoming": "Esta pessoa já te enviou uma solicitação — verifique suas solicitações pendentes.",
+    "errorGeneric": "Algo deu errado. Tente novamente."
+  },
   "metadata": {
     "description": "Acompanhe sua renda e seus gastos do mês, organize categorias e fique de olho nas faturas do cartão.",
     "titles": {
@@ -305,6 +338,7 @@
       "monthly": "Mensal",
       "currentStatement": "Fatura atual",
       "statementsSummary": "Resumo de faturas",
+      "friends": "Amigos",
       "profile": "Perfil",
       "signin": "Entrar",
       "signup": "Criar conta"

@@ -150,6 +150,20 @@ export async function createTestTransaction(
   });
 }
 
+export async function createTestFriendship(
+  requesterId: string,
+  addresseeId: string,
+  overrides: { status?: "PENDING" | "ACCEPTED" } = {},
+) {
+  return prisma.friendship.create({
+    data: {
+      requesterId,
+      addresseeId,
+      status: overrides.status ?? "PENDING",
+    },
+  });
+}
+
 function addMonthsUTC(date: Date, months: number): Date {
   return new Date(
     Date.UTC(

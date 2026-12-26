@@ -12,7 +12,8 @@
     "menuTitle": "Navigation menu",
     "toggleTheme": "Toggle theme",
     "changeLanguage": "Change language",
-    "changeAccentColor": "Change accent color"
+    "changeAccentColor": "Change accent color",
+    "friends": "FRIENDS"
   },
   "dashboard": {
     "title": "DASHBOARD"
@@ -298,6 +299,38 @@
       "errorIncorrectPassword": "Incorrect password."
     }
   },
+  "friends": {
+    "title": "FRIENDS",
+    "pendingRequests": "PENDING REQUESTS",
+    "incoming": "INCOMING",
+    "sent": "SENT",
+    "accept": "Accept",
+    "decline": "Decline",
+    "cancel": "Cancel request",
+    "pending": "PENDING",
+    "friendsCount": "FRIENDS ({count})",
+    "addFriend": "+ ADD FRIEND",
+    "searchPlaceholder": "Search friends...",
+    "removeFriend": "Remove friend",
+    "removeTitle": "REMOVE FRIEND",
+    "removeDescription": "Are you sure you want to remove {name} from your friends? You can send a new request later.",
+    "removeConfirm": "REMOVE",
+    "removeCancel": "CANCEL",
+    "emptyFriends": "No friends yet",
+    "emptySearch": "No results",
+    "addFriendTitle": "ADD FRIEND",
+    "addFriendEmail": "EMAIL",
+    "addFriendEmailPlaceholder": "your.friend@email.com",
+    "addFriendSubmit": "SEND REQUEST",
+    "addFriendSubmitting": "SENDING...",
+    "addFriendSuccess": "Request sent!",
+    "errorNotFound": "No account found with this email.",
+    "errorSelf": "You can't send a friend request to yourself.",
+    "errorAlreadyFriends": "You're already friends with this person.",
+    "errorAlreadySent": "You already sent a request to this person.",
+    "errorPendingIncoming": "This person already sent you a request — check your pending requests.",
+    "errorGeneric": "Something went wrong. Please try again."
+  },
   "metadata": {
     "description": "Track your monthly income and expenses, organize categories and stay ahead of your credit card bills.",
     "titles": {
@@ -305,6 +338,7 @@
       "monthly": "Monthly",
       "currentStatement": "Current statement",
       "statementsSummary": "Statements summary",
+      "friends": "Friends",
       "profile": "Profile",
       "signin": "Sign in",
       "signup": "Create account"
