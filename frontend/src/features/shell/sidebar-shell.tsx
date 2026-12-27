@@ -26,7 +26,7 @@ export function SidebarShell({ children }: { children: ReactNode }) {
     >
       <div
         className={cn(
-          "h-28 flex items-center",
+          "h-24 flex items-center",
           collapsed ? "justify-center" : "px-5",
         )}
       >

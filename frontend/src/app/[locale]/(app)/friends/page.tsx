@@ -23,7 +23,7 @@ export default async function FriendsPage() {
     <div className="flex flex-col flex-1 overflow-hidden">
       <PageHeader title={t("title")} />
       <div className="flex-1 overflow-auto p-4 sm:p-7">
-        <div className="max-w-2xl mx-auto space-y-5">
+        <div className="space-y-5">
           <PendingRequestsCard incoming={incoming} sent={sent} />
           <FriendsCard friends={accepted} />
         </div>

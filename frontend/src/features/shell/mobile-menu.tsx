@@ -195,7 +195,7 @@ export function MobileMenu() {
         visible ? "translate-x-0" : "translate-x-full",
       )}
     >
-      <div className="flex items-center justify-between px-7 py-7 border-b border-border shrink-0">
+      <div className="flex items-center justify-between px-7 py-5 border-b border-border shrink-0">
         <Image
           src="/crooge-logo.svg"
           alt="Crooge"
