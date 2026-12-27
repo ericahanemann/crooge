@@ -131,9 +131,12 @@ export async function materializeBillTransaction(
  * whose `creditCardBillId` already exists, so whichever call loses the race
  * is a no-op — both would have computed the same amount for the same bill.
  *
+ * Bills whose computed amount is zero (no purchases in the cycle) are
+ * skipped — an empty billing cycle shouldn't create a phantom expense.
+ *
  * Query count doesn't grow with the number of overdue bills: one lookup,
- * then (only if anything is overdue) one category lookup (plus an insert the first time), one amount query
- * per card, and one insert.
+ * then (only if anything is overdue) one amount query per card, one
+ * category lookup (plus an insert the first time), and one insert.
  */
 export async function materializeOverdueBills(
   userId: string,
@@ -167,10 +170,15 @@ export async function materializeOverdueBills(
     }),
   );
 
+  const billsWithAmount = overdueBills.filter(
+    (bill) => (amountByBillId.get(bill.id) ?? 0) !== 0,
+  );
+  if (billsWithAmount.length === 0) return;
+
   const categoryId = await ensureCreditCardBillCategory(prisma, userId);
 
   await prisma.transaction.createMany({
-    data: overdueBills.map((bill) => ({
+    data: billsWithAmount.map((bill) => ({
       userId,
       type: "EXPENSE" as const,
       category: categoryId,
