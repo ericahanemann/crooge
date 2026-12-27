@@ -1014,10 +1014,16 @@ describe("transactions routes", () => {
 
     it("materializes an overdue bill as a side effect", async () => {
       const user = await createTestUser();
-      const { bill } = await createTestCreditCardWithBill(user.id, {
+      const { card, bill } = await createTestCreditCardWithBill(user.id, {
         cycleMonth: "2026-03",
         closingDate: new Date(Date.UTC(2026, 2, 10)),
         dueDate: new Date(Date.UTC(2026, 2, 20)),
+      });
+      await createTestTransaction(user.id, {
+        creditCardId: card.id,
+        paymentMethod: "CREDIT",
+        amount: 50,
+        date: new Date(Date.UTC(2026, 1, 15)),
       });
 
       const response = await app.inject({
@@ -1036,6 +1042,27 @@ describe("transactions routes", () => {
           .json()
           .items.some((t: { id: string }) => t.id === materialized?.id),
       ).toBe(true);
+    });
+
+    it("skips materializing a bill with zero amount", async () => {
+      const user = await createTestUser();
+      const { bill } = await createTestCreditCardWithBill(user.id, {
+        cycleMonth: "2026-03",
+        closingDate: new Date(Date.UTC(2026, 2, 10)),
+        dueDate: new Date(Date.UTC(2026, 2, 20)),
+      });
+
+      const response = await app.inject({
+        method: "GET",
+        url: "/api/v1/transactions?month=2026-03",
+        headers: await authHeader(user.id),
+      });
+
+      expect(response.statusCode).toBe(200);
+      const materialized = await prisma.transaction.findFirst({
+        where: { creditCardBillId: bill.id },
+      });
+      expect(materialized).toBeNull();
     });
 
     it("materializes a due recurring occurrence as a side effect", async () => {
@@ -1199,10 +1226,16 @@ describe("transactions routes", () => {
 
     it("counts a materialized bill transaction once it hits the balance", async () => {
       const user = await createTestUser();
-      await createTestCreditCardWithBill(user.id, {
+      const { card } = await createTestCreditCardWithBill(user.id, {
         cycleMonth: "2026-03",
         closingDate: new Date(Date.UTC(2026, 2, 10)),
         dueDate: new Date(Date.UTC(2026, 2, 20)),
+      });
+      await createTestTransaction(user.id, {
+        creditCardId: card.id,
+        paymentMethod: "CREDIT",
+        amount: 80,
+        date: new Date(Date.UTC(2026, 1, 15)),
       });
 
       const response = await app.inject({
