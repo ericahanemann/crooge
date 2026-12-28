@@ -1,24 +1,20 @@
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
-import { z } from "zod";
+import { errorResponseSchema } from "../../../http/schemas/common.ts";
 import { prisma } from "../../../lib/prisma.ts";
+import { newPartData } from "../create.ts";
+import { loadLedgers } from "../load-ledger.ts";
 import {
-  entryAmountSchema,
-  entryDateSchema,
   envelopeNameSchema,
   envelopeResponseSchema,
   goalInputSchema,
+  newPartSchema,
 } from "../schemas.ts";
 import { serializeEnvelope } from "../serialize.ts";
+import { viewInclude } from "../shared-view.ts";
 
-const bodySchema = z.object({
+const bodySchema = newPartSchema.extend({
   name: envelopeNameSchema,
-  starting: z
-    .object({ amount: entryAmountSchema, date: entryDateSchema })
-    .optional()
-    .describe(
-      "What was already saved before using the app. Counts as deposited, but never came out of a month's balance, so no month is affected.",
-    ),
   goal: goalInputSchema.optional(),
 });
 
@@ -32,30 +28,31 @@ export async function createEnvelope(app: FastifyInstance) {
         summary: "Create an envelope",
         security: [{ bearerAuth: [] }],
         body: bodySchema,
-        response: { 201: envelopeResponseSchema },
+        response: {
+          201: envelopeResponseSchema,
+          409: errorResponseSchema.describe(
+            "`cdi_requires_brl`: the account uses another currency.",
+          ),
+        },
       },
     },
     async (request, reply) => {
-      const { name, starting, goal } = request.body;
+      const { name, goal, ...part } = request.body;
 
-      const { entries, ...envelope } = await prisma.envelope.create({
+      const envelope = await prisma.envelope.create({
         data: {
-          userId: request.user.sub,
+          ...(await newPartData(prisma, request.user.sub, part)),
           name,
           goalAmount: goal?.amount,
           goalDate: goal?.date ? new Date(goal.date) : undefined,
-          entries: starting && {
-            create: {
-              kind: "STARTING",
-              amount: starting.amount,
-              date: new Date(starting.date),
-            },
-          },
         },
-        include: { entries: true },
+        include: viewInclude,
       });
 
-      return reply.status(201).send(serializeEnvelope(envelope, entries));
+      const { ledgers, cdi } = await loadLedgers([envelope]);
+      return reply
+        .status(201)
+        .send(serializeEnvelope(envelope, ledgers, cdi.annualPercent));
     },
   );
 }

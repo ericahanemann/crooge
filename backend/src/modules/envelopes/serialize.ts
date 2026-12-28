@@ -1,44 +1,96 @@
-import type {
-  Envelope,
-  EnvelopeEntry,
-  EnvelopeEntryKind,
-} from "../../generated/prisma/client.ts";
-import { envelopeTotals } from "./ledger.ts";
+import type { EnvelopeInvestment } from "../../generated/prisma/client.ts";
+import { isoDate } from "./calendar.ts";
+import type { HistoryLine, Ledger } from "./ledger.ts";
+import {
+  type Ledgers,
+  ledgerOf,
+  type PersonLine,
+  serializeShared,
+  type ViewEnvelope,
+} from "./shared-view.ts";
 
-const ENTRY_KIND_TO_API = {
+const HISTORY_KIND_TO_API = {
   STARTING: "starting",
   DEPOSIT: "deposit",
   WITHDRAWAL: "withdrawal",
   ADJUSTMENT: "adjustment",
-} as const satisfies Record<EnvelopeEntryKind, string>;
+  YIELD: "yield",
+  TAX: "tax",
+  JOINED: "joined",
+  LEFT: "left",
+} as const satisfies Record<(HistoryLine | PersonLine)["kind"], string>;
 
-const isoDate = (date: Date) => date.toISOString().slice(0, 10);
+const INVESTMENT_TO_API = {
+  CDB: "cdb",
+  LCI_LCA: "lci_lca",
+} as const satisfies Record<EnvelopeInvestment, string>;
 
-/** `sums` is the sum of each kind of entry in this envelope. */
+export const INVESTMENT_TO_DB = {
+  cdb: "CDB",
+  lci_lca: "LCI_LCA",
+} as const;
+
+/** The totals of one envelope, or of several added up. */
+export function serializeTotals(ledgers: Ledger[]) {
+  const sum = (
+    key:
+      | "total"
+      | "available"
+      | "deposited"
+      | "withdrawn"
+      | "taxed"
+      | "yielded",
+  ) => ledgers.reduce((cents, ledger) => cents + ledger[key], 0) / 100;
+  return {
+    total: sum("total"),
+    available: sum("available"),
+    deposited: sum("deposited"),
+    withdrawn: sum("withdrawn"),
+    taxed: sum("taxed"),
+    yielded: sum("yielded"),
+  };
+}
+
 export function serializeEnvelope(
-  envelope: Envelope,
-  sums: Parameters<typeof envelopeTotals>[0],
+  envelope: ViewEnvelope,
+  ledgers: Ledgers,
+  annualPercent: number | undefined,
 ) {
-  const { goalAmount, goalDate } = envelope;
+  const { cdiPercent, investment, availableFrom, sharedEnvelope } = envelope;
+  const { goalAmount, goalDate } = sharedEnvelope ?? envelope;
   return {
     id: envelope.id,
     name: envelope.name,
-    ...envelopeTotals(sums),
+    ...serializeTotals([ledgerOf(ledgers, envelope)]),
     goal: goalAmount
       ? {
           amount: Number(goalAmount),
           date: goalDate ? isoDate(goalDate) : undefined,
         }
       : undefined,
+    yield:
+      cdiPercent && investment
+        ? {
+            cdiPercent: Number(cdiPercent),
+            investment: INVESTMENT_TO_API[investment],
+            annualPercent,
+          }
+        : undefined,
+    availableFrom: availableFrom ? isoDate(availableFrom) : undefined,
     archived: envelope.archivedAt !== null,
+    shared: sharedEnvelope
+      ? serializeShared(sharedEnvelope, ledgers, envelope.userId)
+      : undefined,
   };
 }
 
-export function serializeEnvelopeEntry(entry: EnvelopeEntry) {
+export function serializeHistoryLine(line: HistoryLine | PersonLine) {
+  const { id, kind, amount, date } = line;
   return {
-    id: entry.id,
-    kind: ENTRY_KIND_TO_API[entry.kind],
-    amount: Number(entry.amount),
-    date: isoDate(entry.date),
+    id,
+    kind: HISTORY_KIND_TO_API[kind],
+    amount: amount / 100,
+    date,
+    person: "person" in line ? line.person : undefined,
   };
 }

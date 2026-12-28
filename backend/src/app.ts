@@ -44,12 +44,17 @@ import { listCreditCardTransactions } from "./modules/credit-cards/routes/list-c
 import { listCreditCards } from "./modules/credit-cards/routes/list-credit-cards.ts";
 import { payCreditCardBill } from "./modules/credit-cards/routes/pay-credit-card-bill.ts";
 import { updateCreditCard } from "./modules/credit-cards/routes/update-credit-card.ts";
+import { acceptEnvelopeInvite } from "./modules/envelopes/routes/accept-envelope-invite.ts";
 import { createEnvelope } from "./modules/envelopes/routes/create-envelope.ts";
 import { createEnvelopeEntry } from "./modules/envelopes/routes/create-envelope-entry.ts";
 import { deleteEnvelope } from "./modules/envelopes/routes/delete-envelope.ts";
 import { deleteEnvelopeEntry } from "./modules/envelopes/routes/delete-envelope-entry.ts";
+import { deleteEnvelopeInvite } from "./modules/envelopes/routes/delete-envelope-invite.ts";
 import { getEnvelope } from "./modules/envelopes/routes/get-envelope.ts";
+import { inviteToEnvelope } from "./modules/envelopes/routes/invite-to-envelope.ts";
+import { listEnvelopeInvites } from "./modules/envelopes/routes/list-envelope-invites.ts";
 import { listEnvelopes } from "./modules/envelopes/routes/list-envelopes.ts";
+import { removeEnvelopeMember } from "./modules/envelopes/routes/remove-envelope-member.ts";
 import { setEnvelopeValue } from "./modules/envelopes/routes/set-envelope-value.ts";
 import { updateEnvelope } from "./modules/envelopes/routes/update-envelope.ts";
 import { updateEnvelopeEntry } from "./modules/envelopes/routes/update-envelope-entry.ts";
@@ -264,6 +269,11 @@ app.register(
     api.register(updateEnvelopeEntry);
     api.register(deleteEnvelopeEntry);
     api.register(setEnvelopeValue);
+    api.register(inviteToEnvelope);
+    api.register(removeEnvelopeMember);
+    api.register(listEnvelopeInvites);
+    api.register(acceptEnvelopeInvite);
+    api.register(deleteEnvelopeInvite);
   },
   { prefix: API_V1_PREFIX },
 );

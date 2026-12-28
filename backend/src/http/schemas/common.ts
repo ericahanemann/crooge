@@ -33,6 +33,12 @@ export const moneySchema = z.number().positive().max(MAX_MONEY);
 /** For amounts written as they are: a cent is the smallest one the column can hold, anything lower would be stored as zero. */
 export const centsMoneySchema = moneySchema.min(0.01);
 
+/** In one shared envelope, invitations included. */
+export const MAX_ENVELOPE_PEOPLE = 10;
+
+/** No bank pays anywhere near this. It only keeps a typo from turning into a fortune. */
+export const MAX_CDI_PERCENT = 500;
+
 /** Each installment is its own row (and bill), all written in one request. */
 export const MAX_INSTALLMENTS = 120;
 

@@ -21,17 +21,34 @@ export async function listFriendships(app: FastifyInstance) {
     async (request, reply) => {
       const userId = request.user.sub;
 
-      const rows = await prisma.friendship.findMany({
-        where: {
-          OR: [{ requesterId: userId }, { addresseeId: userId }],
-        },
-        include: friendshipInclude,
-        orderBy: { createdAt: "desc" },
-      });
+      const [rows, sharedEnvelopes] = await Promise.all([
+        prisma.friendship.findMany({
+          where: {
+            OR: [{ requesterId: userId }, { addresseeId: userId }],
+          },
+          include: friendshipInclude,
+          orderBy: { createdAt: "desc" },
+        }),
+        prisma.sharedEnvelope.findMany({
+          where: { members: { some: { userId } } },
+          select: { name: true, members: { select: { userId: true } } },
+          orderBy: { createdAt: "asc" },
+        }),
+      ]);
 
-      return reply
-        .status(200)
-        .send(rows.map((row) => serializeFriendship(row, userId)));
+      return reply.status(200).send(
+        rows.map((row) => {
+          const other =
+            row.requesterId === userId ? row.addresseeId : row.requesterId;
+          return serializeFriendship(
+            row,
+            userId,
+            sharedEnvelopes
+              .filter(({ members }) => members.some((m) => m.userId === other))
+              .map(({ name }) => name),
+          );
+        }),
+      );
     },
   );
 }
