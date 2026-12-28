@@ -48,6 +48,20 @@ Each user has exactly one implicit account/balance — it isn't a modeled "bank 
 - [x] It should be possible to register a purchase on a credit card
 - [x] It should be possible to pay off one or more of a card's bills (current and/or future) — see business rule below for how this is actually modeled
 
+### Shared expenses
+
+A shared expense is a normal expense with one or more **shares**: what each friend owes the person who paid (the **owner**). It is a record-keeping tool. The app never moves money.
+
+- [x] It should be possible to share an expense with one or more friends, both when registering it and later, when editing it
+- [x] It should be possible to split an expense equally between the owner and the chosen friends, and to edit each amount
+- [x] It should be possible to see the shares you owe and the shares owed to you, with a total per friend, on the Friends page
+- [x] It should be possible for a friend to mark a share as paid, which registers an expense for them and an income for the owner
+- [x] It should be possible for the owner to mark a share as received, and for the friend to then add the matching expense or dismiss the suggestion
+- [x] It should be possible to undo a payment
+- [x] It should be possible for a friend to decline a share, and for the owner to correct and resend it or drop it
+- [x] It should be possible to see which expenses are shared in the transaction lists
+- [x] It should be possible to see in the menu how many shares need attention
+
 ---
 
 ## Business Rules
@@ -82,6 +96,45 @@ Each user has exactly one implicit account/balance — it isn't a modeled "bank 
 - [x] A user can have multiple credit cards
 - [x] A user can only see/edit their own cards, transactions, and categories (per-user isolation — every query is scoped by `userId`)
 - [x] Paying the current bill and paying future bills early are the same underlying action — settling a bill. Implemented as `POST /api/v1/credit-cards/:id/bills/:month/pay`, one bill per call (an optional `amount` overrides the computed default). Only future bills can be paid ahead of their due date; the current bill can always be paid. The front-end's "pay" and "antecipar" dialogs are two entry points into this same endpoint — "antecipar" calls it once per selected future bill rather than in one batched request.
+
+### Shared expenses
+
+**Sharing**
+
+- [x] Only accepted friends can be added to an expense, and only while both people use the same currency (amounts are never converted, so R$50 would show as $50)
+- [x] One-time and installment expenses can be shared. Recurring expenses can't yet
+- [x] Each friend has their own share, settled independently. A share must be greater than zero, and the shares of an expense can't add up to more than its total. A single share may cover the whole expense
+- [x] "Split equally" divides the total by the friends plus the owner, and the owner absorbs the leftover cents
+- [x] On an installment expense, each installment carries its own share. Because of rounding, the shares of one installment may exceed it by up to one cent per friend
+- [x] A share needs no acceptance and doesn't affect the friend's balance until it is paid
+- [x] A share counts as due, in the lists, totals and menu count, from the month of its expense. Later ones are only listed as upcoming
+- [x] The friend sees the description, date, total and their own share, plus who shared it. They never see the owner's category or card, or the other friends in the split
+
+**Paying**
+
+- [x] A share is paid in full or not at all
+- [x] When the friend marks a share as paid, they choose the date and one of their own expense categories. Their debit/pix expense and the owner's income are created together, immediately, with no confirmation by the owner
+- [x] When the owner marks a share as received, only the owner's income is created. The friend is offered to add the matching expense, and nothing is written to their account unless they accept
+- [x] The payment date can't be in the future
+- [x] A payment is registered at most once, even if both people act at the same time. If the owner changed the amount in the meantime, the friend's payment is rejected and they see the new amount
+- [x] A repayment counts as ordinary income everywhere, including the budget and daily limit, so the savings rate applies to it. The original expense still counts in full as spent
+- [x] The income and expense created by a payment are read-only. The way to change them is to undo the payment
+- [x] The owner can undo any payment. The friend can undo only a payment they marked themselves; if the owner marked it, the friend can still take back the expense they added. Undoing a payment removes the income and the friend's expense and reopens the share, or removes the share if its expense no longer exists. It isn't possible while the two people use different currencies
+
+**Changing**
+
+- [x] A paid share is locked until its payment is undone. An expense can't be edited to an amount below the sum of its shares (declined ones don't count)
+- [x] Editing the description, date or amount of an expense updates what friends see on its unpaid shares
+- [x] Declining a share leaves the owner's expense untouched. The owner sees the share as declined, and can resend it with a new amount or drop it
+- [x] On installments, editing, resending, dropping or declining a share applies to that installment and the later unpaid ones. Paying is always one installment at a time
+- [x] Deleting an expense removes its unpaid shares. Paid shares and the transactions they created stay, because the money did change hands
+
+**Friendship, currency and account**
+
+- [x] Removing a friend keeps the shares between them, after a warning. Open ones can still be paid, declined or dropped, but no share can be created, changed or resent until they are friends again
+- [x] A user can't change currency while they have unpaid shares on either side, upcoming ones included. Declined shares don't count
+- [x] Deleting an account removes every share it is part of. The transactions the other person already has stay, and become ordinary editable ones
+- [x] Paying and undoing are the only actions where one user changes another user's data, and only the transactions created by that share. This is the one exception to per-user isolation. A share that doesn't involve the user returns 404, like any other resource
 
 ---
 

@@ -15,7 +15,10 @@ export const E2E_PASSWORD = "correct-horse-1!";
  * landed on the button at all — and in CI there's no way to attach to the
  * browser and look for yourself.
  */
-export async function signUpAndLand(page: Page): Promise<string> {
+export async function signUpAndLand(
+  page: Page,
+  name = "Erica",
+): Promise<string> {
   const email = `e2e-${Date.now()}-${Math.random().toString(36).slice(2)}@example.test`;
 
   const consoleMessages: string[] = [];
@@ -28,7 +31,7 @@ export async function signUpAndLand(page: Page): Promise<string> {
   });
 
   await page.goto("/signup");
-  await page.getByLabel(/name/i).fill("Erica");
+  await page.getByLabel(/name/i).fill(name);
   await page.getByLabel(/email/i).fill(email);
   await page.getByLabel(/password/i).fill(E2E_PASSWORD);
   await page.getByRole("button", { name: /create account/i }).click();

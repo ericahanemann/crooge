@@ -13,6 +13,8 @@ import {
   ensureBill,
   schedulesInclude,
 } from "../../credit-cards/billing-cycle.ts";
+import { sharesInclude } from "../../shared-expenses/serialize.ts";
+import { lockExpense, updateShares } from "../../shared-expenses/shares.ts";
 import {
   transactionResponseSchema,
   updateTransactionBodySchema,
@@ -31,6 +33,10 @@ class CreditLimitExceededError extends Error {}
  * but by recomputing *after* applying the change inside the DB transaction
  * and rolling back if it went negative — simpler than trying to subtract
  * out this row's own prior contribution before checking.
+ *
+ * `shares` travels in this same request, rather than having its own
+ * endpoint, so lowering an expense and its shares together can't fail
+ * halfway.
  */
 export async function updateTransaction(app: FastifyInstance) {
   app.withTypeProvider<ZodTypeProvider>().patch(
@@ -49,10 +55,11 @@ export async function updateTransaction(app: FastifyInstance) {
             "Transaction not found, or creditCardId doesn't exist/belong to the caller.",
           ),
           409: errorResponseSchema.describe(
-            "A locked field was sent for an installment/recurring occurrence, or the row is read-only (bill-materialized).",
+            "A locked field was sent for an installment/recurring occurrence, or the row is read-only (bill-materialized, or the payment of a shared expense). " +
+              "With a `code` when `shares` is the problem: `not_friends`, `currency_mismatch`, `share_not_open` (it's already paid) or `sharing_not_supported` (income or recurring).",
           ),
           422: errorResponseSchema.describe(
-            "The resulting amount/card combination exceeds available credit, or creditCardId is missing while paymentMethod resolves to credit.",
+            "The resulting amount/card combination exceeds available credit, or creditCardId is missing while paymentMethod resolves to credit, or the expense's shares add up to more than its amount (`shares_exceed_amount`).",
           ),
         },
       },
@@ -72,6 +79,12 @@ export async function updateTransaction(app: FastifyInstance) {
         return reply
           .status(409)
           .send({ message: "can't edit a bill-materialized transaction" });
+      }
+      if (existing.settledShareId) {
+        return reply.status(409).send({
+          message:
+            "can't edit the payment of a shared expense — undo it instead",
+        });
       }
 
       const isExpense = existing.type === "EXPENSE";
@@ -146,6 +159,7 @@ export async function updateTransaction(app: FastifyInstance) {
 
       try {
         const updated = await prisma.$transaction(async (tx) => {
+          if (body.shares) await lockExpense(tx, existing);
           if (card) {
             await ensureBill(tx, card.id, schedules, targetDate);
           }
@@ -167,7 +181,12 @@ export async function updateTransaction(app: FastifyInstance) {
             if (available < 0) throw new CreditLimitExceededError();
           }
 
-          return row;
+          await updateShares(tx, userId, row, body.shares);
+
+          return tx.transaction.findUniqueOrThrow({
+            where: { id },
+            include: sharesInclude,
+          });
         });
 
         return reply.status(200).send(serializeTransaction(updated));

@@ -21,8 +21,27 @@ export interface Transaction {
   paymentMethod?: TransactionPaymentMethod;
   /** Only present when paymentMethod is "credit". */
   creditCardId?: string;
-  /** True for a row materialized from a credit card bill — read-only, can't be edited/deleted. */
+  /** True for a row the app created by itself (see `readOnlyReason`) — can't be edited/deleted. */
   readOnly: boolean;
+  /** Only present when `readOnly`. "shared_expense" is the income or expense from paying a share, removed by undoing that payment. */
+  readOnlyReason?: "credit_card_bill" | "shared_expense";
+  /** What each friend owes for this expense. Absent when it isn't shared. */
+  shares?: ExpenseShare[];
+}
+
+export type ShareStatus = "pending" | "declined" | "paid";
+
+export interface ExpenseShare {
+  id: string;
+  friend: SharedExpensePerson;
+  amount: number;
+  status: ShareStatus;
+}
+
+/** One entry of the `shares` sent with an expense. */
+export interface ShareInput {
+  friendId: string;
+  amount: number;
 }
 
 export type CreditCardBrand = "visa" | "mastercard" | "amex" | "elo";
@@ -113,6 +132,8 @@ export interface AuthUser {
   hasPassword: boolean;
   hasGoogleAccount: boolean;
   pendingFriendRequests: number;
+  /** Shares waiting for the user: due ones they owe, received ones whose expense they can still add, and their own that were declined. */
+  pendingSharedExpenses: number;
 }
 
 // ---- friendships ----
@@ -132,7 +153,56 @@ export interface Friendship {
   status: FriendshipStatus;
   direction: FriendshipDirection;
   user: FriendshipUser;
+  /** Expenses can only be shared between people using the same currency. */
+  sameCurrency: boolean;
   createdAt: string;
+}
+
+// ---- shared expenses ----
+
+export type SharedExpensePerson = Pick<
+  FriendshipUser,
+  "id" | "name" | "avatarUrl"
+>;
+
+export type SharedExpenseDirection = "owed_by_me" | "owed_to_me";
+export type SharedExpenseView = "due" | "upcoming" | "declined" | "paid";
+
+/** A share from the user's side: `user` is always the other person. */
+export interface SharedExpense {
+  id: string;
+  user: SharedExpensePerson;
+  description: string;
+  /** The date of the expense. */
+  date: string;
+  /** The whole expense (for an installment, that installment). */
+  totalAmount: number;
+  /** What the friend owes the owner. */
+  amount: number;
+  status: ShareStatus;
+  installmentCurrent?: number;
+  installmentTotal?: number;
+  /** Only present when paid. */
+  paidOn?: string;
+  canUndo: boolean;
+  /** Only for the friend, on a share the owner marked as received: whether they've added the matching expense. */
+  friendExpense?: "suggested" | "added" | "dismissed";
+}
+
+export interface SharedExpensesPage {
+  items: SharedExpense[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+/** What the user and one other person owe each other. */
+export interface SharedExpenseBalance {
+  user: SharedExpensePerson;
+  owedByMe: number;
+  owedToMe: number;
+  /** Unpaid shares between the two, upcoming ones included. */
+  unpaidCount: number;
 }
 
 /** Every field optional — a caller sends only what changed. */

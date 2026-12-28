@@ -1,10 +1,23 @@
-import type { Friendship, User } from "../../generated/prisma/client.ts";
+import type { Prisma } from "../../generated/prisma/client.ts";
 import { STATUS_TO_API } from "./schemas.ts";
 
-type FriendshipWithUsers = Friendship & {
-  requester: Pick<User, "id" | "name" | "email" | "avatarUrl">;
-  addressee: Pick<User, "id" | "name" | "email" | "avatarUrl">;
-};
+const userSelect = {
+  id: true,
+  name: true,
+  email: true,
+  avatarUrl: true,
+  currency: true,
+} as const;
+
+/** The `include` every route needs to load what `serializeFriendship` reads. */
+export const friendshipInclude = {
+  requester: { select: userSelect },
+  addressee: { select: userSelect },
+} satisfies Prisma.FriendshipInclude;
+
+type FriendshipWithUsers = Prisma.FriendshipGetPayload<{
+  include: typeof friendshipInclude;
+}>;
 
 export function serializeFriendship(row: FriendshipWithUsers, userId: string) {
   const isSender = row.requesterId === userId;
@@ -20,6 +33,7 @@ export function serializeFriendship(row: FriendshipWithUsers, userId: string) {
       email: other.email,
       avatarUrl: other.avatarUrl,
     },
+    sameCurrency: row.requester.currency === row.addressee.currency,
     createdAt: row.createdAt.toISOString(),
   };
 }

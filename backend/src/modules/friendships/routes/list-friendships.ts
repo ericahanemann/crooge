@@ -2,14 +2,7 @@ import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { prisma } from "../../../lib/prisma.ts";
 import { friendshipResponseSchema } from "../schemas.ts";
-import { serializeFriendship } from "../serialize.ts";
-
-const userSelect = {
-  id: true,
-  name: true,
-  email: true,
-  avatarUrl: true,
-} as const;
+import { friendshipInclude, serializeFriendship } from "../serialize.ts";
 
 export async function listFriendships(app: FastifyInstance) {
   app.withTypeProvider<ZodTypeProvider>().get(
@@ -32,10 +25,7 @@ export async function listFriendships(app: FastifyInstance) {
         where: {
           OR: [{ requesterId: userId }, { addresseeId: userId }],
         },
-        include: {
-          requester: { select: userSelect },
-          addressee: { select: userSelect },
-        },
+        include: friendshipInclude,
         orderBy: { createdAt: "desc" },
       });
 

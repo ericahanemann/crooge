@@ -58,6 +58,8 @@ src/
     categories/        #   category picker, icons, starter set
     credit-cards/      #   cards/ (visual, selector, add/archive) and bills/ (bill cards, charts, pay early, a bill's transactions)
     monthly/           #   the monthly page's sections
+    friends/           #   friend requests, the friends list, and the Friends page's sections
+    shared-expenses/   #   what friends owe each other: cards, pay/resend dialogs, the "share with friends" form fields
     profile/
   components/          # generic UI with no domain or session knowledge
     ui/                #   shadcn/Base UI primitives (vendored, unlinted)

@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { prisma } from "../../../lib/prisma.ts";
 import { materializeOverdueBills } from "../../credit-cards/materialize-bill-transaction.ts";
+import { sharesInclude } from "../../shared-expenses/serialize.ts";
 import { materializeRecurringOccurrences } from "../materialize-recurring-occurrences.ts";
 import { monthRange } from "../month-range.ts";
 import {
@@ -66,6 +67,7 @@ export async function listTransactions(app: FastifyInstance) {
       const [transactions, total, categoryRows] = await Promise.all([
         prisma.transaction.findMany({
           where,
+          include: sharesInclude,
           // `date` alone isn't unique — a tiebreaker keeps page boundaries
           // stable across requests instead of rows shifting between pages.
           orderBy: [{ date: "desc" }, { createdAt: "desc" }],

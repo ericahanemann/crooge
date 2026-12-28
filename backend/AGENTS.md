@@ -84,6 +84,7 @@ Modules own their resource but may import from each other when the domain requir
 - **Recurring and installment transactions** are stored as real `Transaction` rows. Recurring occurrences are *materialized lazily* on read from the series rule (no cron). Read `modules/transactions/` before touching anything date-related.
 - **Credit card bills** are derived from billing cycles (`modules/credit-cards/billing-cycle.ts`). Paying a bill creates a real expense transaction under a backend-managed system category. Purchases are checked against available credit.
 - **Categories** are per-user rows seeded at signup. Each kind has one undeletable fallback category, and system categories can't be edited by users.
+- **Shared expenses** (`modules/shared-expenses/`): one `SharedExpense` row per expense row and friend, holding copies of the expense's description, date and amount. Anything that edits or deletes a transaction has to keep its unpaid shares in step (`updateShares` in `shares.ts`) and leave the paid ones alone. Anything that changes shares takes `lockExpense` first. The income and expense a payment creates carry `settledShareId`, are read-only, and are only written by `payments.ts`. Broken rules are thrown as a `ShareError`, which rolls the transaction back and which `app.ts` turns into the response.
 - Dates and cycle boundaries are easy to get off by one. Unit test that logic directly and integration test the endpoint.
 
 ## Testing

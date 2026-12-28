@@ -5,7 +5,9 @@ import {
   createCategoryAction,
   listCategoriesAction,
 } from "@/features/categories/actions";
+import { listFriendsAction } from "@/features/friends/actions";
 import { todayISO } from "@/lib/format";
+import type { Friendship } from "@/lib/types";
 import { render } from "../../../tests/setup/test-utils";
 import { createTransactionAction } from "./actions";
 import { AddExpenseDialog } from "./add-expense-dialog";
@@ -18,6 +20,10 @@ vi.mock("next/navigation", () => ({
 
 vi.mock("@/features/auth/auth-provider", () => ({
   useAuth: () => ({ user: { currency: "BRL" } }),
+}));
+
+vi.mock("@/features/friends/actions", () => ({
+  listFriendsAction: vi.fn().mockResolvedValue([]),
 }));
 
 vi.mock("@/features/categories/actions", () => ({
@@ -39,6 +45,18 @@ const travelCategory = {
   isFallback: false,
   isSystem: false,
 };
+
+function friendship(name: string, sameCurrency = true): Friendship {
+  const id = name.toLowerCase();
+  return {
+    id: `friendship-${id}`,
+    status: "accepted",
+    direction: "sent",
+    user: { id, name, email: `${id}@example.com`, avatarUrl: null },
+    sameCurrency,
+    createdAt: "2026-01-01T00:00:00.000Z",
+  };
+}
 
 async function openDialog() {
   const user = userEvent.setup();
@@ -315,5 +333,153 @@ describe("AddExpenseDialog", () => {
     expect(createTransactionAction).toHaveBeenCalledWith(
       expect.objectContaining({ category: "cat-new" }),
     );
+  });
+
+  describe("sharing with friends", () => {
+    const shareSwitch = () =>
+      screen.findByRole("checkbox", { name: "Share with friends" });
+
+    /** Fills in a R$100 expense and turns sharing on. */
+    async function openSharing() {
+      const user = await openDialog();
+      await user.type(screen.getByLabelText("NAME"), "Dinner");
+      await user.type(screen.getByLabelText("AMOUNT"), "100");
+      await selectCategory(user);
+      await user.click(await shareSwitch());
+      return user;
+    }
+
+    const submit = (user: ReturnType<typeof userEvent.setup>) =>
+      user.click(screen.getByRole("button", { name: "ADD" }));
+
+    beforeEach(() => {
+      vi.mocked(createTransactionAction).mockClear();
+      vi.mocked(listFriendsAction).mockResolvedValue([
+        friendship("Bia"),
+        friendship("Ana"),
+        friendship("Caio", false),
+      ]);
+    });
+
+    it("isn't offered to someone without friends", async () => {
+      vi.mocked(listFriendsAction).mockResolvedValue([]);
+      await openDialog();
+      expect(screen.queryByText("Share with friends")).not.toBeInTheDocument();
+    });
+
+    it("splits equally as friends are picked and the total changes, leaving the odd cents to the user", async () => {
+      const user = await openSharing();
+      await user.click(screen.getByRole("checkbox", { name: "Ana" }));
+      expect(screen.getByLabelText("Amount for Ana")).toHaveValue("50.00");
+
+      await user.click(screen.getByRole("checkbox", { name: "Bia" }));
+      expect(screen.getByLabelText("Amount for Ana")).toHaveValue("33.33");
+      expect(screen.getByText("R$33,34")).toBeInTheDocument();
+
+      await user.type(screen.getByLabelText("AMOUNT"), "0");
+      expect(screen.getByLabelText("Amount for Bia")).toHaveValue("333.33");
+
+      await submit(user);
+      expect(createTransactionAction).toHaveBeenCalledWith(
+        expect.objectContaining({
+          amount: 1000,
+          shares: [
+            { friendId: "ana", amount: 333.33 },
+            { friendId: "bia", amount: 333.33 },
+          ],
+        }),
+      );
+    });
+
+    it("keeps typed amounts when the total changes, until split equally again", async () => {
+      const user = await openSharing();
+      await user.click(screen.getByRole("checkbox", { name: "Ana" }));
+      await user.click(screen.getByRole("checkbox", { name: "Bia" }));
+      const ana = screen.getByLabelText("Amount for Ana");
+      await user.clear(ana);
+      await user.type(ana, "10,50");
+
+      expect(screen.getByLabelText("Amount for Bia")).toHaveValue("33.33");
+      expect(screen.getByText("R$56,17")).toBeInTheDocument();
+      await user.type(screen.getByLabelText("AMOUNT"), "0");
+      expect(ana).toHaveValue("10,50");
+
+      await user.click(screen.getByRole("button", { name: "SPLIT EQUALLY" }));
+      expect(ana).toHaveValue("333.33");
+    });
+
+    it("refuses shares above the total, without an amount, or with nobody picked", async () => {
+      const user = await openSharing();
+      await submit(user);
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Choose at least one friend",
+      );
+
+      await user.click(screen.getByRole("checkbox", { name: "Ana" }));
+      const ana = screen.getByLabelText("Amount for Ana");
+      await user.clear(ana);
+      await submit(user);
+      expect(screen.getByRole("alert")).toHaveTextContent("Enter an amount");
+
+      await user.type(ana, "100.01");
+      await submit(user);
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "add up to more than the expense",
+      );
+      expect(createTransactionAction).not.toHaveBeenCalled();
+    });
+
+    it("explains why a friend with another currency can't be picked", async () => {
+      await openSharing();
+      expect(screen.getByRole("checkbox", { name: "Caio" })).toHaveAttribute(
+        "aria-disabled",
+        "true",
+      );
+      expect(screen.getByText("Uses another currency")).toBeInTheDocument();
+    });
+
+    it("isn't available for recurring expenses, and sends nothing for them", async () => {
+      const user = await openSharing();
+      await user.click(screen.getByRole("checkbox", { name: "Ana" }));
+      await user.click(screen.getByRole("button", { name: "RECURRING" }));
+
+      expect(screen.queryByText("Share with friends")).not.toBeInTheDocument();
+      expect(
+        screen.getByText("Recurring expenses can't be shared yet."),
+      ).toBeInTheDocument();
+
+      await submit(user);
+      expect(createTransactionAction).toHaveBeenCalledWith(
+        expect.objectContaining({ timing: "recurring", shares: undefined }),
+      );
+    });
+
+    it("keeps the same people for the next expense, splitting that one's total", async () => {
+      const user = await openSharing();
+      await user.click(screen.getByRole("checkbox", { name: "Ana" }));
+      const ana = screen.getByLabelText("Amount for Ana");
+      await user.clear(ana);
+      await user.type(ana, "10");
+      await user.click(screen.getByRole("checkbox", { name: "Keep adding" }));
+      await submit(user);
+      expect(await screen.findByText("Added")).toBeInTheDocument();
+
+      await user.type(screen.getByLabelText("AMOUNT"), "60");
+      expect(screen.getByLabelText("Amount for Ana")).toHaveValue("30.00");
+    });
+
+    it("explains a refusal by the backend", async () => {
+      vi.mocked(createTransactionAction).mockResolvedValue({
+        ok: false,
+        code: "not_friends",
+        message: "",
+      });
+      const user = await openSharing();
+      await user.click(screen.getByRole("checkbox", { name: "Ana" }));
+      await submit(user);
+      expect(
+        await screen.findByText(/no longer friends with this person/),
+      ).toBeInTheDocument();
+    });
   });
 });

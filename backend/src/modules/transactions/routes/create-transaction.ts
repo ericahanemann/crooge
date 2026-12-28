@@ -19,6 +19,12 @@ import {
   ensureBills,
   schedulesInclude,
 } from "../../credit-cards/billing-cycle.ts";
+import { sharesInputSchema } from "../../shared-expenses/schemas.ts";
+import {
+  assertCanShareWith,
+  assertSharesFit,
+  createShares,
+} from "../../shared-expenses/shares.ts";
 import {
   generateInstallments,
   type Occurrence,
@@ -66,6 +72,12 @@ const expenseBodySchema = z.object({
       'Required when timing is "recurring". Creates a RecurringSeries rule plus its first occurrence; ' +
         "later occurrences materialize lazily as the months they fall in are read.",
     ),
+  shares: sharesInputSchema
+    .optional()
+    .describe(
+      "What each friend owes for this expense. For installments, each amount is the friend's part of the *total* purchase. " +
+        "Not available for recurring expenses.",
+    ),
 });
 
 const createTransactionBodySchema = z
@@ -94,6 +106,13 @@ const createTransactionBodySchema = z
         code: "custom",
         path: ["frequency"],
         message: "required when timing is recurring",
+      });
+    }
+    if (data.timing === "recurring" && data.shares?.length) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["shares"],
+        message: "recurring expenses can't be shared",
       });
     }
   })
@@ -135,8 +154,11 @@ export async function createTransaction(app: FastifyInstance) {
           404: errorResponseSchema.describe(
             "creditCardId doesn't exist or doesn't belong to the caller.",
           ),
+          409: errorResponseSchema.describe(
+            "Someone in `shares` isn't an accepted friend (`not_friends`) or uses another currency (`currency_mismatch`).",
+          ),
           422: errorResponseSchema.describe(
-            "The purchase's total amount exceeds the card's currently available credit.",
+            "The purchase's total amount exceeds the card's currently available credit (`credit_limit_exceeded`), or the shares add up to more than it (`shares_exceed_amount`).",
           ),
         },
       },
@@ -188,6 +210,17 @@ export async function createTransaction(app: FastifyInstance) {
             code: "credit_limit_exceeded",
           });
         }
+      }
+
+      const shares = body.shares ?? [];
+      let shareCurrency: string | null = null;
+      if (shares.length > 0) {
+        assertSharesFit(shares, body.amount);
+        shareCurrency = await assertCanShareWith(
+          prisma,
+          userId,
+          shares.map((share) => share.friendId),
+        );
       }
 
       const resolvedPaymentMethod =
@@ -259,7 +292,7 @@ export async function createTransaction(app: FastifyInstance) {
           ? ("INSTALLMENT" as const)
           : ("ONE_TIME" as const);
 
-      // Two queries total, however many installments: interactive
+      // Two or three queries total, however many installments: interactive
       // transactions time out after 5s, and one bill upsert + one insert per
       // installment against the remote prod database blew past that at 12.
       const created = await prisma.$transaction(async (tx) => {
@@ -290,7 +323,19 @@ export async function createTransaction(app: FastifyInstance) {
         });
 
         // RETURNING order isn't guaranteed to match insert order.
-        return rows.sort((a, b) => a.date.getTime() - b.date.getTime());
+        rows.sort((a, b) => a.date.getTime() - b.date.getTime());
+        if (!shareCurrency) return rows;
+
+        const sharesByExpense = await createShares(tx, {
+          ownerId: userId,
+          currency: shareCurrency,
+          expenses: rows,
+          shares,
+        });
+        return rows.map((row) => ({
+          ...row,
+          shares: sharesByExpense.get(row.id),
+        }));
       });
 
       return reply.status(201).send(created.map(serializeTransaction));

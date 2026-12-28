@@ -20,6 +20,32 @@ describe("friendships routes", () => {
     await resetDatabase();
   });
 
+  it("says whether both people use the same currency, without saying which", async () => {
+    const user = await createTestUser({ currency: "BRL" });
+    const same = await createTestUser({ currency: "BRL" });
+    const other = await createTestUser({ currency: "USD" });
+    await createTestFriendship(user.id, same.id, { status: "ACCEPTED" });
+    await createTestFriendship(other.id, user.id, { status: "ACCEPTED" });
+
+    const response = await app.inject({
+      method: "GET",
+      url: "/api/v1/friendships",
+      headers: await authHeader(user.id),
+    });
+
+    const byUser = new Map(
+      response
+        .json()
+        .map((f: { user: { id: string }; sameCurrency: boolean }) => [
+          f.user.id,
+          f,
+        ]),
+    );
+    expect(byUser.get(same.id)).toMatchObject({ sameCurrency: true });
+    expect(byUser.get(other.id)).toMatchObject({ sameCurrency: false });
+    expect(response.body).not.toContain("USD");
+  });
+
   // ---- POST /friendships ----
 
   describe("POST /friendships", () => {

@@ -2,9 +2,11 @@
 
 import { useAuth } from "@/features/auth/auth-provider";
 
+/** Everything waiting for the user on the Friends page: friend requests plus shared expenses. */
 export function FriendsBadge() {
   const { user } = useAuth();
-  const count = user?.pendingFriendRequests ?? 0;
+  const count =
+    (user?.pendingFriendRequests ?? 0) + (user?.pendingSharedExpenses ?? 0);
   if (count === 0) return null;
 
   return (

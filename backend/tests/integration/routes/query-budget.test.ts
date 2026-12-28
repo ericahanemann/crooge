@@ -38,6 +38,7 @@ const { app } = await import("../../../src/app.ts");
 const {
   createTestCreditCard,
   createTestRecurringSeries,
+  createTestSharedExpense,
   createTestTransaction,
   createTestUser,
 } = await import("../../setup/factories.ts");
@@ -96,6 +97,58 @@ describe("query budget of hot read paths", () => {
     expect(revisitTen.queries).toBe(revisitOne.queries);
     expect(revisitTen.queries).toBeLessThan(firstVisitTen.queries);
     expect(revisitTen.body.total).toBe(10);
+  });
+
+  it("GET /transactions loads shares in a fixed number of queries, however many expenses are shared", async () => {
+    async function userWithSharedExpenses(count: number) {
+      const user = await createTestUser();
+      const friend = await createTestUser();
+      for (let i = 0; i < count; i++) {
+        const expense = await createTestTransaction(user.id, {
+          date: utc(2026, 3, i + 1),
+        });
+        await createTestSharedExpense(expense, friend.id);
+      }
+      return user;
+    }
+    const url = "/api/v1/transactions?month=2026-03";
+    const one = await userWithSharedExpenses(1);
+    const ten = await userWithSharedExpenses(10);
+
+    const withOne = await get(one.id, url);
+    const withTen = await get(ten.id, url);
+    expect(withTen.queries).toBe(withOne.queries);
+    expect(
+      (withTen.body.items as { shares: unknown[] }[]).every(
+        (item) => item.shares.length === 1,
+      ),
+    ).toBe(true);
+  });
+
+  it("GET /shared-expenses and its summary answer in a fixed number of queries, however many shares and people there are", async () => {
+    async function userWithDebts(count: number) {
+      const user = await createTestUser();
+      for (let i = 0; i < count; i++) {
+        const owner = await createTestUser();
+        const expense = await createTestTransaction(owner.id, {
+          date: utc(2026, 3, i + 1),
+        });
+        await createTestSharedExpense(expense, user.id);
+      }
+      return user;
+    }
+    const one = await userWithDebts(1);
+    const five = await userWithDebts(5);
+
+    for (const url of [
+      "/api/v1/shared-expenses?direction=owed_by_me",
+      "/api/v1/shared-expenses/summary",
+    ]) {
+      const withOne = await get(one.id, url);
+      const withFive = await get(five.id, url);
+      expect(withFive.queries).toBe(withOne.queries);
+      expect(withFive.body.items ?? withFive.body).toHaveLength(5);
+    }
   });
 
   it("GET /transactions catches up overdue bills in a fixed number of queries, however many are overdue", async () => {

@@ -1,5 +1,7 @@
 import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { ApiError } from "@/lib/api-error";
 import type { AuthUser } from "@/lib/types";
 import { render } from "../../../tests/setup/test-utils";
 import { PreferencesCard } from "./preferences-card";
@@ -17,10 +19,13 @@ const user: AuthUser = {
   hasPassword: true,
   hasGoogleAccount: false,
   pendingFriendRequests: 0,
+  pendingSharedExpenses: 0,
 };
 
+const updateProfile = vi.hoisted(() => vi.fn());
+
 vi.mock("@/features/auth/auth-provider", () => ({
-  useAuth: () => ({ user, updateProfile: vi.fn() }),
+  useAuth: () => ({ user, updateProfile }),
 }));
 
 vi.mock("@/i18n/navigation", () => ({
@@ -62,6 +67,21 @@ describe("PreferencesCard", () => {
     const group = screen.getByRole("group", { name: "THEME" });
     expect(group).toContainElement(
       screen.getByRole("button", { name: "DARK" }),
+    );
+  });
+
+  it("explains why the currency can't change while there are unpaid shared expenses", async () => {
+    updateProfile.mockRejectedValue(new ApiError(409, "conflict"));
+    render(<PreferencesCard />);
+
+    await userEvent.click(screen.getByRole("combobox", { name: "CURRENCY" }));
+    await userEvent.click(
+      await screen.findByRole("option", { name: "USD — $" }),
+    );
+
+    expect(updateProfile).toHaveBeenCalledWith({ currency: "USD" });
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /unpaid shared expenses/,
     );
   });
 });

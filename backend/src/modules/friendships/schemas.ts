@@ -31,6 +31,11 @@ export const friendshipResponseSchema = z
     user: friendshipUserSchema.describe(
       "The other party in the friendship (not the authenticated user).",
     ),
+    sameCurrency: z
+      .boolean()
+      .describe(
+        "Whether both people use the same currency. Expenses can only be shared when they do. Says so without revealing which currency the other person uses.",
+      ),
     createdAt: z.string().describe("ISO-8601 timestamp."),
   })
   .describe("A friendship or pending friend request.");

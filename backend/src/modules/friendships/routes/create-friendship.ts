@@ -4,18 +4,11 @@ import { z } from "zod";
 import { errorResponseSchema } from "../../../http/schemas/common.ts";
 import { prisma } from "../../../lib/prisma.ts";
 import { friendshipResponseSchema } from "../schemas.ts";
-import { serializeFriendship } from "../serialize.ts";
+import { friendshipInclude, serializeFriendship } from "../serialize.ts";
 
 const bodySchema = z.object({
   email: z.email(),
 });
-
-const userSelect = {
-  id: true,
-  name: true,
-  email: true,
-  avatarUrl: true,
-} as const;
 
 export async function createFriendship(app: FastifyInstance) {
   app.withTypeProvider<ZodTypeProvider>().post(
@@ -89,10 +82,7 @@ export async function createFriendship(app: FastifyInstance) {
 
       const friendship = await prisma.friendship.create({
         data: { requesterId: userId, addresseeId: addressee.id },
-        include: {
-          requester: { select: userSelect },
-          addressee: { select: userSelect },
-        },
+        include: friendshipInclude,
       });
 
       return reply.status(201).send(serializeFriendship(friendship, userId));

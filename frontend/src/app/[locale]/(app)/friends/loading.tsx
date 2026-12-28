@@ -1,3 +1,5 @@
+import { FriendsSkeleton } from "@/features/friends/friends-skeleton";
+
 export default function FriendsLoading() {
   return (
     <div className="flex flex-col flex-1 overflow-hidden">
@@ -5,14 +7,7 @@ export default function FriendsLoading() {
         <div className="h-12 w-48 bg-muted rounded animate-pulse" />
       </div>
       <div className="flex-1 overflow-auto p-4 sm:p-7">
-        <div className="space-y-5">
-          <div className="rounded-xl border border-border bg-card p-5 space-y-3">
-            <div className="h-7 w-40 bg-muted rounded animate-pulse" />
-            <div className="h-14 bg-muted/50 rounded animate-pulse" />
-            <div className="h-14 bg-muted/50 rounded animate-pulse" />
-            <div className="h-14 bg-muted/50 rounded animate-pulse" />
-          </div>
-        </div>
+        <FriendsSkeleton />
       </div>
     </div>
   );

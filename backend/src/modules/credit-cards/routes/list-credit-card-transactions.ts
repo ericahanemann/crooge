@@ -7,6 +7,7 @@ import {
   monthQuerySchema,
 } from "../../../http/schemas/common.ts";
 import { prisma } from "../../../lib/prisma.ts";
+import { sharesInclude } from "../../shared-expenses/serialize.ts";
 import { transactionResponseSchema } from "../../transactions/schemas.ts";
 import { serializeTransaction } from "../../transactions/serialize.ts";
 import {
@@ -50,6 +51,7 @@ export async function listCreditCardTransactions(app: FastifyInstance) {
           creditCardId: card.id,
           date: cycleDateFilter(cardSchedules(card), month),
         },
+        include: sharesInclude,
         orderBy: { date: "desc" },
       });
 

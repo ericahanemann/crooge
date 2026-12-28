@@ -6,6 +6,10 @@ import {
   monthQuerySchema,
   requiredText,
 } from "../../http/schemas/common.ts";
+import {
+  expenseShareResponseSchema,
+  sharesInputSchema,
+} from "../shared-expenses/schemas.ts";
 
 export const transactionTimingSchema = z.enum([
   "oneTime",
@@ -62,7 +66,19 @@ export const transactionResponseSchema = z
     readOnly: z
       .boolean()
       .describe(
-        "True for a row materialized from a credit card bill — it's a side effect of paying/the due date passing, not something the user filed directly, so PATCH/DELETE both 409 on it.",
+        "True for a row the app created as a side effect of something else (see `readOnlyReason`) rather than one the user filed directly, so PATCH/DELETE both 409 on it.",
+      ),
+    readOnlyReason: z
+      .enum(["credit_card_bill", "shared_expense"])
+      .optional()
+      .describe(
+        "Only present when `readOnly`. `credit_card_bill`: materialized when a bill was paid or came due. `shared_expense`: the income or expense from paying a share, removed by undoing that payment.",
+      ),
+    shares: z
+      .array(expenseShareResponseSchema)
+      .optional()
+      .describe(
+        "What each friend owes for this expense. Only present when it's shared.",
       ),
   })
   .describe("A single transaction occurrence.");
@@ -78,9 +94,12 @@ z.globalRegistry.add(transactionResponseSchema, { id: "Transaction" });
  * - An installment/recurring occurrence (any row with a series) only
  *   accepts `description`/`category` — sending `amount`/`date`/
  *   `paymentMethod`/`creditCardId` against one is a 409; changing those
- *   means deleting the series and creating a new one.
+ *   means deleting the series and creating a new one. An installment also
+ *   accepts `shares`, which applies to it and the later ones; a recurring
+ *   occurrence can't be shared (409).
  * - A row materialized from a credit card bill (`creditCardBillId` set)
- *   can't be edited at all (409).
+ *   can't be edited at all (409), and neither can one created by paying a
+ *   shared expense (`settledShareId` set).
  */
 export const updateTransactionBodySchema = z
   .object({
@@ -103,6 +122,13 @@ export const updateTransactionBodySchema = z
       .optional()
       .describe(
         'Expense only. Only meaningful when paymentMethod is "credit".',
+      ),
+    shares: sharesInputSchema
+      .optional()
+      .describe(
+        "One-time and installment expenses only. The wanted set of unpaid shares: omit the field to leave them alone, omit a friend to drop theirs. " +
+          "Entries equal to the current share change nothing, so a declined share is only resent if its amount changes. " +
+          "On an installment, amounts are per installment and apply to it and the later unpaid ones.",
       ),
   })
   .refine((data) => Object.keys(data).length > 0, {

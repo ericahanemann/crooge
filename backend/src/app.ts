@@ -47,6 +47,18 @@ import { acceptFriendship } from "./modules/friendships/routes/accept-friendship
 import { createFriendship } from "./modules/friendships/routes/create-friendship.ts";
 import { deleteFriendship } from "./modules/friendships/routes/delete-friendship.ts";
 import { listFriendships } from "./modules/friendships/routes/list-friendships.ts";
+import { addMatchingExpense } from "./modules/shared-expenses/routes/add-matching-expense.ts";
+import { declineSharedExpense } from "./modules/shared-expenses/routes/decline-shared-expense.ts";
+import { deleteSharedExpense } from "./modules/shared-expenses/routes/delete-shared-expense.ts";
+import { dismissMatchingExpense } from "./modules/shared-expenses/routes/dismiss-matching-expense.ts";
+import { getSharedExpensesSummary } from "./modules/shared-expenses/routes/get-shared-expenses-summary.ts";
+import { listSharedExpenses } from "./modules/shared-expenses/routes/list-shared-expenses.ts";
+import { paySharedExpense } from "./modules/shared-expenses/routes/pay-shared-expense.ts";
+import { receiveSharedExpense } from "./modules/shared-expenses/routes/receive-shared-expense.ts";
+import { removeMatchingExpense } from "./modules/shared-expenses/routes/remove-matching-expense.ts";
+import { undoSharedExpensePayment } from "./modules/shared-expenses/routes/undo-shared-expense-payment.ts";
+import { updateSharedExpense } from "./modules/shared-expenses/routes/update-shared-expense.ts";
+import { ShareError } from "./modules/shared-expenses/share-error.ts";
 import { createTransaction } from "./modules/transactions/routes/create-transaction.ts";
 import { deleteTransaction } from "./modules/transactions/routes/delete-transaction.ts";
 import { getTransactionsSummary } from "./modules/transactions/routes/get-transactions-summary.ts";
@@ -162,6 +174,11 @@ app.register(swagger, {
         name: "friendships",
         description: "Friend requests and accepted friendships.",
       },
+      {
+        name: "shared-expenses",
+        description:
+          "What friends owe each other for shared expenses, and paying it. Shares are created along with the expense, in `transactions`.",
+      },
     ],
     components: {
       securitySchemes: {
@@ -215,6 +232,17 @@ app.register(
     api.register(createFriendship);
     api.register(acceptFriendship);
     api.register(deleteFriendship);
+    api.register(listSharedExpenses);
+    api.register(getSharedExpensesSummary);
+    api.register(updateSharedExpense);
+    api.register(deleteSharedExpense);
+    api.register(paySharedExpense);
+    api.register(receiveSharedExpense);
+    api.register(undoSharedExpensePayment);
+    api.register(declineSharedExpense);
+    api.register(addMatchingExpense);
+    api.register(removeMatchingExpense);
+    api.register(dismissMatchingExpense);
   },
   { prefix: API_V1_PREFIX },
 );
@@ -280,6 +308,15 @@ app.setErrorHandler<FastifyError>(async (error, request, reply) => {
     return reply
       .status(500)
       .send({ message: "internal server error", requestId: request.id });
+  }
+
+  // A rule about shared expenses, thrown from inside a database transaction
+  // so that it rolls back. The one exception to routes sending their own
+  // 4xx: every one of theirs can fail this way.
+  if (error instanceof ShareError) {
+    return reply
+      .status(error.statusCode)
+      .send({ message: error.message, code: error.code });
   }
 
   // Fastify's own request-parsing errors (malformed/empty JSON body,

@@ -4,69 +4,13 @@ import type {
   Prisma,
 } from "../../generated/prisma/client.ts";
 import { prisma } from "../../lib/prisma.ts";
+import { ensureSystemCategory } from "../categories/ensure-system-category.ts";
 import { getBillAmounts } from "./bill.ts";
 import {
   cardSchedules,
   cycleDateFilter,
   schedulesInclude,
 } from "./billing-cycle.ts";
-
-/**
- * Backend-managed, per-user, non-deletable expense category every
- * materialized bill transaction is filed under (`Category.isSystem`).
- * Lazily find-or-created rather than seeded at signup. The stored label is
- * only a stable key — the frontend shows its own translated label for any
- * `isSystem` category instead (`resolveCategory` in
- * `frontend/src/lib/categories.ts`), so it follows the user's language.
- */
-const CREDIT_CARD_BILL_CATEGORY_LABEL = "Credit Card Bill";
-const CREDIT_CARD_BILL_CATEGORY_ICON = "banknote";
-
-/**
- * Not a Prisma `upsert`: that runs as a lookup followed by an insert, so two
- * concurrent first calls (the Monthly page reads `GET /transactions` and
- * `GET /transactions/summary` in parallel, and both materialize overdue
- * bills) both saw no row, both inserted, and the loser 500'd on the unique
- * constraint. `createMany` with `skipDuplicates` is `INSERT ... ON CONFLICT
- * DO NOTHING`, which never fails on the race, and unlike catching the
- * error it doesn't abort the surrounding transaction when `client` is one.
- * The usual case (the category exists) is still a single query.
- */
-export async function ensureCreditCardBillCategory(
-  client: Prisma.TransactionClient,
-  userId: string,
-): Promise<string> {
-  const where = {
-    userId_kind_label: {
-      userId,
-      kind: "EXPENSE" as const,
-      label: CREDIT_CARD_BILL_CATEGORY_LABEL,
-    },
-  };
-
-  const existing = await client.category.findUnique({
-    where,
-    select: { id: true },
-  });
-  if (existing) return existing.id;
-
-  await client.category.createMany({
-    data: {
-      userId,
-      kind: "EXPENSE",
-      label: CREDIT_CARD_BILL_CATEGORY_LABEL,
-      icon: CREDIT_CARD_BILL_CATEGORY_ICON,
-      isSystem: true,
-    },
-    skipDuplicates: true,
-  });
-
-  const category = await client.category.findUniqueOrThrow({
-    where,
-    select: { id: true },
-  });
-  return category.id;
-}
 
 /**
  * Creates (or, if one already exists for this bill, updates the amount of)
@@ -96,7 +40,11 @@ export async function materializeBillTransaction(
   },
 ): Promise<void> {
   const { userId, card, bill, amount, date } = params;
-  const categoryId = await ensureCreditCardBillCategory(client, userId);
+  const categoryId = await ensureSystemCategory(
+    client,
+    userId,
+    "creditCardBill",
+  );
 
   await client.transaction.upsert({
     where: { creditCardBillId: bill.id },
@@ -175,7 +123,11 @@ export async function materializeOverdueBills(
   );
   if (billsWithAmount.length === 0) return;
 
-  const categoryId = await ensureCreditCardBillCategory(prisma, userId);
+  const categoryId = await ensureSystemCategory(
+    prisma,
+    userId,
+    "creditCardBill",
+  );
 
   await prisma.transaction.createMany({
     data: billsWithAmount.map((bill) => ({

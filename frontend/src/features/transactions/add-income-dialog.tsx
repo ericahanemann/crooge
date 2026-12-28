@@ -277,13 +277,13 @@ export function AddIncomeDialog() {
           <p className="text-xs text-destructive">{submitError}</p>
         )}
 
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           {/* biome-ignore lint/a11y/noLabelWithoutControl: Checkbox renders a native input under the hood */}
           <label className="flex items-center gap-2 font-sans text-sm text-muted-foreground cursor-pointer">
             <Checkbox checked={keepAdding} onCheckedChange={setKeepAdding} />
             {t("dialogs.common.keepAdding")}
           </label>
-          <div className="flex gap-3">
+          <div className="ml-auto flex gap-3">
             <DialogSecondaryButton
               onClick={() => {
                 setOpen(false);

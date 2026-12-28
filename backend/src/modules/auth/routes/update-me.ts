@@ -10,6 +10,7 @@ import {
   requiredText,
 } from "../../../http/schemas/common.ts";
 import { prisma } from "../../../lib/prisma.ts";
+import { getPendingCounts } from "../pending-counts.ts";
 import {
   colorThemeSchema,
   currencySchema,
@@ -82,7 +83,7 @@ export async function updateMe(app: FastifyInstance) {
           ),
           404: errorResponseSchema,
           409: errorResponseSchema.describe(
-            "A user with this email already exists.",
+            "A user with this email already exists, or `currency` can't change while there are unpaid shared expenses on either side (`open_shared_expenses`).",
           ),
           422: errorResponseSchema.describe(
             "`email` was present, the account has a password, and `currentPassword` was missing. Whether this applies depends on `hasPassword` (`GET /me`), not just on the request body, so it can't be a static schema check.",
@@ -126,18 +127,34 @@ export async function updateMe(app: FastifyInstance) {
       // reauth against; the access token alone is sufficient, same trust
       // level as any other field here.
 
+      // Amounts are never converted, so changing currency would silently
+      // change what an open share is worth. Declined ones don't count: the
+      // person who declined them has no way to make them go away.
+      if (fields.currency && fields.currency !== existing.currency) {
+        const openShares = await prisma.sharedExpense.count({
+          where: {
+            OR: [{ ownerId: userId }, { friendId: userId }],
+            status: "PENDING",
+          },
+        });
+        if (openShares > 0) {
+          return reply.status(409).send({
+            message: "can't change currency with unpaid shared expenses",
+            code: "open_shared_expenses",
+          });
+        }
+      }
+
       try {
-        const [user, pendingFriendRequests] = await Promise.all([
+        const [user, pending] = await Promise.all([
           prisma.user.update({
             where: { id: userId },
             data: fields,
           }),
-          prisma.friendship.count({
-            where: { addresseeId: userId, status: "PENDING" },
-          }),
+          getPendingCounts(userId),
         ]);
 
-        return reply.status(200).send(serializeMe(user, pendingFriendRequests));
+        return reply.status(200).send(serializeMe(user, pending));
       } catch (error) {
         if (
           error instanceof Prisma.PrismaClientKnownRequestError &&

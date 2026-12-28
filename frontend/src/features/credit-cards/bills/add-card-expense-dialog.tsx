@@ -24,6 +24,7 @@ import {
   updateCategoryAction,
 } from "@/features/categories/actions";
 import { payCreditCardBillAction } from "@/features/credit-cards/actions";
+import { useShareForm } from "@/features/shared-expenses/use-share-form";
 import { createTransactionAction } from "@/features/transactions/actions";
 import {
   type ExpenseFormErrors,
@@ -31,6 +32,7 @@ import {
   type Frequency,
   type Timing,
 } from "@/features/transactions/expense-form-fields";
+import { useTransactionError } from "@/features/transactions/use-transaction-error";
 import { todayISO } from "@/lib/format";
 import { MAX_INSTALLMENTS } from "@/lib/limits";
 import type { Category } from "@/lib/types";
@@ -150,9 +152,13 @@ export function AddCardExpenseDialog({
     setKeepAdding(false);
     setJustAdded(false);
     setSubmitError(null);
+    shareForm.load([]);
   }
 
   const parsedAmount = parseAmountInput(amount);
+  const shareForm = useShareForm({ open, total: parsedAmount });
+  const errorMessage = useTransactionError();
+  const canShare = mode === "expense" && timing !== "recurring";
   const parsedInstallments = Number(installmentCount);
   const perInstallment =
     mode === "expense" &&
@@ -186,19 +192,21 @@ export function AddCardExpenseDialog({
       next.amount = tc("errorPositive");
     if (!date) next.date = tc("errorRequired");
     setErrors(next);
-    return Object.keys(next).length === 0;
+    // Not `&&`: every problem should show at once.
+    const sharesValid = !canShare || shareForm.validate();
+    return Object.keys(next).length === 0 && sharesValid;
   }
 
   async function handleSubmit() {
     if (!validate()) return;
 
-    let result: { ok: true } | { ok: false; code?: string };
+    let failure: string | null;
 
     if (mode === "expense") {
       if (!category) return;
       setSubmitting(true);
       setSubmitError(null);
-      result = await createTransactionAction({
+      const result = await createTransactionAction({
         type: "expense",
         description,
         category,
@@ -210,21 +218,24 @@ export function AddCardExpenseDialog({
         installments:
           timing === "installments" ? parsedInstallments : undefined,
         frequency: timing === "recurring" ? frequency : undefined,
+        shares: canShare && shareForm.enabled ? shareForm.values : undefined,
       });
+      failure = result.ok ? null : errorMessage(result.code);
     } else {
       setSubmitting(true);
       setSubmitError(null);
-      result = await payCreditCardBillAction(cardId, billMonth, parsedAmount);
+      const result = await payCreditCardBillAction(
+        cardId,
+        billMonth,
+        parsedAmount,
+      );
+      failure = result.ok ? null : tc("errorGeneric");
     }
 
     setSubmitting(false);
 
-    if (!result.ok) {
-      setSubmitError(
-        result.code === "credit_limit_exceeded"
-          ? te("errorCreditLimitExceeded")
-          : tc("errorGeneric"),
-      );
+    if (failure) {
+      setSubmitError(failure);
       return;
     }
 
@@ -235,6 +246,8 @@ export function AddCardExpenseDialog({
       setAmount("");
       setInstallmentCount("2");
       setErrors({});
+      // Same people, but the amounts were for the expense just added.
+      shareForm.splitEqually();
       setJustAdded(true);
       descriptionRef.current?.focus();
       return;
@@ -304,6 +317,7 @@ export function AddCardExpenseDialog({
             onAddCategory={handleAddCategory}
             onEditCategory={handleEditCategory}
             onDeleteCategory={handleDeleteCategory}
+            shareForm={shareForm}
             errors={errors}
           />
         ) : (
@@ -359,7 +373,7 @@ export function AddCardExpenseDialog({
           <p className="text-xs text-destructive">{submitError}</p>
         )}
 
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           {mode === "expense" ? (
             // biome-ignore lint/a11y/noLabelWithoutControl: Checkbox renders a native input under the hood
             <label className="flex items-center gap-2 font-sans text-sm text-muted-foreground cursor-pointer">
@@ -369,7 +383,7 @@ export function AddCardExpenseDialog({
           ) : (
             <div />
           )}
-          <div className="flex gap-3">
+          <div className="ml-auto flex gap-3">
             <DialogSecondaryButton
               onClick={() => {
                 setOpen(false);

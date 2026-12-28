@@ -45,11 +45,34 @@ npm run dev            # from the repo root: starts Postgres (docker compose), t
 
 This needs `backend/.env` and `frontend/.env.local`. Both are gitignored, and `README.md` explains how to create them. Each package can also run alone with `npm run dev` inside its folder.
 
+## Browser automation MCP (Playwright)
+
+This dev environment has a `playwright` MCP server configured at the user scope (`~/.claude.json`). It runs Chrome headlessly for browser automation — useful for E2E spot-checks, inspecting the live UI, or debugging visual issues without leaving the agent session.
+
+**Check before using:** confirm the MCP is active by looking for `playwright` in the available tools. If it is missing, set it up with:
+
+```bash
+# 1. Install Chrome (if not already present — verify with: google-chrome-stable --version)
+curl -fsSL https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb -o /tmp/chrome.deb
+sudo apt-get update -qq && sudo apt-get install -y libxfixes3 libxkbcommon0 libxrandr2 xdg-utils
+sudo apt-get install -y /tmp/chrome.deb
+
+# 2. Register the MCP server at user scope
+CLAUDE=$(find /home/codespace/.vscode-remote/extensions -name "claude" -type f 2>/dev/null | head -1)
+$CLAUDE mcp add --scope user playwright -- npx @playwright/mcp@latest \
+  --browser chrome \
+  --executable-path /usr/bin/google-chrome-stable \
+  --headless \
+  --no-sandbox
+```
+
+Restart Claude Code after step 2 for the server to appear.
+
 ## Cross-cutting rules
 
 These hold across both packages. Breaking one of them is a bug even when the tests pass.
 
-- **Per-user isolation.** Every backend query on user data is scoped by the authenticated `userId`. A user can never read or change another user's rows. For a resource that isn't theirs, return 404, never 403.
+- **Per-user isolation.** Every backend query on user data is scoped by the authenticated `userId`. A user can never read or change another user's rows. For a resource that isn't theirs, return 404, never 403. The one exception is paying a shared expense or undoing that payment, which also creates or deletes the matching transaction in the other person's account. All of those writes live in `backend/src/modules/shared-expenses/payments.ts`: don't add others elsewhere.
 - **Money.** The database stores amounts as Prisma `Decimal`, never floats. The API sends a transaction as one signed `amount` (income positive, expense negative), with no separate type field. Currency is display-only: changing it never converts stored values.
 - **Months** are passed as `"YYYY-MM"` strings throughout the API and in the UI's URL params.
 - **API contract.** All business routes live under `/api/v1`. The frontend is the only consumer and ships from the same commit as the backend. The frontend keeps hand-written mirrors of the backend's contract, so a change to a response shape, error code or input bound must update both sides in the same change:

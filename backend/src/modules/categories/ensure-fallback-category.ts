@@ -4,7 +4,7 @@ import type { Prisma } from "../../generated/prisma/client.ts";
  * Backend-managed fallback: normally seeded at signup (per-locale, via
  * `POST /users`' `categories` payload), but accounts created before that
  * existed may have none. English-only, same known limitation already
- * accepted for `credit-cards/materialize-bill-transaction.ts#ensureCreditCardBillCategory`
+ * accepted for `ensure-system-category.ts`
  * — this only ever fires as a rare backfill, not the common path.
  */
 const FALLBACK_LABEL = "Other";

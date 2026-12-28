@@ -56,6 +56,8 @@ model User {
   recurringSeries RecurringSeries[]
   sentFriendRequests     Friendship[] @relation("SentFriendRequests")
   receivedFriendRequests Friendship[] @relation("ReceivedFriendRequests")
+  ownedShares            SharedExpense[] @relation("OwnedShares")
+  owedShares             SharedExpense[] @relation("OwedShares")
 
   @@map("users")
 }
@@ -144,10 +146,18 @@ model Transaction {
   creditCardBill     CreditCardBill?     @relation(fields: [creditCardBillId], references: [id])
   recurringSeriesId  String?             @map("recurring_series_id")
   recurringSeries    RecurringSeries?    @relation(fields: [recurringSeriesId], references: [id])
+  /// What each friend owes the user for this expense.
+  shares             SharedExpense[]     @relation("ExpenseShares")
+  /// Set on the two rows paying a share creates: the owner's income and the friend's expense. Goes null (making this an ordinary row) when the share is deleted along with the other person's account.
+  settledShareId     String?             @map("settled_share_id")
+  settledShare       SharedExpense?      @relation("ShareSettlements", fields: [settledShareId], references: [id], onDelete: SetNull)
   createdAt          DateTime            @default(now()) @map("created_at")
   updatedAt          DateTime            @updatedAt @map("updated_at")
 
   @@unique([recurringSeriesId, date])
+  // One income and one expense per share, so a payment can't be registered
+  // twice however the two people's requests interleave.
+  @@unique([settledShareId, type])
   @@index([userId, date])
   @@index([creditCardId, date])
   @@index([groupId])
@@ -271,6 +281,61 @@ model Friendship {
 
   @@unique([requesterId, addresseeId])
   @@map("friendships")
+}
+
+enum SharedExpenseStatus {
+  PENDING
+  DECLINED
+  PAID
+}
+
+enum SharedExpenseSettler {
+  OWNER
+  FRIEND
+}
+
+/**
+ * What one friend owes the owner of one expense row. An expense in 10
+ * installments shared with 2 friends has 20 of these, since each installment
+ * is its own `Transaction` and is settled on its own.
+ *
+ * References the two users rather than their `Friendship`: a debt outlives
+ * the friendship, so removing a friend leaves the shares alone.
+ */
+model SharedExpense {
+  id                String                @id @default(uuid())
+  ownerId           String                @map("owner_id")
+  owner             User                  @relation("OwnedShares", fields: [ownerId], references: [id])
+  friendId          String                @map("friend_id")
+  friend            User                  @relation("OwedShares", fields: [friendId], references: [id])
+  /// Null only once the owner deletes an expense whose share was already paid. Unpaid shares are deleted explicitly along with their expense.
+  transactionId     String?               @map("transaction_id")
+  transaction       Transaction?          @relation("ExpenseShares", fields: [transactionId], references: [id], onDelete: SetNull)
+  /// Shared by one friend's shares of one installment purchase, unique otherwise. Kept here rather than read from `Transaction.groupId` so it survives the expense being deleted.
+  seriesId          String                @default(uuid()) @map("series_id")
+  // Copies of the expense's own fields, kept in step while the share is
+  // unpaid. A paid share keeps what the friend actually agreed to pay for,
+  // even if the expense is edited or deleted later.
+  description       String
+  date              DateTime              @db.Date
+  totalAmount       Decimal               @map("total_amount") @db.Decimal(12, 2)
+  amount            Decimal               @db.Decimal(12, 2)
+  /// Both people's currency when the share was created. Amounts are never converted, so sharing requires the same one.
+  currency          String
+  status            SharedExpenseStatus   @default(PENDING)
+  /// Who registered the payment. Null unless PAID.
+  settledBy         SharedExpenseSettler? @map("settled_by")
+  /// True from when the owner marks the share as received until the friend adds the matching expense or dismisses the suggestion.
+  expensePromptOpen Boolean               @default(false) @map("expense_prompt_open")
+  settlements       Transaction[]         @relation("ShareSettlements")
+  createdAt         DateTime              @default(now()) @map("created_at")
+  updatedAt         DateTime              @updatedAt @map("updated_at")
+
+  @@unique([transactionId, friendId])
+  @@index([ownerId, status, date])
+  @@index([friendId, status, date])
+  @@index([seriesId])
+  @@map("shared_expenses")
 }
 
 enum CategoryKind {
