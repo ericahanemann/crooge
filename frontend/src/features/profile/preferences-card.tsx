@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/select";
 import { useAuth } from "@/features/auth/auth-provider";
 import { usePathname, useRouter } from "@/i18n/navigation";
+import { ApiError } from "@/lib/api-error";
 import { COLOR_THEME_OPTIONS } from "@/lib/color-themes";
 import type { ColorTheme, Currency, Locale, Theme } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -50,6 +51,7 @@ export function PreferencesCard() {
     String(user?.savingsRate ?? 0),
   );
   const [justSaved, setJustSaved] = useState<string | null>(null);
+  const [currencyError, setCurrencyError] = useState<string | null>(null);
   const id = useId();
   const labelIds = {
     locale: `${id}-locale`,
@@ -113,9 +115,18 @@ export function PreferencesCard() {
 
   function applyCurrency(next: Currency) {
     if (next === currentCurrency) return;
+    setCurrencyError(null);
     updateProfile({ currency: next })
       .then(() => flashSaved("currency"))
-      .catch(() => {});
+      // Unlike the other preferences, this one can be refused. With only
+      // `currency` sent, a 409 always means unpaid shared expenses.
+      .catch((err) =>
+        setCurrencyError(
+          err instanceof ApiError && err.status === 409
+            ? t("errorOpenSharedExpenses")
+            : t("errorGeneric"),
+        ),
+      );
   }
 
   function commitSavingsRate() {
@@ -218,6 +229,7 @@ export function PreferencesCard() {
         labelId={labelIds.currency}
         label={t("currencyLabel")}
         saved={justSaved === "currency"}
+        error={currencyError}
       >
         <Select
           value={user.currency}
@@ -275,12 +287,14 @@ function Field({
   labelId,
   label,
   hint,
+  error,
   saved,
   children,
 }: {
   labelId: string;
   label: string;
   hint?: string;
+  error?: string | null;
   saved: boolean;
   children: React.ReactNode;
 }) {
@@ -309,6 +323,11 @@ function Field({
           className="font-sans text-xs text-muted-foreground"
         >
           {hint}
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="text-xs text-destructive">
+          {error}
         </p>
       )}
     </div>

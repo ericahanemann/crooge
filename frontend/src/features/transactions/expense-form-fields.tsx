@@ -13,6 +13,8 @@ import {
   SelectTrigger,
 } from "@/components/ui/select";
 import { CategorySelect } from "@/features/categories/category-select";
+import { ShareFields } from "@/features/shared-expenses/share-fields";
+import type { ShareForm } from "@/features/shared-expenses/use-share-form";
 import { fmtCurrency } from "@/lib/format";
 import { MAX_DESCRIPTION_LENGTH, MAX_INSTALLMENTS } from "@/lib/limits";
 import type { Category } from "@/lib/types";
@@ -58,6 +60,8 @@ interface ExpenseFormFieldsProps {
   onAddCategory: (label: string, icon: string) => Promise<Category | null>;
   onEditCategory: (id: string, label: string, icon: string) => Promise<boolean>;
   onDeleteCategory: (id: string) => Promise<void>;
+  /** "Share with friends", hidden for recurring expenses: they can't be shared. */
+  shareForm: ShareForm;
   errors: ExpenseFormErrors;
 }
 
@@ -95,6 +99,7 @@ export function ExpenseFormFields({
   onAddCategory,
   onEditCategory,
   onDeleteCategory,
+  shareForm,
   errors,
 }: ExpenseFormFieldsProps) {
   const t = useTranslations();
@@ -363,7 +368,25 @@ export function ExpenseFormFields({
             {dateField}
           </div>
           {categoryField}
+          {/* Otherwise friends already picked would vanish without a word. */}
+          {shareForm.enabled && (
+            <p className="font-sans text-xs text-muted-foreground">
+              {t("sharedExpenses.form.recurringNote")}
+            </p>
+          )}
         </>
+      )}
+
+      {timing !== "recurring" && (
+        <ShareFields
+          form={shareForm}
+          currency={currency}
+          note={
+            timing === "installments"
+              ? t("sharedExpenses.form.installmentsNote")
+              : undefined
+          }
+        />
       )}
     </div>
   );

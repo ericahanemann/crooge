@@ -1,6 +1,10 @@
 "use server";
 
-import type { CreditCardSummary, TransactionPaymentMethod } from "@/lib/types";
+import type {
+  CreditCardSummary,
+  ShareInput,
+  TransactionPaymentMethod,
+} from "@/lib/types";
 import { backendFetch, backendFetchJson } from "@/server/backend-fetch";
 
 export interface CreateTransactionInput {
@@ -14,15 +18,33 @@ export interface CreateTransactionInput {
   timing?: "one_time" | "installments" | "recurring";
   installments?: number;
   frequency?: "monthly" | "annual";
+  /** What friends owe for this expense. For installments, of the whole purchase. */
+  shares?: ShareInput[];
 }
 
+/** The `code`s the backend can answer with that have a message of their own. */
+const BACKEND_ERROR_CODES = [
+  "credit_limit_exceeded",
+  "not_friends",
+  "currency_mismatch",
+  "shares_exceed_amount",
+  "share_not_open",
+] as const;
+
+export type TransactionErrorCode =
+  (typeof BACKEND_ERROR_CODES)[number] | "no_credit_card" | "unknown";
+
 type ActionResult =
-  | { ok: true }
-  | {
-      ok: false;
-      code: "no_credit_card" | "credit_limit_exceeded" | "unknown";
-      message: string;
-    };
+  { ok: true } | { ok: false; code: TransactionErrorCode; message: string };
+
+async function toFailure(response: Response): Promise<ActionResult> {
+  const body = await response.json().catch(() => null);
+  return {
+    ok: false,
+    code: BACKEND_ERROR_CODES.find((code) => code === body?.code) ?? "unknown",
+    message: body?.message ?? "request failed",
+  };
+}
 
 /**
  * `input.creditCardId` is only needed if the caller already knows which
@@ -51,17 +73,7 @@ export async function createTransactionAction(
     body: JSON.stringify({ ...input, creditCardId }),
   });
 
-  if (!response.ok) {
-    const body = await response.json().catch(() => null);
-    return {
-      ok: false,
-      code:
-        body?.code === "credit_limit_exceeded"
-          ? "credit_limit_exceeded"
-          : "unknown",
-      message: body?.message ?? "request failed",
-    };
-  }
+  if (!response.ok) return toFailure(response);
 
   return { ok: true };
 }
@@ -73,6 +85,8 @@ export interface UpdateTransactionInput {
   category?: string;
   paymentMethod?: TransactionPaymentMethod;
   creditCardId?: string;
+  /** The wanted set of unpaid shares. For an installment, of this one, applied to the later ones too. Omit to leave them alone. */
+  shares?: ShareInput[];
 }
 
 /**
@@ -102,17 +116,7 @@ export async function updateTransactionAction(
     body: JSON.stringify({ ...input, creditCardId }),
   });
 
-  if (!response.ok) {
-    const body = await response.json().catch(() => null);
-    return {
-      ok: false,
-      code:
-        body?.code === "credit_limit_exceeded"
-          ? "credit_limit_exceeded"
-          : "unknown",
-      message: body?.message ?? "request failed",
-    };
-  }
+  if (!response.ok) return toFailure(response);
 
   return { ok: true };
 }

@@ -8,6 +8,9 @@ import {
 const labels: TransactionLabels = {
   unknownCategory: "Unknown",
   creditCardBillCategory: "Card bill",
+  sharedExpenseRepaymentCategory: "Repayment",
+  shared: "Shared",
+  sharedWith: (names) => `Shared with ${names}`,
   recurring: "Recurring",
   oneTime: "One-time",
   installment: (current, total) => `${current}/${total}`,
@@ -27,6 +30,14 @@ const categories: Category[] = [
     id: "bill",
     kind: "expense",
     label: "Credit Card Bill",
+    icon: "banknote",
+    isFallback: false,
+    isSystem: true,
+  },
+  {
+    id: "repayment",
+    kind: "income",
+    label: "Shared Expense Repayment",
     icon: "banknote",
     isFallback: false,
     isSystem: true,
@@ -102,7 +113,12 @@ describe("resolveTransactionGroups", () => {
 
   it("translates a bill row's description and system category", () => {
     const [group] = resolve([
-      tx({ category: "bill", description: "Nubank", readOnly: true }),
+      tx({
+        category: "bill",
+        description: "Nubank",
+        readOnly: true,
+        readOnlyReason: "credit_card_bill",
+      }),
     ]);
 
     expect(group?.items[0]).toMatchObject({
@@ -110,6 +126,42 @@ describe("resolveTransactionGroups", () => {
       categoryLabel: "Card bill",
       categoryIcon: "banknote",
     });
+  });
+
+  it("keeps a shared expense payment's own name, marks it as shared, and translates the income's system category", () => {
+    const shared = {
+      description: "Dinner",
+      readOnly: true,
+      readOnlyReason: "shared_expense" as const,
+    };
+    const [group] = resolve([
+      tx({ ...shared, category: "repayment", amount: 100 }),
+      tx({ ...shared, category: "food", amount: -100 }),
+    ]);
+
+    const badge = { label: "Shared", highlight: true };
+    expect(group?.items).toMatchObject([
+      { description: "Dinner", categoryLabel: "Repayment", badge },
+      { description: "Dinner", categoryLabel: "Food", badge },
+    ]);
+  });
+
+  it("names the people an expense is shared with", () => {
+    const share = { id: "s", amount: 10, status: "pending" as const };
+    const [group] = resolve([
+      tx({
+        shares: [
+          { ...share, friend: { id: "1", name: "Ana", avatarUrl: null } },
+          { ...share, friend: { id: "2", name: "Bia", avatarUrl: null } },
+        ],
+      }),
+      tx({}),
+    ]);
+
+    expect(group?.items.map((i) => i.sharedLabel)).toEqual([
+      "Shared with Ana, Bia",
+      undefined,
+    ]);
   });
 
   it("falls back to the unknown label for a category that no longer exists", () => {

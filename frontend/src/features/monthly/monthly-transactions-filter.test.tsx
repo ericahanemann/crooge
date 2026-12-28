@@ -29,6 +29,10 @@ vi.mock("@/features/categories/actions", () => ({
   deleteCategoryAction: vi.fn(),
 }));
 
+vi.mock("@/features/friends/actions", () => ({
+  listFriendsAction: vi.fn().mockResolvedValue([]),
+}));
+
 vi.mock("@/features/transactions/actions", () => ({
   deleteTransactionAction: vi.fn(),
   updateTransactionAction: vi.fn(),

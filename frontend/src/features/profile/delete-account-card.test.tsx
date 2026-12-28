@@ -35,6 +35,7 @@ const passwordUser: AuthUser = {
   hasPassword: true,
   hasGoogleAccount: false,
   pendingFriendRequests: 0,
+  pendingSharedExpenses: 0,
 };
 
 const googleOnlyUser: AuthUser = {

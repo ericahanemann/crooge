@@ -17,6 +17,10 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: mockRefresh, push: vi.fn() }),
 }));
 
+vi.mock("@/features/friends/actions", () => ({
+  listFriendsAction: vi.fn().mockResolvedValue([]),
+}));
+
 vi.mock("@/features/categories/actions", () => ({
   listCategoriesAction: vi.fn(),
   createCategoryAction: vi.fn(),
@@ -241,5 +245,50 @@ describe("TransactionsFilterClient", () => {
       await screen.findByText("can't delete a bill-materialized transaction"),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "DELETE" })).toBeInTheDocument();
+  });
+
+  it("marks a shared expense, and warns that deleting it drops what friends owe", async () => {
+    const [group] = groups;
+    const [item] = group?.items ?? [];
+    if (!group || !item) throw new Error("no sample row");
+    const friend = { id: "ana", name: "Ana", avatarUrl: null };
+    const renderShared = (status: "pending" | "paid") =>
+      render(
+        <TransactionsFilterClient
+          groups={[
+            {
+              ...group,
+              items: [
+                {
+                  ...item,
+                  sharedLabel: "Shared with Ana",
+                  shares: [{ id: "s1", friend, amount: 25, status }],
+                },
+              ],
+            },
+          ]}
+          categories={[]}
+          title="TRANSACTIONS"
+          searchPlaceholder="Search"
+          allCategoriesLabel="ALL"
+          noResultsLabel="No results"
+          emptyLabel="Empty"
+        />,
+      );
+    // The row's icon buttons: edit, then delete.
+    const openDelete = async () => {
+      const deleteButton = screen.getAllByRole("button").at(-1);
+      if (!deleteButton) throw new Error("no delete button");
+      await userEvent.click(deleteButton);
+    };
+
+    const { unmount } = renderShared("pending");
+    await openDelete();
+    expect(screen.getByText(/What friends still owe you/)).toBeInTheDocument();
+    unmount();
+
+    renderShared("paid");
+    await openDelete();
+    expect(screen.queryByText(/still owe you/)).not.toBeInTheDocument();
   });
 });

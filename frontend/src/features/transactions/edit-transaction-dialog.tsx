@@ -21,9 +21,12 @@ import {
   updateCategoryAction,
 } from "@/features/categories/actions";
 import { CategorySelect } from "@/features/categories/category-select";
+import { ShareFields } from "@/features/shared-expenses/share-fields";
+import { useShareForm } from "@/features/shared-expenses/use-share-form";
 import { MAX_DESCRIPTION_LENGTH } from "@/lib/limits";
 import type {
   Category,
+  ExpenseShare,
   TransactionPaymentMethod,
   TransactionTiming,
 } from "@/lib/types";
@@ -32,6 +35,7 @@ import {
   type UpdateTransactionInput,
   updateTransactionAction,
 } from "./actions";
+import { useTransactionError } from "./use-transaction-error";
 
 export interface EditableTransaction {
   id: string;
@@ -45,6 +49,7 @@ export interface EditableTransaction {
   paymentMethod?: TransactionPaymentMethod;
   /** Only present when paymentMethod is "credit" — the card this row is already on. */
   creditCardId?: string;
+  shares?: ExpenseShare[];
 }
 
 interface FormErrors {
@@ -65,7 +70,8 @@ interface FormErrors {
  * Fields shown depend on `transaction.timing`: a one-time row (income or
  * expense) gets every field below; an installment/recurring occurrence only
  * gets description/category — see `updateTransactionBodySchema` on the
- * backend for why the rest is locked once a series exists.
+ * backend for why the rest is locked once a series exists. Expenses other
+ * than recurring ones also get `ShareFields`.
  */
 interface EditTransactionDialogProps {
   transaction: EditableTransaction | null;
@@ -98,6 +104,16 @@ export function EditTransactionDialog({
 
   const isSeries = transaction != null && transaction.timing !== "oneTime";
   const isExpense = transaction != null && !transaction.isIncome;
+  const isInstallment = transaction?.timing === "installment";
+  const canShare = isExpense && transaction.timing !== "recurring";
+  const shareForm = useShareForm({
+    open: open && canShare,
+    total: parseAmountInput(amount),
+    slackPerShare: isInstallment ? 1 : 0,
+  });
+  const loadShares = shareForm.load;
+  const showsShares = canShare && shareForm.people.length > 0;
+  const errorMessage = useTransactionError();
 
   useEffect(() => {
     if (!open || !transaction) return;
@@ -108,10 +124,11 @@ export function EditTransactionDialog({
     setPaymentMethod(transaction.paymentMethod ?? "debit_pix");
     setErrors({});
     setSubmitError(null);
+    loadShares(transaction.shares ?? []);
     listCategoriesAction(transaction.isIncome ? "income" : "expense").then(
       setCategories,
     );
-  }, [open, transaction]);
+  }, [open, transaction, loadShares]);
 
   async function handleAddCategory(
     label: string,
@@ -161,7 +178,9 @@ export function EditTransactionDialog({
     }
     if (!category) nextErrors.category = t("dialogs.common.errorRequired");
     setErrors(nextErrors);
-    return Object.keys(nextErrors).length === 0;
+    // Not `&&`: every problem should show at once.
+    const sharesValid = !canShare || shareForm.validate();
+    return Object.keys(nextErrors).length === 0 && sharesValid;
   }
 
   async function handleSubmit() {
@@ -186,15 +205,13 @@ export function EditTransactionDialog({
       }
     }
 
+    if (canShare && shareForm.touched) input.shares = shareForm.values;
+
     const result = await updateTransactionAction(transaction.id, input);
     setSubmitting(false);
 
     if (!result.ok) {
-      setSubmitError(
-        result.code === "credit_limit_exceeded"
-          ? t("dialogs.expense.errorCreditLimitExceeded")
-          : t("dialogs.common.errorGeneric"),
-      );
+      setSubmitError(errorMessage(result.code));
       return;
     }
 
@@ -223,7 +240,10 @@ export function EditTransactionDialog({
         <div className="flex flex-col gap-3.5">
           {isSeries && (
             <p className="font-sans text-xs text-muted-foreground">
-              {t("dialogs.editTransaction.seriesNotice")}
+              {/* The usual notice says nothing else can be edited, which the sharing fields below would contradict. */}
+              {showsShares
+                ? t("dialogs.editTransaction.installmentNotice")
+                : t("dialogs.editTransaction.seriesNotice")}
             </p>
           )}
 
@@ -339,6 +359,18 @@ export function EditTransactionDialog({
               <p className="text-xs text-destructive">{errors.category}</p>
             )}
           </div>
+
+          {showsShares && (
+            <ShareFields
+              form={shareForm}
+              currency={currency}
+              note={
+                isInstallment
+                  ? t("sharedExpenses.form.installmentNote")
+                  : undefined
+              }
+            />
+          )}
         </div>
 
         {submitError && (

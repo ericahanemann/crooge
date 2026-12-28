@@ -73,8 +73,8 @@ export async function deleteCategoryAction(
  * directly callable from the client-side dialog components that own the
  * category picker's local state.
  *
- * Filters out `isSystem` categories (currently just the backend-managed
- * "Credit Card Bill" category materialized bill transactions use) — this
+ * Filters out `isSystem` categories (the backend-managed ones that card
+ * bills and shared expense repayments are filed under) — this
  * feeds the manual category picker in the add income/expense dialogs, and a
  * user manually filing a transaction under it would defeat the point of
  * having it. `queries.ts`'s `getCategories()` (used to *resolve/display* a

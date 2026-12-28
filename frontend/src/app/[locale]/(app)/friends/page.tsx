@@ -1,32 +1,30 @@
 import { getTranslations } from "next-intl/server";
-import { FriendsCard } from "@/features/friends/friends-card";
-import { PendingRequestsCard } from "@/features/friends/pending-requests-card";
-import { getFriendships } from "@/features/friends/queries";
+import { Suspense } from "react";
+import { FriendsSections } from "@/features/friends/friends-sections";
+import { FriendsSkeleton } from "@/features/friends/friends-skeleton";
+import { parsePaidPageSize } from "@/features/shared-expenses/pagination";
 import { PageHeader } from "@/features/shell/page-header";
 import { pageMetadata } from "@/lib/metadata";
 
 export const generateMetadata = pageMetadata("friends");
 
-export default async function FriendsPage() {
-  const [friendships, t] = await Promise.all([
-    getFriendships(),
+interface FriendsPageProps {
+  searchParams: Promise<{ paid?: string }>;
+}
+
+export default async function FriendsPage({ searchParams }: FriendsPageProps) {
+  const [{ paid }, t] = await Promise.all([
+    searchParams,
     getTranslations("friends"),
   ]);
-
-  const pending = friendships.filter((f) => f.status === "pending");
-  const accepted = friendships.filter((f) => f.status === "accepted");
-
-  const incoming = pending.filter((f) => f.direction === "received");
-  const sent = pending.filter((f) => f.direction === "sent");
 
   return (
     <div className="flex flex-col flex-1 overflow-hidden">
       <PageHeader title={t("title")} />
       <div className="flex-1 overflow-auto p-4 sm:p-7">
-        <div className="space-y-5">
-          <PendingRequestsCard incoming={incoming} sent={sent} />
-          <FriendsCard friends={accepted} />
-        </div>
+        <Suspense fallback={<FriendsSkeleton />}>
+          <FriendsSections paidPageSize={parsePaidPageSize(paid)} />
+        </Suspense>
       </div>
     </div>
   );

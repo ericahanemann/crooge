@@ -2,6 +2,8 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { listCategoriesAction } from "@/features/categories/actions";
+import { listFriendsAction } from "@/features/friends/actions";
+import type { ExpenseShare, Friendship } from "@/lib/types";
 import { render } from "../../../tests/setup/test-utils";
 import { updateTransactionAction } from "./actions";
 import {
@@ -17,6 +19,10 @@ vi.mock("@/features/auth/auth-provider", () => ({
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: mockRefresh, push: vi.fn() }),
+}));
+
+vi.mock("@/features/friends/actions", () => ({
+  listFriendsAction: vi.fn().mockResolvedValue([]),
 }));
 
 vi.mock("@/features/categories/actions", () => ({
@@ -218,5 +224,177 @@ describe("EditTransactionDialog", () => {
         "This purchase exceeds the card's available credit",
       ),
     ).toBeInTheDocument();
+  });
+
+  describe("sharing with friends", () => {
+    const ana = { id: "ana", name: "Ana", avatarUrl: null };
+    const bia = { id: "bia", name: "Bia", avatarUrl: null };
+    const friendship = (user: typeof ana): Friendship => ({
+      id: `friendship-${user.id}`,
+      status: "accepted",
+      direction: "sent",
+      user: { ...user, email: `${user.id}@example.com` },
+      sameCurrency: true,
+      createdAt: "2026-01-01T00:00:00.000Z",
+    });
+    const share = (
+      friend: typeof ana,
+      overrides: Partial<ExpenseShare> = {},
+    ): ExpenseShare => ({
+      id: `share-${friend.id}`,
+      friend,
+      amount: 50,
+      status: "pending",
+      ...overrides,
+    });
+
+    async function openEdit(transaction: EditableTransaction) {
+      render(
+        <EditTransactionDialog
+          transaction={transaction}
+          open
+          onOpenChange={vi.fn()}
+        />,
+      );
+      await screen.findByText("Share with friends");
+      return userEvent.setup();
+    }
+
+    const save = (user: ReturnType<typeof userEvent.setup>) =>
+      user.click(screen.getByRole("button", { name: "SAVE" }));
+    const sent = () => vi.mocked(updateTransactionAction).mock.lastCall?.[1];
+
+    beforeEach(() => {
+      vi.mocked(updateTransactionAction).mockClear();
+      vi.mocked(listFriendsAction).mockResolvedValue([
+        friendship(ana),
+        friendship(bia),
+      ]);
+    });
+
+    it("shows the current shares, and doesn't send them when only something else changed", async () => {
+      const user = await openEdit({ ...oneTimeExpense, shares: [share(ana)] });
+      expect(screen.getByLabelText("Amount for Ana")).toHaveValue("50.00");
+      expect(screen.getByRole("checkbox", { name: "Bia" })).not.toBeChecked();
+
+      await user.type(screen.getByLabelText("NAME"), "!");
+      await save(user);
+      expect(sent()).toMatchObject({ description: "Groceries!" });
+      expect(sent()).not.toHaveProperty("shares");
+    });
+
+    it("shares an expense that wasn't shared", async () => {
+      const user = await openEdit(oneTimeExpense);
+      await user.click(
+        screen.getByRole("checkbox", { name: "Share with friends" }),
+      );
+      await user.click(screen.getByRole("checkbox", { name: "Bia" }));
+      await save(user);
+      expect(sent()?.shares).toEqual([{ friendId: "bia", amount: 75 }]);
+    });
+
+    it("drops every unpaid share when sharing is turned off", async () => {
+      const user = await openEdit({ ...oneTimeExpense, shares: [share(ana)] });
+      await user.click(
+        screen.getByRole("checkbox", { name: "Share with friends" }),
+      );
+      await save(user);
+      expect(sent()?.shares).toEqual([]);
+    });
+
+    it("locks a paid share, and splits only the rest", async () => {
+      const user = await openEdit({
+        ...oneTimeExpense,
+        shares: [share(ana, { status: "paid" })],
+      });
+      expect(screen.getByLabelText("Amount for Ana")).toBeDisabled();
+      for (const name of ["Ana", "Share with friends"]) {
+        expect(screen.getByRole("checkbox", { name })).toHaveAttribute(
+          "aria-disabled",
+          "true",
+        );
+      }
+
+      await user.click(screen.getByRole("checkbox", { name: "Bia" }));
+      await user.click(screen.getByRole("button", { name: "SPLIT EQUALLY" }));
+      // R$150, less the R$50 Ana already paid.
+      expect(screen.getByLabelText("Amount for Bia")).toHaveValue("50.00");
+      await save(user);
+      expect(sent()?.shares).toEqual([{ friendId: "bia", amount: 50 }]);
+    });
+
+    it("doesn't count a declined share until it's sent again", async () => {
+      const user = await openEdit({
+        ...oneTimeExpense,
+        shares: [share(ana, { status: "declined" })],
+      });
+      expect(screen.getByText(/^Declined\./)).toBeInTheDocument();
+      expect(screen.getByText("R$150,00")).toBeInTheDocument();
+
+      const amount = screen.getByLabelText("Amount for Ana");
+      await user.clear(amount);
+      await user.type(amount, "40");
+      expect(screen.getByText("R$110,00")).toBeInTheDocument();
+    });
+
+    it("keeps someone who is no longer a friend, who can only be removed", async () => {
+      vi.mocked(listFriendsAction).mockResolvedValue([friendship(bia)]);
+      const user = await openEdit({ ...oneTimeExpense, shares: [share(ana)] });
+      expect(await screen.findByText("No longer your friend")).toBeVisible();
+      expect(screen.getByLabelText("Amount for Ana")).toBeDisabled();
+
+      await user.click(screen.getByRole("checkbox", { name: "Ana" }));
+      await user.click(screen.getByRole("checkbox", { name: "Bia" }));
+      await save(user);
+      expect(sent()?.shares).toEqual([{ friendId: "bia", amount: 75 }]);
+    });
+
+    it("won't lower the amount below what is shared", async () => {
+      const user = await openEdit({ ...oneTimeExpense, shares: [share(ana)] });
+      const amount = screen.getByLabelText("AMOUNT");
+      await user.clear(amount);
+      await user.type(amount, "40");
+      await save(user);
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "add up to more than the expense",
+      );
+      expect(updateTransactionAction).not.toHaveBeenCalled();
+    });
+
+    it("applies to the later installments too, and says so", async () => {
+      const user = await openEdit({
+        ...installmentExpense,
+        amount: 33.33,
+        // Each rounded on its own, so a cent above the installment.
+        shares: [share(ana, { amount: 16.67 }), share(bia, { amount: 16.67 })],
+      });
+      expect(screen.getByText(/also apply to the later ones/)).toBeVisible();
+      expect(
+        screen.queryByText(/only the name and category can be edited/),
+      ).not.toBeInTheDocument();
+
+      await save(user);
+      expect(updateTransactionAction).toHaveBeenCalled();
+    });
+
+    it("isn't offered for incomes or recurring expenses", async () => {
+      for (const transaction of [
+        { ...oneTimeExpense, isIncome: true },
+        { ...oneTimeExpense, timing: "recurring" as const },
+      ]) {
+        const { unmount } = render(
+          <EditTransactionDialog
+            transaction={transaction}
+            open
+            onOpenChange={vi.fn()}
+          />,
+        );
+        await screen.findByLabelText("NAME");
+        expect(
+          screen.queryByText("Share with friends"),
+        ).not.toBeInTheDocument();
+        unmount();
+      }
+    });
   });
 });

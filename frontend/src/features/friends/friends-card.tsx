@@ -11,16 +11,25 @@ import { deleteFriendshipAction } from "./actions";
 import { AddFriendDialog } from "./add-friend-dialog";
 import { FriendRow } from "./friend-row";
 
+/**
+ * @prop unpaidCounts - unpaid shared expenses with each person, by user id.
+ *   Removing a friend doesn't settle them, so the confirmation says so.
+ */
 interface FriendsCardProps {
   friends: Friendship[];
+  unpaidCounts: Record<string, number>;
 }
 
-export function FriendsCard({ friends }: FriendsCardProps) {
+export function FriendsCard({ friends, unpaidCounts }: FriendsCardProps) {
   const t = useTranslations("friends");
   const router = useRouter();
   const [search, setSearch] = useState("");
   const [addOpen, setAddOpen] = useState(false);
   const [removingFriend, setRemovingFriend] = useState<Friendship | null>(null);
+
+  const removingUnpaid = removingFriend
+    ? (unpaidCounts[removingFriend.user.id] ?? 0)
+    : 0;
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -111,7 +120,16 @@ export function FriendsCard({ friends }: FriendsCardProps) {
           confirmLabel={t("removeConfirm")}
           cancelLabel={t("removeCancel")}
           onConfirm={handleRemove}
-        />
+        >
+          {removingUnpaid > 0 && (
+            <p className="font-sans text-sm text-foreground">
+              {t("removeUnpaid", {
+                name: removingFriend.user.name,
+                count: removingUnpaid,
+              })}
+            </p>
+          )}
+        </ConfirmDialog>
       )}
     </>
   );

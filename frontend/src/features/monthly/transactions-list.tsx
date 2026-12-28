@@ -61,6 +61,7 @@ export async function TransactionsList({
       label: resolveCategory(categoryId, categories, {
         unknown: labels.unknownCategory,
         creditCardBill: labels.creditCardBillCategory,
+        sharedExpenseRepayment: labels.sharedExpenseRepaymentCategory,
       }).label,
     }),
   );

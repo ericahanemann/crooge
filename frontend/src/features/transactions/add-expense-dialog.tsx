@@ -20,6 +20,7 @@ import {
   listCategoriesAction,
   updateCategoryAction,
 } from "@/features/categories/actions";
+import { useShareForm } from "@/features/shared-expenses/use-share-form";
 import { todayISO } from "@/lib/format";
 import { MAX_INSTALLMENTS } from "@/lib/limits";
 import type { Category } from "@/lib/types";
@@ -32,6 +33,7 @@ import type {
   Timing,
 } from "./expense-form-fields";
 import { ExpenseFormFields } from "./expense-form-fields";
+import { useTransactionError } from "./use-transaction-error";
 
 /**
  * "+ ADD EXPENSE" dialog triggered from `SpendingCard`
@@ -111,6 +113,8 @@ export function AddExpenseDialog() {
   }
 
   const parsedAmount = parseAmountInput(amount);
+  const shareForm = useShareForm({ open, total: parsedAmount });
+  const errorMessage = useTransactionError();
   const parsedInstallments = Number(installmentCount);
   const perInstallment =
     timing === "installments" &&
@@ -134,6 +138,7 @@ export function AddExpenseDialog() {
     setErrors({});
     setJustAdded(false);
     setSubmitError(null);
+    shareForm.load([]);
   }
 
   function validate(): boolean {
@@ -159,7 +164,9 @@ export function AddExpenseDialog() {
     if (!date) nextErrors.date = t("dialogs.common.errorRequired");
     if (!category) nextErrors.category = t("dialogs.common.errorRequired");
     setErrors(nextErrors);
-    return Object.keys(nextErrors).length === 0;
+    // Not `&&`: every problem should show at once.
+    const sharesValid = timing === "recurring" || shareForm.validate();
+    return Object.keys(nextErrors).length === 0 && sharesValid;
   }
 
   async function handleSubmit() {
@@ -178,18 +185,16 @@ export function AddExpenseDialog() {
       timing,
       installments: timing === "installments" ? parsedInstallments : undefined,
       frequency: timing === "recurring" ? frequency : undefined,
+      shares:
+        timing !== "recurring" && shareForm.enabled
+          ? shareForm.values
+          : undefined,
     });
 
     setSubmitting(false);
 
     if (!result.ok) {
-      setSubmitError(
-        result.code === "no_credit_card"
-          ? t("dialogs.expense.errorNoCard")
-          : result.code === "credit_limit_exceeded"
-            ? t("dialogs.expense.errorCreditLimitExceeded")
-            : t("dialogs.common.errorGeneric"),
-      );
+      setSubmitError(errorMessage(result.code));
       return;
     }
 
@@ -200,6 +205,8 @@ export function AddExpenseDialog() {
       setAmount("");
       setInstallmentCount("2");
       setErrors({});
+      // Same people, but the amounts were for the expense just added.
+      shareForm.splitEqually();
       setJustAdded(true);
       descriptionRef.current?.focus();
       return;
@@ -248,6 +255,7 @@ export function AddExpenseDialog() {
           onAddCategory={handleAddCategory}
           onEditCategory={handleEditCategory}
           onDeleteCategory={handleDeleteCategory}
+          shareForm={shareForm}
           errors={errors}
         />
 
@@ -262,13 +270,13 @@ export function AddExpenseDialog() {
           <p className="text-xs text-destructive">{submitError}</p>
         )}
 
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           {/* biome-ignore lint/a11y/noLabelWithoutControl: Checkbox renders a native input under the hood */}
           <label className="flex items-center gap-2 font-sans text-sm text-muted-foreground cursor-pointer">
             <Checkbox checked={keepAdding} onCheckedChange={setKeepAdding} />
             {t("dialogs.common.keepAdding")}
           </label>
-          <div className="flex gap-3">
+          <div className="ml-auto flex gap-3">
             <DialogSecondaryButton
               onClick={() => {
                 setOpen(false);

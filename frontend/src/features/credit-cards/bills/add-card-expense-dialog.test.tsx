@@ -18,6 +18,10 @@ vi.mock("@/features/auth/auth-provider", () => ({
   useAuth: () => ({ user: { currency: "BRL" } }),
 }));
 
+vi.mock("@/features/friends/actions", () => ({
+  listFriendsAction: vi.fn().mockResolvedValue([]),
+}));
+
 vi.mock("@/features/categories/actions", () => ({
   listCategoriesAction: vi.fn(),
   createCategoryAction: vi.fn(),

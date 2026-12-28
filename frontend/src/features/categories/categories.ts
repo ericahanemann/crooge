@@ -104,18 +104,27 @@ export function resolveStarterCategories(t: (key: string) => string): Array<{
  * none), so the transaction is left pointing at a since-deleted id.
  *
  * A backend-managed (`isSystem`) category's stored label is only a key the
- * backend writes in English, so it's swapped for `labels.creditCardBill` —
- * the one system category today — to follow the user's language.
+ * backend writes in English, so it's swapped for a translated one to follow
+ * the user's language. There's one per kind: card bills are the expense one,
+ * repayments of shared expenses the income one.
  */
 export function resolveCategory(
   categoryId: string,
   categories: Category[],
-  labels: { unknown: string; creditCardBill: string },
+  labels: {
+    unknown: string;
+    creditCardBill: string;
+    sharedExpenseRepayment: string;
+  },
 ): { label: string; icon: string } {
   const found = categories.find((c) => c.id === categoryId);
   if (!found) return { label: labels.unknown, icon: DEFAULT_ICON_KEY };
+  if (!found.isSystem) return { label: found.label, icon: found.icon };
   return {
-    label: found.isSystem ? labels.creditCardBill : found.label,
+    label:
+      found.kind === "income"
+        ? labels.sharedExpenseRepayment
+        : labels.creditCardBill,
     icon: found.icon,
   };
 }

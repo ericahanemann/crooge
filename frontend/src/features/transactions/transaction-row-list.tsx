@@ -1,6 +1,6 @@
 "use client";
 
-import { Pencil, Tag, Trash2 } from "lucide-react";
+import { Pencil, Tag, Trash2, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -8,6 +8,7 @@ import { ConfirmDialog } from "@/components/confirm-dialog";
 import { CATEGORY_ICONS } from "@/features/categories/category-icons";
 import type {
   CategoryId,
+  ExpenseShare,
   TransactionPaymentMethod,
   TransactionTiming,
 } from "@/lib/types";
@@ -36,6 +37,10 @@ export type ResolvedTransactionItem = {
   /** Only present when paymentMethod is "credit". */
   creditCardId?: string;
   readOnly: boolean;
+  /** What friends owe for this expense. */
+  shares?: ExpenseShare[];
+  /** "Shared with Ana, Bia". Present whenever `shares` is. */
+  sharedLabel?: string;
   badge?: {
     label: string;
     highlight: boolean;
@@ -138,6 +143,7 @@ export function TransactionRowList({
             timing: editingItem.timing,
             paymentMethod: editingItem.paymentMethod,
             creditCardId: editingItem.creditCardId,
+            shares: editingItem.shares,
           } satisfies EditableTransaction)
         }
         open={editingId != null}
@@ -167,8 +173,22 @@ export function TransactionRowList({
           router.refresh();
           return { ok: true };
         }}
-      />
+      >
+        {deletingItem && losesShares(deletingItem) && (
+          <p className="font-sans text-sm text-foreground">
+            {t("deleteSharedNote")}
+          </p>
+        )}
+      </ConfirmDialog>
     </>
+  );
+}
+
+/** Whether deleting this also deletes something friends still owe. For an installment, the later ones go too, and those may be unpaid even when this one isn't. */
+function losesShares({ shares, timing }: ResolvedTransactionItem): boolean {
+  if (!shares) return false;
+  return (
+    timing === "installment" || shares.some((share) => share.status !== "paid")
   );
 }
 
@@ -202,6 +222,16 @@ function TransactionRow({
               )}
             >
               {item.badge.label}
+            </span>
+          )}
+          {item.sharedLabel && (
+            <span
+              role="img"
+              aria-label={item.sharedLabel}
+              title={item.sharedLabel}
+              className="shrink-0 text-highlight"
+            >
+              <Users size={14} strokeWidth={1.5} />
             </span>
           )}
         </div>

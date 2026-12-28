@@ -15,6 +15,11 @@ import type {
 export interface TransactionLabels {
   unknownCategory: string;
   creditCardBillCategory: string;
+  sharedExpenseRepaymentCategory: string;
+  /** Badge of the income or expense that paying a shared expense created. */
+  shared: string;
+  /** Accessible name of the marker on an expense the user shared. */
+  sharedWith: (names: string) => string;
   recurring: string;
   oneTime: string;
   installment: (current: number, total: number) => string;
@@ -35,6 +40,9 @@ export function transactionLabels(
   return {
     unknownCategory: tCommon("unknownCategory"),
     creditCardBillCategory: tCommon("creditCardBillCategory"),
+    sharedExpenseRepaymentCategory: tCommon("sharedExpenseRepaymentCategory"),
+    shared: tMonthly("badgeShared"),
+    sharedWith: (names) => tMonthly("sharedWith", { names }),
     recurring: tMonthly("badgeRecurring"),
     oneTime: tMonthly("badgeOneTime"),
     installment: (current, total) =>
@@ -64,6 +72,7 @@ export function resolveTransactionGroups(
   const categoryLabels = {
     unknown: labels.unknownCategory,
     creditCardBill: labels.creditCardBillCategory,
+    sharedExpenseRepayment: labels.sharedExpenseRepaymentCategory,
   };
 
   const grouped = new Map<string, ResolvedTransactionItem[]>();
@@ -78,9 +87,10 @@ export function resolveTransactionGroups(
       category: tx.category,
       categoryLabel: resolved.label,
       categoryIcon: resolved.icon,
-      description: tx.readOnly
-        ? labels.billDescription(tx.description)
-        : tx.description,
+      description:
+        tx.readOnlyReason === "credit_card_bill"
+          ? labels.billDescription(tx.description)
+          : tx.description,
       amount: Math.abs(tx.amount),
       formattedAmount: `${isIncome ? "+" : "-"}${fmtCurrency(tx.amount, currency)}`,
       isIncome,
@@ -88,20 +98,27 @@ export function resolveTransactionGroups(
       paymentMethod: tx.paymentMethod,
       creditCardId: tx.creditCardId,
       readOnly: tx.readOnly,
+      shares: tx.shares,
+      sharedLabel: tx.shares
+        ? labels.sharedWith(tx.shares.map((s) => s.friend.name).join(", "))
+        : undefined,
+      // Also what tells the user why the row has no edit/delete buttons.
       badge:
-        tx.timing === "installment"
-          ? {
-              label: labels.installment(
-                tx.installmentCurrent ?? 0,
-                tx.installmentTotal ?? 0,
-              ),
-              highlight: true,
-            }
-          : tx.timing === "recurring"
-            ? { label: labels.recurring, highlight: false }
-            : tx.timing === "oneTime"
-              ? { label: labels.oneTime, highlight: false }
-              : undefined,
+        tx.readOnlyReason === "shared_expense"
+          ? { label: labels.shared, highlight: true }
+          : tx.timing === "installment"
+            ? {
+                label: labels.installment(
+                  tx.installmentCurrent ?? 0,
+                  tx.installmentTotal ?? 0,
+                ),
+                highlight: true,
+              }
+            : tx.timing === "recurring"
+              ? { label: labels.recurring, highlight: false }
+              : tx.timing === "oneTime"
+                ? { label: labels.oneTime, highlight: false }
+                : undefined,
     };
 
     const items = grouped.get(tx.date);
