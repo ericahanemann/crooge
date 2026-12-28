@@ -101,6 +101,16 @@ export function AuthProvider({
     serverUser ? "authenticated" : "unauthenticated",
   );
   const [user, setUser] = useState<AuthUser | null>(serverUser);
+  // `router.refresh()` re-renders the layout with a fresh `/me`. Take it in,
+  // or whatever the menu shows from it (the badge counts) would keep its
+  // first value until the silent refresh below. Only for a user, not for
+  // `null`: `getSessionUser` also gives `null` when the backend is down, and
+  // that shouldn't sign anyone out mid-session.
+  const [lastServerUser, setLastServerUser] = useState(serverUser);
+  if (serverUser !== lastServerUser) {
+    setLastServerUser(serverUser);
+    if (serverUser && status === "authenticated") setUser(serverUser);
+  }
   const locale = useLocale();
 
   useEffect(() => {
