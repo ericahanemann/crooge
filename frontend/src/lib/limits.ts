@@ -4,3 +4,4 @@
 export const MAX_INSTALLMENTS = 120;
 export const MAX_SHARES_PER_EXPENSE = 10;
 export const MAX_DESCRIPTION_LENGTH = 200;
+export const MAX_LABEL_LENGTH = 50;

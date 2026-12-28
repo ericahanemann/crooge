@@ -13,7 +13,8 @@
     "toggleTheme": "Toggle theme",
     "changeLanguage": "Change language",
     "changeAccentColor": "Change accent color",
-    "friends": "FRIENDS"
+    "friends": "FRIENDS",
+    "savings": "MATTRESS"
   },
   "dashboard": {
     "title": "DASHBOARD"
@@ -55,7 +56,12 @@
     "prevMonth": "Previous month",
     "nextMonth": "Next month",
     "savingGoal": "Saving {rate}% of income",
-    "loadMore": "LOAD MORE"
+    "loadMore": "LOAD MORE",
+    "savedThisMonth": "SAVED",
+    "fromSavings": "FROM SAVINGS",
+    "rowSaved": "SAVED",
+    "rowFromSavings": "FROM SAVINGS",
+    "badgeSavings": "MATTRESS"
   },
   "dialogs": {
     "common": {
@@ -82,7 +88,8 @@
       "errorPositive": "Must be a positive number",
       "errorGeneric": "Something went wrong. Please try again.",
       "save": "SAVE",
-      "delete": "DELETE"
+      "delete": "DELETE",
+      "envelopeCategory": "Mattress"
     },
     "income": {
       "title": "ADD INCOME"
@@ -420,6 +427,89 @@
       "unknown": "Something went wrong. Please try again."
     }
   },
+  "savings": {
+    "title": "MATTRESS",
+    "subtitle": "The money you've put away",
+    "totalSaved": "TOTAL SAVED",
+    "deposited": "Put in",
+    "withdrawn": "Taken out",
+    "yielded": "Yield",
+    "newEnvelope": "+ NEW ENVELOPE",
+    "empty": "No envelopes yet",
+    "emptyHint": "Create one for each thing you save for: a trip, an emergency fund, a new phone.",
+    "archivedList": "ARCHIVED ({count})",
+    "archivedBadge": "ARCHIVED",
+    "back": "ALL ENVELOPES",
+    "goalOf": "of {amount}",
+    "goalPercent": "{percent}% of the goal",
+    "goalMonthly": "Save about {amount} a month to get there by {date}.",
+    "goalMissed": "The goal was for {date}.",
+    "goalReached": "Goal reached!",
+    "deposit": "ADD MONEY",
+    "withdraw": "TAKE OUT",
+    "updateValue": "UPDATE VALUE",
+    "editEnvelope": "Edit envelope",
+    "archive": "Archive envelope",
+    "reopen": "REOPEN",
+    "deleteEnvelope": "Delete envelope",
+    "history": "HISTORY",
+    "noHistory": "Nothing recorded yet",
+    "loadMore": "LOAD MORE",
+    "editEntry": "Edit",
+    "deleteEntry": "Delete",
+    "kinds": {
+      "starting": "STARTING AMOUNT",
+      "deposit": "SAVED",
+      "withdrawal": "TAKEN OUT",
+      "adjustment": "ADJUSTMENT"
+    },
+    "archiveTitle": "ARCHIVE ENVELOPE",
+    "archiveDescription": "{name} is empty. Archiving it keeps its history, and you can reopen it whenever you want.",
+    "archiveConfirm": "ARCHIVE",
+    "deleteTitle": "DELETE ENVELOPE",
+    "deleteDescription": "This deletes {name} and its whole history, including what it saved and took out of your months, so their balances will change. This can't be undone. To keep the history, take the money out and archive it instead.",
+    "deleteEntryTitle": "DELETE ENTRY",
+    "deleteEntryDescription": "This removes it from {name} and from your month. This can't be undone.",
+    "deleteEntryOutsideDescription": "This removes it from {name}. Your months don't change. This can't be undone.",
+    "form": {
+      "createTitle": "NEW ENVELOPE",
+      "editTitle": "EDIT ENVELOPE",
+      "name": "NAME",
+      "namePlaceholder": "e.g. Trip to Japan",
+      "startingAmount": "ALREADY SAVED",
+      "startingDate": "AS OF",
+      "startingHint": "If you already have money put away for this. It won't change your balance.",
+      "goalAmount": "GOAL",
+      "goalDate": "BY",
+      "goalHint": "Optional. How much you want to save, and by when.",
+      "create": "CREATE",
+      "amount": "AMOUNT",
+      "received": "YOU RECEIVED",
+      "date": "DATE",
+      "available": "Available: {amount}",
+      "everything": "Take everything out",
+      "everythingHint": "Type what actually arrived. If it isn't {amount}, the difference is recorded as an adjustment.",
+      "depositDescription": "This comes out of the balance of the month you pick. It doesn't count as spent.",
+      "withdrawDescription": "This goes back to the balance of the month you pick. It doesn't count as income.",
+      "valueDescription": "Type what your bank shows now. The difference counts as yield and doesn't change your balance.",
+      "value": "HOW MUCH IS THERE NOW?",
+      "valueRecorded": "Recorded here: {amount}",
+      "entryTitle": "EDIT ENTRY",
+      "errorAmount": "Enter an amount, or leave it empty",
+      "errorGoalAmount": "A date needs an amount",
+      "errorFutureDate": "Can't be in the future",
+      "errorTooMuch": "There is only {amount} here"
+    },
+    "errors": {
+      "not_found": "This no longer exists.",
+      "insufficient_funds": "The envelope wouldn't have enough money on that date.",
+      "envelope_archived": "This envelope is archived. Reopen it first.",
+      "envelope_not_empty": "Take the money out before archiving it.",
+      "entry_not_editable": "An adjustment can't be edited. Delete it and update the value again.",
+      "envelope_too_large": "That is more than an envelope can hold.",
+      "unknown": "Something went wrong. Please try again."
+    }
+  },
   "metadata": {
     "description": "Track your monthly income and expenses, organize categories and stay ahead of your credit card bills.",
     "titles": {
@@ -430,7 +520,8 @@
       "friends": "Friends",
       "profile": "Profile",
       "signin": "Sign in",
-      "signup": "Create account"
+      "signup": "Create account",
+      "savings": "Mattress"
     }
   }
 }

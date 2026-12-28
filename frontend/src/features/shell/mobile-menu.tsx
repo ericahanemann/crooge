@@ -4,6 +4,7 @@ import {
   CalendarDays,
   CreditCard,
   LayoutDashboard,
+  PiggyBank,
   Users,
   X,
 } from "lucide-react";
@@ -226,6 +227,12 @@ export function MobileMenu() {
           href="/monthly"
           label={t("monthly")}
           icon={<CalendarDays size={20} strokeWidth={1.5} />}
+          onClose={closeMobile}
+        />
+        <MobileNavLink
+          href="/savings"
+          label={t("savings")}
+          icon={<PiggyBank size={20} strokeWidth={1.5} />}
           onClose={closeMobile}
         />
         <MobileNavLink

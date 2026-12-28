@@ -13,7 +13,8 @@
     "toggleTheme": "Alternar tema",
     "changeLanguage": "Mudar idioma",
     "changeAccentColor": "Mudar cor de destaque",
-    "friends": "AMIGOS"
+    "friends": "AMIGOS",
+    "savings": "COLCHÃO"
   },
   "dashboard": {
     "title": "DASHBOARD"
@@ -55,7 +56,12 @@
     "prevMonth": "Mês anterior",
     "nextMonth": "Próximo mês",
     "savingGoal": "Economizando {rate}% da renda",
-    "loadMore": "VER MAIS"
+    "loadMore": "VER MAIS",
+    "savedThisMonth": "GUARDADO",
+    "fromSavings": "TIRADO DO COLCHÃO",
+    "rowSaved": "GUARDADO",
+    "rowFromSavings": "RETIRADO",
+    "badgeSavings": "COLCHÃO"
   },
   "dialogs": {
     "common": {
@@ -82,7 +88,8 @@
       "errorPositive": "Deve ser um número positivo",
       "errorGeneric": "Algo deu errado. Tente novamente.",
       "save": "SALVAR",
-      "delete": "EXCLUIR"
+      "delete": "EXCLUIR",
+      "envelopeCategory": "Colchão"
     },
     "income": {
       "title": "ADICIONAR RENDA"
@@ -420,6 +427,89 @@
       "unknown": "Algo deu errado. Tente novamente."
     }
   },
+  "savings": {
+    "title": "COLCHÃO",
+    "subtitle": "O dinheiro que você guardou",
+    "totalSaved": "TOTAL GUARDADO",
+    "deposited": "Depositado",
+    "withdrawn": "Retirado",
+    "yielded": "Rendimento",
+    "newEnvelope": "+ NOVO ENVELOPE",
+    "empty": "Nenhum envelope ainda",
+    "emptyHint": "Crie um para cada coisa que você quer juntar: uma viagem, uma reserva de emergência, um celular novo.",
+    "archivedList": "ARQUIVADOS ({count})",
+    "archivedBadge": "ARQUIVADO",
+    "back": "TODOS OS ENVELOPES",
+    "goalOf": "de {amount}",
+    "goalPercent": "{percent}% da meta",
+    "goalMonthly": "Guarde cerca de {amount} por mês para chegar lá até {date}.",
+    "goalMissed": "A meta era para {date}.",
+    "goalReached": "Meta alcançada!",
+    "deposit": "GUARDAR",
+    "withdraw": "RETIRAR",
+    "updateValue": "ATUALIZAR VALOR",
+    "editEnvelope": "Editar envelope",
+    "archive": "Arquivar envelope",
+    "reopen": "REABRIR",
+    "deleteEnvelope": "Excluir envelope",
+    "history": "HISTÓRICO",
+    "noHistory": "Nada registrado ainda",
+    "loadMore": "VER MAIS",
+    "editEntry": "Editar",
+    "deleteEntry": "Excluir",
+    "kinds": {
+      "starting": "VALOR INICIAL",
+      "deposit": "GUARDADO",
+      "withdrawal": "RETIRADO",
+      "adjustment": "AJUSTE"
+    },
+    "archiveTitle": "ARQUIVAR ENVELOPE",
+    "archiveDescription": "{name} está vazio. Ao arquivar, o histórico é mantido, e você pode reabrir quando quiser.",
+    "archiveConfirm": "ARQUIVAR",
+    "deleteTitle": "EXCLUIR ENVELOPE",
+    "deleteDescription": "Isso exclui {name} e todo o histórico, inclusive o que ele guardou e retirou nos seus meses, então os saldos deles vão mudar. Não dá para desfazer. Para manter o histórico, retire o dinheiro e arquive o envelope.",
+    "deleteEntryTitle": "EXCLUIR REGISTRO",
+    "deleteEntryDescription": "Isso remove o registro de {name} e do seu mês. Não dá para desfazer.",
+    "deleteEntryOutsideDescription": "Isso remove o registro de {name}. Seus meses não mudam. Não dá para desfazer.",
+    "form": {
+      "createTitle": "NOVO ENVELOPE",
+      "editTitle": "EDITAR ENVELOPE",
+      "name": "NOME",
+      "namePlaceholder": "ex.: Viagem para o Japão",
+      "startingAmount": "JÁ GUARDADO",
+      "startingDate": "DESDE",
+      "startingHint": "Se você já tem dinheiro guardado para isso. Não muda o seu saldo.",
+      "goalAmount": "META",
+      "goalDate": "ATÉ",
+      "goalHint": "Opcional. Quanto você quer juntar, e até quando.",
+      "create": "CRIAR",
+      "amount": "VALOR",
+      "received": "VOCÊ RECEBEU",
+      "date": "DATA",
+      "available": "Disponível: {amount}",
+      "everything": "Retirar tudo",
+      "everythingHint": "Digite o que realmente chegou. Se não for {amount}, a diferença é registrada como ajuste.",
+      "depositDescription": "Sai do saldo do mês que você escolher. Não conta como gasto.",
+      "withdrawDescription": "Volta para o saldo do mês que você escolher. Não conta como renda.",
+      "valueDescription": "Digite o que o seu banco mostra agora. A diferença conta como rendimento e não muda o seu saldo.",
+      "value": "QUANTO TEM AGORA?",
+      "valueRecorded": "Registrado aqui: {amount}",
+      "entryTitle": "EDITAR REGISTRO",
+      "errorAmount": "Digite um valor ou deixe vazio",
+      "errorGoalAmount": "A data precisa de um valor",
+      "errorFutureDate": "Não pode ser no futuro",
+      "errorTooMuch": "Só tem {amount} aqui"
+    },
+    "errors": {
+      "not_found": "Isso não existe mais.",
+      "insufficient_funds": "O envelope não teria dinheiro suficiente nessa data.",
+      "envelope_archived": "Este envelope está arquivado. Reabra-o primeiro.",
+      "envelope_not_empty": "Retire o dinheiro antes de arquivar.",
+      "entry_not_editable": "Um ajuste não pode ser editado. Exclua-o e atualize o valor de novo.",
+      "envelope_too_large": "Isso é mais do que um envelope pode ter.",
+      "unknown": "Algo deu errado. Tente novamente."
+    }
+  },
   "metadata": {
     "description": "Acompanhe sua renda e seus gastos do mês, organize categorias e fique de olho nas faturas do cartão.",
     "titles": {
@@ -430,7 +520,8 @@
       "friends": "Amigos",
       "profile": "Perfil",
       "signin": "Entrar",
-      "signup": "Criar conta"
+      "signup": "Criar conta",
+      "savings": "Colchão"
     }
   }
 }

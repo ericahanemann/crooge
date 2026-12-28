@@ -1,4 +1,10 @@
-import { CalendarDays, CreditCard, LayoutDashboard, Users } from "lucide-react";
+import {
+  CalendarDays,
+  CreditCard,
+  LayoutDashboard,
+  PiggyBank,
+  Users,
+} from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { FriendsBadge } from "@/features/friends/friends-badge";
 import { NavGroup } from "./nav-group";
@@ -29,6 +35,11 @@ export async function AppSidebar() {
         href="/monthly"
         label={t("monthly")}
         icon={<CalendarDays size={17} strokeWidth={1.5} />}
+      />
+      <NavLink
+        href="/savings"
+        label={t("savings")}
+        icon={<PiggyBank size={17} strokeWidth={1.5} />}
       />
       <NavLink
         href="/friends"

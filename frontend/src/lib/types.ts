@@ -23,8 +23,8 @@ export interface Transaction {
   creditCardId?: string;
   /** True for a row the app created by itself (see `readOnlyReason`) — can't be edited/deleted. */
   readOnly: boolean;
-  /** Only present when `readOnly`. "shared_expense" is the income or expense from paying a share, removed by undoing that payment. */
-  readOnlyReason?: "credit_card_bill" | "shared_expense";
+  /** Only present when `readOnly`. "shared_expense" is the income or expense from paying a share, removed by undoing that payment. "envelope" is money saved or taken out, changed on the savings page. */
+  readOnlyReason?: "credit_card_bill" | "shared_expense" | "envelope";
   /** What each friend owes for this expense. Absent when it isn't shared. */
   shares?: ExpenseShare[];
 }
@@ -42,6 +42,17 @@ export interface ExpenseShare {
 export interface ShareInput {
   friendId: string;
   amount: number;
+}
+
+export interface MonthlySummary {
+  /** income − spent − saved + withdrawn. */
+  balance: number;
+  income: number;
+  spent: number;
+  /** Put into envelopes. Not part of `spent`. */
+  saved: number;
+  /** Taken out of envelopes. Not part of `income`. */
+  withdrawn: number;
 }
 
 export type CreditCardBrand = "visa" | "mastercard" | "amex" | "elo";
@@ -213,6 +224,51 @@ export interface SharedExpensesOverview {
   balances: SharedExpenseBalance[];
   owedByMe: SharedExpenseSide;
   owedToMe: SharedExpenseSide & { declined: SharedExpenseList };
+}
+
+// ---- savings ----
+
+export interface EnvelopeTotals {
+  /** What's there now: deposited − withdrawn + yielded. */
+  total: number;
+  /** Everything ever put in, starting amounts included. */
+  deposited: number;
+  withdrawn: number;
+  /** Negative if the money lost value. */
+  yielded: number;
+}
+
+export interface EnvelopeGoal {
+  amount: number;
+  date?: string;
+}
+
+export interface Envelope extends EnvelopeTotals {
+  id: string;
+  name: string;
+  goal?: EnvelopeGoal;
+  /** Always empty, and closed to changes until reopened. */
+  archived: boolean;
+}
+
+export interface EnvelopesOverview extends EnvelopeTotals {
+  envelopes: Envelope[];
+}
+
+export type EnvelopeEntryKind =
+  "starting" | "deposit" | "withdrawal" | "adjustment";
+
+export interface EnvelopeEntry {
+  id: string;
+  kind: EnvelopeEntryKind;
+  /** Signed: what it does to the envelope's total. */
+  amount: number;
+  date: string;
+}
+
+export interface EnvelopeDetail extends Envelope {
+  /** Newest first. `total` can be more than `items` holds. */
+  entries: { items: EnvelopeEntry[]; total: number };
 }
 
 /** Every field optional — a caller sends only what changed. */

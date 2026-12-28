@@ -15,6 +15,7 @@ type PageTitleKey =
   | "monthly"
   | "currentStatement"
   | "statementsSummary"
+  | "savings"
   | "friends"
   | "profile"
   | "signin"

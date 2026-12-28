@@ -1,0 +1,194 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { todayISO } from "@/lib/format";
+import type { Envelope } from "@/lib/types";
+import { fireEvent, render } from "../../../tests/setup/test-utils";
+import * as actions from "./actions";
+import { EnvelopeMenu, EnvelopeMoneyActions } from "./envelope-actions";
+
+const router = { refresh: vi.fn(), replace: vi.fn() };
+
+vi.mock("@/i18n/navigation", () => ({ useRouter: () => router }));
+vi.mock("@/features/auth/auth-provider", () => ({
+  useAuth: () => ({ user: { currency: "BRL" } }),
+}));
+vi.mock("./actions");
+
+const envelope: Envelope = {
+  id: "env-1",
+  name: "Trip",
+  total: 100,
+  deposited: 100,
+  withdrawn: 0,
+  yielded: 0,
+  archived: false,
+};
+const empty = { ...envelope, total: 0, deposited: 0 };
+
+function renderActions(overrides: Partial<Envelope> = {}) {
+  render(<EnvelopeMoneyActions envelope={{ ...envelope, ...overrides }} />);
+  return userEvent.setup();
+}
+
+const amountField = () => screen.getByLabelText("AMOUNT");
+const save = () => screen.getByRole("button", { name: "SAVE" });
+
+describe("EnvelopeMoneyActions", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    for (const action of [
+      actions.depositAction,
+      actions.withdrawAction,
+      actions.setValueAction,
+      actions.updateEnvelopeAction,
+      actions.deleteEnvelopeAction,
+    ]) {
+      vi.mocked(action).mockResolvedValue({ ok: true });
+    }
+  });
+
+  it("adds money, dated today unless changed", async () => {
+    const user = renderActions();
+
+    await user.click(screen.getByRole("button", { name: "ADD MONEY" }));
+    await user.type(amountField(), "250,50");
+    await user.click(save());
+
+    expect(actions.depositAction).toHaveBeenCalledWith("env-1", {
+      amount: 250.5,
+      date: todayISO(),
+    });
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    expect(router.refresh).toHaveBeenCalled();
+  });
+
+  it("refuses a date in the future", async () => {
+    const user = renderActions();
+
+    await user.click(screen.getByRole("button", { name: "ADD MONEY" }));
+    await user.type(amountField(), "10");
+    fireEvent.change(screen.getByLabelText("DATE"), {
+      target: { value: "2999-01-01" },
+    });
+    await user.click(save());
+
+    expect(screen.getByText("Can't be in the future")).toBeInTheDocument();
+    expect(actions.depositAction).not.toHaveBeenCalled();
+  });
+
+  it("doesn't take out more than there is", async () => {
+    const user = renderActions();
+
+    await user.click(screen.getByRole("button", { name: "TAKE OUT" }));
+    await user.type(amountField(), "100.01");
+    await user.click(save());
+
+    expect(screen.getByText("There is only R$100,00 here")).toBeInTheDocument();
+    expect(actions.withdrawAction).not.toHaveBeenCalled();
+  });
+
+  it("takes everything out, whatever amount arrived", async () => {
+    const user = renderActions();
+
+    await user.click(screen.getByRole("button", { name: "TAKE OUT" }));
+    await user.click(
+      screen.getByRole("checkbox", { name: "Take everything out" }),
+    );
+    const received = screen.getByLabelText("YOU RECEIVED");
+    expect(received).toHaveValue("100.00");
+    await user.clear(received);
+    await user.type(received, "103,20");
+    await user.click(save());
+
+    expect(actions.withdrawAction).toHaveBeenCalledWith("env-1", {
+      amount: 103.2,
+      date: todayISO(),
+      everything: true,
+    });
+  });
+
+  it("corrects the value, even down to zero", async () => {
+    const user = renderActions();
+
+    await user.click(screen.getByRole("button", { name: "UPDATE VALUE" }));
+    expect(screen.queryByLabelText("DATE")).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText("HOW MUCH IS THERE NOW?"), "0");
+    await user.click(save());
+
+    expect(actions.setValueAction).toHaveBeenCalledWith("env-1", {
+      value: 0,
+      date: todayISO(),
+    });
+  });
+
+  it("stays open and explains it when the backend refuses", async () => {
+    vi.mocked(actions.withdrawAction).mockResolvedValue({
+      ok: false,
+      code: "insufficient_funds",
+    });
+    const user = renderActions();
+
+    await user.click(screen.getByRole("button", { name: "TAKE OUT" }));
+    await user.type(amountField(), "50");
+    await user.click(save());
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The envelope wouldn't have enough money on that date.",
+    );
+    expect(router.refresh).not.toHaveBeenCalled();
+  });
+
+  it("has nothing to take out of an empty envelope", () => {
+    renderActions(empty);
+    expect(screen.getByRole("button", { name: "TAKE OUT" })).toBeDisabled();
+  });
+
+  it("only offers to reopen an archived envelope", async () => {
+    const user = renderActions({ ...empty, archived: true });
+
+    expect(
+      screen.queryByRole("button", { name: "ADD MONEY" }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "REOPEN" }));
+
+    expect(actions.updateEnvelopeAction).toHaveBeenCalledWith("env-1", {
+      archived: false,
+    });
+    await waitFor(() => expect(router.refresh).toHaveBeenCalled());
+  });
+});
+
+describe("EnvelopeMenu", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(actions.deleteEnvelopeAction).mockResolvedValue({ ok: true });
+  });
+
+  it("offers archiving only while empty", () => {
+    const { rerender } = render(<EnvelopeMenu envelope={envelope} />);
+    const archive = () =>
+      screen.queryByRole("button", { name: "Archive envelope" });
+    expect(archive()).not.toBeInTheDocument();
+
+    rerender(<EnvelopeMenu envelope={empty} />);
+    expect(archive()).toBeInTheDocument();
+  });
+
+  it("warns that deleting changes past months, then goes back to the list", async () => {
+    const user = userEvent.setup();
+    render(<EnvelopeMenu envelope={envelope} />);
+
+    await user.click(screen.getByRole("button", { name: "Delete envelope" }));
+    const dialog = screen.getByRole("dialog");
+    expect(dialog).toHaveTextContent("their balances will change");
+    await user.click(within(dialog).getByRole("button", { name: "DELETE" }));
+
+    expect(actions.deleteEnvelopeAction).toHaveBeenCalledWith("env-1");
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith("/savings"),
+    );
+  });
+});

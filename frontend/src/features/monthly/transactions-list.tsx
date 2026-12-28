@@ -62,6 +62,7 @@ export async function TransactionsList({
         unknown: labels.unknownCategory,
         creditCardBill: labels.creditCardBillCategory,
         sharedExpenseRepayment: labels.sharedExpenseRepaymentCategory,
+        envelope: labels.envelopeCategory,
       }).label,
     }),
   );
