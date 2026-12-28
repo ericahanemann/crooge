@@ -61,7 +61,9 @@ export async function EnvelopeDetails({
             detailed
           />
         )}
-        <EnvelopeMoneyActions envelope={envelope} />
+        <div className="mt-3">
+          <EnvelopeMoneyActions envelope={envelope} />
+        </div>
       </section>
 
       <EntriesCard envelope={envelope} />

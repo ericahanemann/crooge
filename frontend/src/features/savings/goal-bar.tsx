@@ -39,7 +39,7 @@ export function GoalBar({ total, goal, currency, detailed }: GoalBarProps) {
           style={{ width: `${percent}%` }}
         />
       </div>
-      <div className="flex justify-between gap-3">
+      <div className="flex flex-wrap justify-between gap-x-3">
         <span>
           {reached ? t("goalReached") : t("goalPercent", { percent })}
         </span>
