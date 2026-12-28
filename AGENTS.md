@@ -45,6 +45,29 @@ npm run dev            # from the repo root: starts Postgres (docker compose), t
 
 This needs `backend/.env` and `frontend/.env.local`. Both are gitignored, and `README.md` explains how to create them. Each package can also run alone with `npm run dev` inside its folder.
 
+## Browser automation MCP (Playwright)
+
+This dev environment has a `playwright` MCP server configured at the user scope (`~/.claude.json`). It runs Chrome headlessly for browser automation — useful for E2E spot-checks, inspecting the live UI, or debugging visual issues without leaving the agent session.
+
+**Check before using:** confirm the MCP is active by looking for `playwright` in the available tools. If it is missing, set it up with:
+
+```bash
+# 1. Install Chrome (if not already present — verify with: google-chrome-stable --version)
+curl -fsSL https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb -o /tmp/chrome.deb
+sudo apt-get update -qq && sudo apt-get install -y libxfixes3 libxkbcommon0 libxrandr2 xdg-utils
+sudo apt-get install -y /tmp/chrome.deb
+
+# 2. Register the MCP server at user scope
+CLAUDE=$(find /home/codespace/.vscode-remote/extensions -name "claude" -type f 2>/dev/null | head -1)
+$CLAUDE mcp add --scope user playwright -- npx @playwright/mcp@latest \
+  --browser chrome \
+  --executable-path /usr/bin/google-chrome-stable \
+  --headless \
+  --no-sandbox
+```
+
+Restart Claude Code after step 2 for the server to appear.
+
 ## Cross-cutting rules
 
 These hold across both packages. Breaking one of them is a bug even when the tests pass.
