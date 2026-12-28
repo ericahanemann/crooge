@@ -1,0 +1,70 @@
+import { useLocale, useTranslations } from "next-intl";
+import { fmtCurrency, fmtDate, fmtPercent } from "@/lib/format";
+import type { Envelope } from "@/lib/types";
+import { cn } from "@/lib/utils";
+import { InfoLine } from "./info-line";
+import { TotalsBreakdown } from "./totals-breakdown";
+
+/** Everything about the user's own money in an envelope: how much, where it came from, what it yields and what's left after taxes. */
+export function PartSummary({
+  envelope,
+  currency,
+  isPart,
+}: {
+  envelope: Envelope;
+  currency: string;
+  /** Of a shared envelope: the big number is everyone's then, so this one is smaller. */
+  isPart?: boolean;
+}) {
+  const t = useTranslations("savings");
+  const locale = useLocale();
+  const { total, available, yield: cdiYield, availableFrom } = envelope;
+
+  return (
+    <>
+      <div className="font-sans">
+        <p
+          className={cn(
+            "font-bold",
+            isPart ? "text-3xl" : "text-5xl text-highlight",
+          )}
+        >
+          {fmtCurrency(total, currency)}
+        </p>
+        {cdiYield && (
+          <p className="mt-1 text-sm text-muted-foreground">
+            {t("beforeTaxes")}
+          </p>
+        )}
+      </div>
+      <TotalsBreakdown totals={envelope} currency={currency} />
+      {(cdiYield || available !== total) && (
+        <dl className="flex flex-col gap-1 border-t border-border pt-3.5">
+          <InfoLine label={t("available")}>
+            {fmtCurrency(available, currency)}
+          </InfoLine>
+          {cdiYield && (
+            <InfoLine label={t("yieldLabel")}>
+              {cdiYield.annualPercent
+                ? t("cdiAnnual", {
+                    percent: fmtPercent(cdiYield.cdiPercent, locale),
+                    annual: fmtPercent(cdiYield.annualPercent, locale),
+                  })
+                : t("cdiPercent", {
+                    percent: fmtPercent(cdiYield.cdiPercent, locale),
+                  })}
+            </InfoLine>
+          )}
+          {availableFrom && (
+            <InfoLine label={t("availableFrom")}>
+              {fmtDate(availableFrom, locale)}
+            </InfoLine>
+          )}
+        </dl>
+      )}
+      {cdiYield && !cdiYield.annualPercent && (
+        <p className="font-sans text-sm text-destructive">{t("cdiMissing")}</p>
+      )}
+    </>
+  );
+}

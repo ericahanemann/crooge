@@ -4,10 +4,14 @@ import {
   ArrowDownLeft,
   ArrowUpRight,
   Flag,
+  Landmark,
   type LucideIcon,
   Pencil,
+  SlidersHorizontal,
   Trash2,
   TrendingUp,
+  UserMinus,
+  UserPlus,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
@@ -28,8 +32,18 @@ const ICONS: Record<EnvelopeEntryKind, LucideIcon> = {
   starting: Flag,
   deposit: ArrowDownLeft,
   withdrawal: ArrowUpRight,
-  adjustment: TrendingUp,
+  adjustment: SlidersHorizontal,
+  yield: TrendingUp,
+  tax: Landmark,
+  joined: UserPlus,
+  left: UserMinus,
 };
+
+/** An adjustment is the difference to a value typed in the past: updating the value again is the way to correct it. */
+const EDITABLE: EnvelopeEntryKind[] = ["starting", "deposit", "withdrawal"];
+
+/** The yield and the taxes aren't recorded, they follow from the rest. */
+const DELETABLE: EnvelopeEntryKind[] = [...EDITABLE, "adjustment"];
 
 /** An envelope's history. This is the only place where a deposit or withdrawal can be changed: in the month they're read-only. */
 export function EntriesCard({ envelope }: { envelope: EnvelopeDetail }) {
@@ -59,6 +73,12 @@ export function EntriesCard({ envelope }: { envelope: EnvelopeDetail }) {
     });
   };
 
+  const formatMonth = (iso: string) =>
+    parseLocalDate(iso).toLocaleDateString(toIntlLocale(locale), {
+      month: "long",
+      year: "numeric",
+    });
+
   return (
     <section className="rounded-xl border border-border bg-card p-5">
       <h2 className="mb-2 font-karantina text-2xl tracking-wide uppercase">
@@ -73,6 +93,7 @@ export function EntriesCard({ envelope }: { envelope: EnvelopeDetail }) {
         <ul className="space-y-1">
           {items.map((entry) => {
             const Icon = ICONS[entry.kind];
+            const isMine = entry.person === undefined;
             return (
               <li
                 key={entry.id}
@@ -90,42 +111,55 @@ export function EntriesCard({ envelope }: { envelope: EnvelopeDetail }) {
                     {t(`kinds.${entry.kind}`)}
                   </p>
                   <p className="font-sans text-sm text-muted-foreground">
-                    {formatDate(entry.date)}
+                    {!isMine && (
+                      <>
+                        <span className="text-foreground">
+                          {entry.person?.name ?? t("share.someone")}
+                        </span>
+                        {" · "}
+                      </>
+                    )}
+                    {entry.kind === "yield"
+                      ? formatMonth(entry.date)
+                      : formatDate(entry.date)}
                   </p>
                 </div>
-                <p className="shrink-0 font-sans text-sm font-semibold">
-                  {entry.amount < 0 ? "-" : "+"}
-                  {fmtCurrency(entry.amount, currency)}
-                </p>
-                {!envelope.archived && (
-                  <div className="flex shrink-0 items-center gap-0.5">
-                    {/* An adjustment is the difference to a value typed in the past: updating the value again is the way to correct it. */}
-                    {entry.kind !== "adjustment" && (
+                {entry.amount !== 0 && (
+                  <p className="shrink-0 font-sans text-sm font-semibold">
+                    {entry.amount < 0 ? "-" : "+"}
+                    {fmtCurrency(entry.amount, currency)}
+                  </p>
+                )}
+                {isMine &&
+                  !envelope.archived &&
+                  DELETABLE.includes(entry.kind) && (
+                    <div className="flex shrink-0 items-center gap-0.5">
+                      {EDITABLE.includes(entry.kind) && (
+                        <button
+                          type="button"
+                          aria-label={t("editEntry")}
+                          onClick={() => {
+                            setEditing(entry);
+                            setEditOpen(true);
+                          }}
+                          className="flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
+                        >
+                          <Pencil size={13} strokeWidth={1.5} />
+                        </button>
+                      )}
                       <button
                         type="button"
-                        aria-label={t("editEntry")}
+                        aria-label={t("deleteEntry")}
                         onClick={() => {
-                          setEditing(entry);
-                          setEditOpen(true);
+                          setDeleting(entry);
+                          setDeleteOpen(true);
                         }}
-                        className="flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
+                        className="flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-destructive cursor-pointer"
                       >
-                        <Pencil size={13} strokeWidth={1.5} />
+                        <Trash2 size={13} strokeWidth={1.5} />
                       </button>
-                    )}
-                    <button
-                      type="button"
-                      aria-label={t("deleteEntry")}
-                      onClick={() => {
-                        setDeleting(entry);
-                        setDeleteOpen(true);
-                      }}
-                      className="flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-destructive cursor-pointer"
-                    >
-                      <Trash2 size={13} strokeWidth={1.5} />
-                    </button>
-                  </div>
-                )}
+                    </div>
+                  )}
               </li>
             );
           })}

@@ -31,11 +31,17 @@ import {
   updatePassword,
 } from "./api";
 
-type ActionError = { ok: false; status: number; message: string };
+type ActionError = {
+  ok: false;
+  status: number;
+  message: string;
+  code?: string;
+};
 
 function fromApiError(error: unknown): ActionError {
   if (error instanceof ApiError) {
-    return { ok: false, status: error.status, message: error.message };
+    const { status, message, code } = error;
+    return { ok: false, status, message, code };
   }
   return { ok: false, status: 500, message: "unexpected error" };
 }

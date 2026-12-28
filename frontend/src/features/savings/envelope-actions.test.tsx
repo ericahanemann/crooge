@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { todayISO } from "@/lib/format";
-import type { Envelope } from "@/lib/types";
+import type { EnvelopeDetail } from "@/lib/types";
 import { fireEvent, render } from "../../../tests/setup/test-utils";
 import * as actions from "./actions";
 import { EnvelopeMenu, EnvelopeMoneyActions } from "./envelope-actions";
@@ -15,18 +15,28 @@ vi.mock("@/features/auth/auth-provider", () => ({
 }));
 vi.mock("./actions");
 
-const envelope: Envelope = {
+const envelope: EnvelopeDetail = {
   id: "env-1",
   name: "Trip",
   total: 100,
   deposited: 100,
   withdrawn: 0,
   yielded: 0,
+  available: 100,
+  taxed: 0,
   archived: false,
+  entries: { items: [], total: 0 },
+  withdrawable: [{ net: 100, tax: 0 }],
 };
-const empty = { ...envelope, total: 0, deposited: 0 };
+const empty = {
+  ...envelope,
+  total: 0,
+  available: 0,
+  deposited: 0,
+  withdrawable: [],
+};
 
-function renderActions(overrides: Partial<Envelope> = {}) {
+function renderActions(overrides: Partial<EnvelopeDetail> = {}) {
   render(<EnvelopeMoneyActions envelope={{ ...envelope, ...overrides }} />);
   return userEvent.setup();
 }
@@ -115,6 +125,44 @@ describe("EnvelopeMoneyActions", () => {
       date: todayISO(),
       everything: true,
     });
+  });
+
+  it("says how much more goes to taxes, and stops at what's left after them", async () => {
+    const user = renderActions({
+      total: 110,
+      available: 107,
+      yielded: 10,
+      withdrawable: [
+        { net: 50, tax: 2 },
+        { net: 57, tax: 1 },
+      ],
+    });
+
+    await user.click(screen.getByRole("button", { name: "TAKE OUT" }));
+    expect(screen.getByText("Available: R$107,00")).toBeInTheDocument();
+    await user.type(amountField(), "25");
+    expect(
+      screen.getByText("About R$1,00 more goes to taxes."),
+    ).toBeInTheDocument();
+    await user.clear(amountField());
+    await user.type(amountField(), "108");
+    await user.click(save());
+
+    expect(screen.getByText("There is only R$107,00 here")).toBeInTheDocument();
+    expect(actions.withdrawAction).not.toHaveBeenCalled();
+  });
+
+  it("warns about a withdrawal the bank doesn't allow yet, but records it", async () => {
+    const user = renderActions({ availableFrom: "2999-01-15" });
+
+    await user.click(screen.getByRole("button", { name: "TAKE OUT" }));
+    expect(
+      screen.getByText(/only allows this from Jan 15, 2999/),
+    ).toBeInTheDocument();
+    await user.type(amountField(), "10");
+    await user.click(save());
+
+    expect(actions.withdrawAction).toHaveBeenCalled();
   });
 
   it("corrects the value, even down to zero", async () => {

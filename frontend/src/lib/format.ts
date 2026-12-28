@@ -40,6 +40,13 @@ export function fmtCurrency(amount: number, currency: string): string {
   }).format(abs);
 }
 
+/** A percentage's number, without the sign: "102,5". */
+export function fmtPercent(percent: number, locale: string): string {
+  return percent.toLocaleString(toIntlLocale(locale), {
+    maximumFractionDigits: 2,
+  });
+}
+
 // parses a "YYYY-MM-DD" string into a local-midnight date. deliberately
 // avoids `new Date(dateStr)`, which parses as UTC midnight and can shift a
 // day backward when rendered in a negative-UTC-offset timezone.
@@ -50,6 +57,15 @@ export function parseLocalDate(dateStr: string): Date {
     number,
   ];
   return new Date(year, month - 1, day);
+}
+
+/** A "YYYY-MM-DD" date with its year: "Dec 28, 2027". */
+export function fmtDate(date: string, locale: string): string {
+  return parseLocalDate(date).toLocaleDateString(toIntlLocale(locale), {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
 }
 
 /** today's date as "YYYY-MM-DD" in the local timezone (not UTC). */

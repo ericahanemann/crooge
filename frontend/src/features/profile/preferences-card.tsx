@@ -118,15 +118,19 @@ export function PreferencesCard() {
     setCurrencyError(null);
     updateProfile({ currency: next })
       .then(() => flashSaved("currency"))
-      // Unlike the other preferences, this one can be refused. With only
-      // `currency` sent, a 409 always means unpaid shared expenses.
-      .catch((err) =>
+      // Unlike the other preferences, this one can be refused.
+      .catch((err) => {
+        const code = err instanceof ApiError ? err.code : undefined;
         setCurrencyError(
-          err instanceof ApiError && err.status === 409
+          code === "open_shared_expenses"
             ? t("errorOpenSharedExpenses")
-            : t("errorGeneric"),
-        ),
-      );
+            : code === "cdi_envelopes"
+              ? t("errorCdiEnvelopes")
+              : code === "shared_envelopes"
+                ? t("errorSharedEnvelopes")
+                : t("errorGeneric"),
+        );
+      });
   }
 
   function commitSavingsRate() {

@@ -30,8 +30,11 @@ function renderCard(overrides: Partial<EnvelopeDetail> = {}) {
         deposited: 100,
         withdrawn: 40,
         yielded: 6,
+        available: 66,
+        taxed: 0,
         archived: false,
         entries: { items: entries, total: entries.length },
+        withdrawable: [],
         ...overrides,
       }}
     />,
@@ -83,6 +86,38 @@ describe("EntriesCard", () => {
 
     expect(actions.deleteEntryAction).toHaveBeenCalledWith("env-1", "adj");
     await waitFor(() => expect(router.refresh).toHaveBeenCalled());
+  });
+
+  it("shows the yield by month and the taxes, which can't be changed", () => {
+    const items: EnvelopeEntry[] = [
+      { id: "tax-out", kind: "tax", amount: -2.5, date: "2026-03-02" },
+      { id: "yield-2026-02", kind: "yield", amount: 9.4, date: "2026-02-27" },
+    ];
+    renderCard({ entries: { items, total: 2 } });
+
+    expect(row("YIELD").getByText("February 2026")).toBeInTheDocument();
+    expect(row("ESTIMATED TAX").getByText("-R$2,50")).toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("shows what others did with their name, and nothing to change", () => {
+    const person = { id: "bia", name: "Bia", avatarUrl: null };
+    const date = "2026-03-02";
+    const items: EnvelopeEntry[] = [
+      { id: "a", kind: "left", amount: 0, date, person: null },
+      { id: "b", kind: "deposit", amount: 20, date, person },
+      { id: "c", kind: "joined", amount: 0, date, person },
+    ];
+    renderCard({ entries: { items, total: 3 } });
+
+    expect(row("SAVED").getByText("Bia")).toBeInTheDocument();
+    expect(row("SAVED").getByText("+R$20,00")).toBeInTheDocument();
+    expect(row("JOINED").getByText("Bia")).toBeInTheDocument();
+    expect(row("JOINED").queryByText(/R\$/)).not.toBeInTheDocument();
+    expect(
+      row("LEFT").getByText("Someone who deleted their account"),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
   it("is read-only when archived", () => {

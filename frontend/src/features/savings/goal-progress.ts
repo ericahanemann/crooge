@@ -12,13 +12,13 @@ export interface GoalProgress {
 }
 
 export function goalProgress(
-  total: number,
+  available: number,
   goal: EnvelopeGoal,
   today: Date = new Date(),
 ): GoalProgress {
-  const missingCents = Math.round((goal.amount - total) * 100);
+  const missingCents = Math.round((goal.amount - available) * 100);
   const reached = missingCents <= 0;
-  const percent = reached ? 100 : Math.floor((total / goal.amount) * 100);
+  const percent = reached ? 100 : Math.floor((available / goal.amount) * 100);
   if (reached || !goal.date) return { percent, reached, missed: false };
 
   const goalDate = parseLocalDate(goal.date);

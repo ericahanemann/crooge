@@ -5,17 +5,22 @@ import { fmtCurrency } from "@/lib/format";
 import type { Envelope } from "@/lib/types";
 import { EnvelopeCard } from "./envelope-card";
 import { EnvelopeGrid } from "./envelope-grid";
+import { EnvelopeInvitesCard } from "./envelope-invites-card";
+import { InfoLine } from "./info-line";
 import { NewEnvelopeButton } from "./new-envelope-button";
-import { getEnvelopes } from "./queries";
+import { getEnvelopeInvites, getEnvelopes } from "./queries";
+import { SavingsChart } from "./savings-chart";
 import { TotalsBreakdown } from "./totals-breakdown";
 
 /** The savings page's first view: everything the user has put away, then each envelope. */
 export async function SavingsOverview() {
-  const [t, { envelopes, ...totals }, { currency }] = await Promise.all([
-    getTranslations("savings"),
-    getEnvelopes(),
-    getProfile(),
-  ]);
+  const [t, { envelopes, months, ...totals }, invites, { currency }] =
+    await Promise.all([
+      getTranslations("savings"),
+      getEnvelopes(),
+      getEnvelopeInvites(),
+      getProfile(),
+    ]);
   const open = envelopes.filter((envelope) => !envelope.archived);
   const archived = envelopes.filter((envelope) => envelope.archived);
 
@@ -33,6 +38,8 @@ export async function SavingsOverview() {
 
   return (
     <div className="space-y-5">
+      <EnvelopeInvitesCard invites={invites} />
+
       <section className="flex flex-col gap-3.5 rounded-xl border border-highlight/20 bg-card p-5">
         <div>
           <h2 className="font-karantina text-2xl tracking-wide text-muted-foreground uppercase">
@@ -43,8 +50,22 @@ export async function SavingsOverview() {
           </p>
         </div>
         <TotalsBreakdown totals={totals} currency={currency} />
+        {totals.available !== totals.total && (
+          <dl>
+            <InfoLine label={t("available")}>
+              {fmtCurrency(totals.available, currency)}
+            </InfoLine>
+          </dl>
+        )}
+        {envelopes.some((e) => e.yield && !e.yield.annualPercent) && (
+          <p className="font-sans text-sm text-destructive">
+            {t("cdiMissing")}
+          </p>
+        )}
         <NewEnvelopeButton />
       </section>
+
+      <SavingsChart months={months} currency={currency} />
 
       {open.length > 0 ? (
         grid(open)

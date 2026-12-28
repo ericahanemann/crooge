@@ -1,9 +1,17 @@
 import "server-only";
-import type { EnvelopeDetail, EnvelopesOverview } from "@/lib/types";
+import type {
+  EnvelopeDetail,
+  EnvelopeInvite,
+  EnvelopesOverview,
+} from "@/lib/types";
 import { BackendError, backendFetchJson } from "@/server/backend-fetch";
 
 export async function getEnvelopes(): Promise<EnvelopesOverview> {
   return backendFetchJson<EnvelopesOverview>("/envelopes");
+}
+
+export async function getEnvelopeInvites(): Promise<EnvelopeInvite[]> {
+  return backendFetchJson<EnvelopeInvite[]>("/envelope-invites");
 }
 
 /** Null when there's no such envelope, or `id` (it comes from the URL) isn't even an id. */

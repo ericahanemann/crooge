@@ -4,7 +4,8 @@ import type { EnvelopeGoal } from "@/lib/types";
 import { goalProgress } from "./goal-progress";
 
 interface GoalBarProps {
-  total: number;
+  /** After taxes, so that 100% means it can really be paid for. */
+  available: number;
   goal: EnvelopeGoal;
   currency: string;
   /** Adds what the date means: how much to save a month, or that it passed. */
@@ -12,10 +13,10 @@ interface GoalBarProps {
 }
 
 /** How far an envelope is from its goal. */
-export function GoalBar({ total, goal, currency, detailed }: GoalBarProps) {
+export function GoalBar({ available, goal, currency, detailed }: GoalBarProps) {
   const t = useTranslations("savings");
   const locale = useLocale();
-  const { percent, reached, monthly, missed } = goalProgress(total, goal);
+  const { percent, reached, monthly, missed } = goalProgress(available, goal);
   const amount = fmtCurrency(goal.amount, currency);
   const date =
     goal.date &&

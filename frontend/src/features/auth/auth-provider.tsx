@@ -175,7 +175,9 @@ export function AuthProvider({
 
   const updateProfile = useCallback(async (input: UpdateProfileInput) => {
     const result = await updateProfileAction(input);
-    if (!result.ok) throw new ApiError(result.status, result.message);
+    if (!result.ok) {
+      throw new ApiError(result.status, result.message, undefined, result.code);
+    }
     setUser(result.user);
     return result.user;
   }, []);

@@ -1,37 +1,54 @@
 "use client";
 
-import { Archive, Pencil, Trash2 } from "lucide-react";
+import { Archive, LogOut, Pencil, Trash2, UserPlus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useState, useTransition } from "react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { useRouter } from "@/i18n/navigation";
 import { attempt } from "@/lib/attempt";
-import type { Envelope } from "@/lib/types";
-import { deleteEnvelopeAction, updateEnvelopeAction } from "./actions";
+import type { Envelope, EnvelopeDetail } from "@/lib/types";
+import {
+  deleteEnvelopeAction,
+  removeMemberAction,
+  updateEnvelopeAction,
+} from "./actions";
 import { EnvelopeFormDialog } from "./envelope-form-dialog";
 import { type EnvelopeErrorCode, FAILED_REQUEST } from "./errors";
+import { InviteDialog } from "./invite-dialog";
 import { MoneyDialog, type MoneyDialogMode } from "./money-dialog";
 
-/** Edit, archive and delete: what can be done with the envelope itself. */
+/** Edit, share, leave, archive and delete: what can be done with the envelope itself. */
 export function EnvelopeMenu({ envelope }: { envelope: Envelope }) {
   const t = useTranslations("savings");
   const tc = useTranslations("dialogs.common");
   const router = useRouter();
-  const [dialog, setDialog] = useState<"edit" | "archive" | "delete" | null>(
-    null,
-  );
+  const { shared } = envelope;
+  const me = shared?.members.find((member) => member.isMe);
+  const [dialog, setDialog] = useState<
+    "edit" | "share" | "leave" | "archive" | "delete" | null
+  >(null);
   const dialogProps = (kind: NonNullable<typeof dialog>) => ({
     open: dialog === kind,
     onOpenChange: (open: boolean) => setDialog(open ? kind : null),
   });
 
   return (
-    <div className="flex shrink-0 gap-2">
+    <div className="flex shrink-0 flex-wrap justify-end gap-2">
       <IconButton label={t("editEnvelope")} onClick={() => setDialog("edit")}>
         <Pencil size={18} strokeWidth={1.5} />
       </IconButton>
-      {/* Only an empty one can be archived. */}
-      {!envelope.archived && envelope.total === 0 && (
+      {!envelope.archived && (!shared || shared.isManager) && (
+        <IconButton label={t("share.title")} onClick={() => setDialog("share")}>
+          <UserPlus size={18} strokeWidth={1.5} />
+        </IconButton>
+      )}
+      {shared && (
+        <IconButton label={t("share.leave")} onClick={() => setDialog("leave")}>
+          <LogOut size={18} strokeWidth={1.5} />
+        </IconButton>
+      )}
+      {/* Only an empty one that isn't shared can be archived. */}
+      {!envelope.archived && !shared && envelope.total === 0 && (
         <IconButton label={t("archive")} onClick={() => setDialog("archive")}>
           <Archive size={18} strokeWidth={1.5} />
         </IconButton>
@@ -44,6 +61,23 @@ export function EnvelopeMenu({ envelope }: { envelope: Envelope }) {
       </IconButton>
 
       <EnvelopeFormDialog envelope={envelope} {...dialogProps("edit")} />
+      <InviteDialog envelope={envelope} {...dialogProps("share")} />
+      <ConfirmDialog
+        {...dialogProps("leave")}
+        title={t("share.leaveTitle")}
+        description={t("share.leaveDescription", { name: envelope.name })}
+        confirmLabel={t("share.leaveConfirm")}
+        cancelLabel={tc("cancel")}
+        onConfirm={async () => {
+          if (!me) return { ok: true };
+          const result = await removeMemberAction(envelope.id, me.user.id);
+          if (!result.ok) {
+            return { ok: false, message: t(`errors.${result.code}`) };
+          }
+          router.refresh();
+          return { ok: true };
+        }}
+      />
       <ConfirmDialog
         {...dialogProps("archive")}
         title={t("archiveTitle")}
@@ -64,7 +98,10 @@ export function EnvelopeMenu({ envelope }: { envelope: Envelope }) {
       <ConfirmDialog
         {...dialogProps("delete")}
         title={t("deleteTitle")}
-        description={t("deleteDescription", { name: envelope.name })}
+        description={t(
+          shared ? "share.deleteDescription" : "deleteDescription",
+          { name: envelope.name },
+        )}
         confirmLabel={tc("delete")}
         cancelLabel={tc("cancel")}
         onConfirm={async () => {
@@ -103,7 +140,11 @@ function IconButton({
 }
 
 /** Add, take out and update the value. For an archived envelope, only reopening it. */
-export function EnvelopeMoneyActions({ envelope }: { envelope: Envelope }) {
+export function EnvelopeMoneyActions({
+  envelope,
+}: {
+  envelope: EnvelopeDetail;
+}) {
   const t = useTranslations("savings");
   const router = useRouter();
   // Outlives `open`, so the dialog keeps its content while its close

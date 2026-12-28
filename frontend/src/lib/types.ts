@@ -145,6 +145,8 @@ export interface AuthUser {
   pendingFriendRequests: number;
   /** Shares waiting for the user: due ones they owe, received ones whose expense they can still add, and their own that were declined. */
   pendingSharedExpenses: number;
+  /** Invitations to save together in an envelope. */
+  pendingEnvelopeInvites: number;
 }
 
 // ---- friendships ----
@@ -164,8 +166,10 @@ export interface Friendship {
   status: FriendshipStatus;
   direction: FriendshipDirection;
   user: FriendshipUser;
-  /** Expenses can only be shared between people using the same currency. */
+  /** Expenses and envelopes can only be shared between people using the same currency. */
   sameCurrency: boolean;
+  /** Names of the envelopes the two save in together. */
+  sharedEnvelopes: string[];
   createdAt: string;
 }
 
@@ -229,11 +233,16 @@ export interface SharedExpensesOverview {
 // ---- savings ----
 
 export interface EnvelopeTotals {
-  /** What's there now: deposited − withdrawn + yielded. */
+  /** What's there now, before taxes: deposited − withdrawn − taxed + yielded. */
   total: number;
+  /** What would be received by taking everything out now, after estimated taxes. */
+  available: number;
   /** Everything ever put in, starting amounts included. */
   deposited: number;
+  /** As received by the user. */
   withdrawn: number;
+  /** Estimated taxes on what was taken out. */
+  taxed: number;
   /** Negative if the money lost value. */
   yielded: number;
 }
@@ -243,20 +252,81 @@ export interface EnvelopeGoal {
   date?: string;
 }
 
+/** `cdb` also covers RDBs and the banks' own savings boxes. */
+export type EnvelopeInvestment = "cdb" | "lci_lca";
+
+export interface EnvelopeYield {
+  cdiPercent: number;
+  investment: EnvelopeInvestment;
+}
+
 export interface Envelope extends EnvelopeTotals {
   id: string;
   name: string;
   goal?: EnvelopeGoal;
+  /** Only while it follows the CDI. `annualPercent` is the CDI now, missing when some rates couldn't be loaded: the amounts then lack part of the yield. */
+  yield?: EnvelopeYield & { annualPercent?: number };
+  /** When the bank allows a withdrawal. Only a reminder. */
+  availableFrom?: string;
   /** Always empty, and closed to changes until reopened. */
   archived: boolean;
+  /** Only while it's shared. Everything outside it is about the user's own part, except the name and goal, which are everyone's. */
+  shared?: SharedEnvelope;
+}
+
+export interface EnvelopeMember {
+  user: SharedExpensePerson;
+  isMe: boolean;
+  isManager: boolean;
+  /** Before taxes. */
+  total: number;
+}
+
+export interface SharedEnvelope {
+  /** Whether the user can change the name and goal, invite and remove people. */
+  isManager: boolean;
+  /** Everyone's parts together, before and after taxes. */
+  total: number;
+  available: number;
+  /** In the order they joined, the user included. */
+  members: EnvelopeMember[];
+  /** People who haven't answered yet. */
+  invites: { id: string; user: SharedExpensePerson }[];
+}
+
+/** An invitation the user hasn't answered. */
+export interface EnvelopeInvite {
+  id: string;
+  /** The envelope's. */
+  name: string;
+  invitedBy: SharedExpensePerson;
+}
+
+/** What someone starts with, in an envelope of their own or in their part of a shared one. */
+export interface NewEnvelopePart {
+  /** What was already saved: it doesn't touch any month. */
+  starting?: { amount: number; date: string };
+  yield?: EnvelopeYield;
+  availableFrom?: string;
 }
 
 export interface EnvelopesOverview extends EnvelopeTotals {
   envelopes: Envelope[];
+  /** The total at the end of each of the last 12 months, oldest first. The last one is the current month, so far. */
+  months: { month: string; total: number }[];
 }
 
 export type EnvelopeEntryKind =
-  "starting" | "deposit" | "withdrawal" | "adjustment";
+  | "starting"
+  | "deposit"
+  | "withdrawal"
+  | "adjustment"
+  /** These two are worked out by the backend, one per month and one per taxed withdrawal: they can't be changed. */
+  | "yield"
+  | "tax"
+  /** About someone else in a shared envelope, with no amount. */
+  | "joined"
+  | "left";
 
 export interface EnvelopeEntry {
   id: string;
@@ -264,11 +334,15 @@ export interface EnvelopeEntry {
   /** Signed: what it does to the envelope's total. */
   amount: number;
   date: string;
+  /** Whose it is, when it isn't the user's: it can't be changed then. Null if they've deleted their account. */
+  person?: SharedExpensePerson | null;
 }
 
 export interface EnvelopeDetail extends Envelope {
   /** Newest first. `total` can be more than `items` holds. */
   entries: { items: EnvelopeEntry[]; total: number };
+  /** Every deposit still there, in the order they leave: what would be received for it today, and the tax on top. */
+  withdrawable: { net: number; tax: number }[];
 }
 
 /** Every field optional — a caller sends only what changed. */
