@@ -5,9 +5,13 @@
 - [ ] Add password recovery
 - [ ] Add email verification
 - [ ] Design and build the dashboard page
-- [ ] Shared bills — split a bill with one or more friends; track how much
-      you owe each other. Likely needs a "friends" concept first (connecting
-      two accounts).
+- [ ] Shared recurring expenses (rent, subscriptions). Occurrences are only
+      created when the owner opens a month, so a friend wouldn't see June's
+      share until then. Needs a split stored on `RecurringSeries`, and
+      occurrences also created when the friend reads their list.
+- [ ] Shared expenses, further ideas: settling several shares at once,
+      offsetting debts, partial payments, reminders, recording "I owe
+      someone", and friends without an account.
 - [ ] Move Google OAuth config to production — flip the Google Auth
       platform's publishing status from Testing to "In production" once
       this needs to be open to more than the handful of people added as
