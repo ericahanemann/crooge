@@ -55,7 +55,7 @@ export async function updateTransaction(app: FastifyInstance) {
             "Transaction not found, or creditCardId doesn't exist/belong to the caller.",
           ),
           409: errorResponseSchema.describe(
-            "A locked field was sent for an installment/recurring occurrence, or the row is read-only (bill-materialized, or the payment of a shared expense). " +
+            "A locked field was sent for an installment/recurring occurrence, or the row is read-only (bill-materialized, the payment of a shared expense, or from an envelope). " +
               "With a `code` when `shares` is the problem: `not_friends`, `currency_mismatch`, `share_not_open` (it's already paid) or `sharing_not_supported` (income or recurring).",
           ),
           422: errorResponseSchema.describe(
@@ -84,6 +84,11 @@ export async function updateTransaction(app: FastifyInstance) {
         return reply.status(409).send({
           message:
             "can't edit the payment of a shared expense — undo it instead",
+        });
+      }
+      if (existing.envelopeEntryId) {
+        return reply.status(409).send({
+          message: "can't edit an envelope's transaction — change its entry",
         });
       }
 

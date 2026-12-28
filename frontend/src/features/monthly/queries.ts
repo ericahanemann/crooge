@@ -1,5 +1,5 @@
 import "server-only";
-import type { TransactionsPage } from "@/lib/types";
+import type { MonthlySummary, TransactionsPage } from "@/lib/types";
 import { backendFetchJson } from "@/server/backend-fetch";
 
 // Server-side reads for the monthly page. Like every `queries.ts`, they go
@@ -7,7 +7,7 @@ import { backendFetchJson } from "@/server/backend-fetch";
 // token and sends the user to sign-in if the backend rejects it.
 
 export async function getMonthlySummary(month: string) {
-  return backendFetchJson<{ balance: number; income: number; spent: number }>(
+  return backendFetchJson<MonthlySummary>(
     `/transactions/summary?month=${month}`,
   );
 }

@@ -18,6 +18,7 @@ const PAYMENT_METHOD_TO_API = {
 function readOnlyReason(row: Transaction) {
   if (row.creditCardBillId) return "credit_card_bill" as const;
   if (row.settledShareId) return "shared_expense" as const;
+  if (row.envelopeEntryId) return "envelope" as const;
   return undefined;
 }
 
@@ -25,6 +26,7 @@ function readOnlyReason(row: Transaction) {
 export function serializeTransaction(
   row: Transaction & { shares?: ExpenseShareRow[] },
 ) {
+  const reason = readOnlyReason(row);
   return {
     id: row.id,
     date: row.date.toISOString().slice(0, 10),
@@ -38,8 +40,8 @@ export function serializeTransaction(
       ? PAYMENT_METHOD_TO_API[row.paymentMethod]
       : undefined,
     creditCardId: row.creditCardId ?? undefined,
-    readOnly: row.creditCardBillId !== null || row.settledShareId !== null,
-    readOnlyReason: readOnlyReason(row),
+    readOnly: reason !== undefined,
+    readOnlyReason: reason,
     shares: row.shares?.length
       ? row.shares.map(serializeExpenseShare)
       : undefined,

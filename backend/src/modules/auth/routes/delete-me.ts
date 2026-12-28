@@ -44,8 +44,9 @@ const deleteMeBodySchema = z
  * 4. `RecurringSeries` (references `CreditCard`/`User`; no longer referenced by any transaction)
  * 5. `CreditCardSchedule` (references `CreditCard` only)
  * 6. `CreditCard` (references `User`; no longer referenced by bills/transactions/series/schedules)
- * 7. `Category`, `RefreshToken` (reference `User` only, independent of each other)
- * 8. `User`
+ * 7. `Envelope` (its entries go with it; no longer referenced by any transaction)
+ * 8. `Category`, `RefreshToken` (reference `User` only, independent of each other)
+ * 9. `User`
  *
  * Doesn't touch cookies or revoke the access token presenting it — same
  * accepted limitation as `PATCH /me/password` (stateless JWT, 15-minute
@@ -68,7 +69,7 @@ export async function deleteMe(app: FastifyInstance) {
           204: z
             .void()
             .describe(
-              "Deleted — the account and every transaction/card/bill/category/recurring series it owned.",
+              "Deleted — the account and every transaction/card/bill/category/recurring series/envelope it owned.",
             ),
           401: errorResponseSchema.describe(
             "`currentPassword` didn't match, or was missing on an account that has one.",
@@ -124,6 +125,7 @@ export async function deleteMe(app: FastifyInstance) {
           where: { creditCard: { userId } },
         }),
         prisma.creditCard.deleteMany({ where: { userId } }),
+        prisma.envelope.deleteMany({ where: { userId } }),
         prisma.category.deleteMany({ where: { userId } }),
         prisma.refreshToken.deleteMany({ where: { userId } }),
         prisma.user.delete({ where: { id: userId } }),

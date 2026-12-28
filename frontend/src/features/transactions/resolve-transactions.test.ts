@@ -9,6 +9,10 @@ const labels: TransactionLabels = {
   unknownCategory: "Unknown",
   creditCardBillCategory: "Card bill",
   sharedExpenseRepaymentCategory: "Repayment",
+  envelopeCategory: "Mattress",
+  saved: "Saved",
+  fromSavings: "From savings",
+  savings: "Mattress",
   shared: "Shared",
   sharedWith: (names) => `Shared with ${names}`,
   recurring: "Recurring",
@@ -39,6 +43,14 @@ const categories: Category[] = [
     kind: "income",
     label: "Shared Expense Repayment",
     icon: "banknote",
+    isFallback: false,
+    isSystem: true,
+  },
+  {
+    id: "envelope",
+    kind: "expense",
+    label: "Savings Envelope",
+    icon: "piggy-bank",
     isFallback: false,
     isSystem: true,
   },
@@ -143,6 +155,30 @@ describe("resolveTransactionGroups", () => {
     expect(group?.items).toMatchObject([
       { description: "Dinner", categoryLabel: "Repayment", badge },
       { description: "Dinner", categoryLabel: "Food", badge },
+    ]);
+  });
+
+  it("shows money going in and out of envelopes without a sign, never as income", () => {
+    const envelope = {
+      category: "envelope",
+      description: "Trip",
+      readOnly: true,
+      readOnlyReason: "envelope" as const,
+    };
+    const [group] = resolve([
+      tx({ ...envelope, amount: -100 }),
+      tx({ ...envelope, amount: 50 }),
+    ]);
+
+    const common = {
+      description: "Trip",
+      categoryIcon: "piggy-bank",
+      isIncome: false,
+      badge: { label: "Mattress", highlight: true },
+    };
+    expect(group?.items).toMatchObject([
+      { ...common, categoryLabel: "Saved", formattedAmount: "R$100,00" },
+      { ...common, categoryLabel: "From savings", formattedAmount: "R$50,00" },
     ]);
   });
 

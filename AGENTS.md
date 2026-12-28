@@ -1,6 +1,6 @@
 # Crooge — agent guide
 
-Crooge is a personal finance web app: monthly income and expenses, categories, and credit cards (billing cycles, current and future bills, paying bills early). Every user has one implicit balance. There is no "bank account" entity.
+Crooge is a personal finance web app: monthly income and expenses, categories, credit cards (billing cycles, current and future bills, paying bills early), expenses shared with friends, and savings kept in envelopes. Every user has one implicit balance. There is no "bank account" entity.
 
 This file covers the whole repo. Before you work inside a package, also read that package's guide:
 

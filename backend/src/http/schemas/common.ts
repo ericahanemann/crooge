@@ -30,6 +30,9 @@ z.globalRegistry.add(errorResponseSchema, { id: "Error" });
 export const MAX_MONEY = 9_999_999_999.99;
 export const moneySchema = z.number().positive().max(MAX_MONEY);
 
+/** For amounts written as they are: a cent is the smallest one the column can hold, anything lower would be stored as zero. */
+export const centsMoneySchema = moneySchema.min(0.01);
+
 /** Each installment is its own row (and bill), all written in one request. */
 export const MAX_INSTALLMENTS = 120;
 
@@ -46,6 +49,18 @@ export const MAX_SEEDED_CATEGORIES = 50;
 export const MAX_PASSWORD_LENGTH = 256;
 
 export const requiredText = (max: number) => z.string().trim().min(1).max(max);
+
+/**
+ * For things that have already happened. The browser sends its own calendar
+ * date, which can be ahead of the server's (UTC) by up to a day.
+ */
+export const pastOrTodayDateSchema = z.iso
+  .date()
+  .refine(
+    (date) =>
+      date <= new Date(Date.now() + 86_400_000).toISOString().slice(0, 10),
+    { message: "can't be in the future" },
+  );
 
 /** "YYYY-MM" cycle/month key shared by every route that scopes data to a calendar month or billing cycle. */
 export const MONTH_KEY_REGEX = /^\d{4}-(0[1-9]|1[0-2])$/;

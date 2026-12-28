@@ -107,11 +107,15 @@ describe("shared expenses: payments", () => {
         balance: -100,
         income: 100,
         spent: 200,
+        saved: 0,
+        withdrawn: 0,
       });
       expect(await monthSummary(friend.id)).toEqual({
         balance: -100,
         income: 0,
         spent: 100,
+        saved: 0,
+        withdrawn: 0,
       });
 
       const friendMonth = await request(

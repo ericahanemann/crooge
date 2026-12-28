@@ -37,6 +37,7 @@ vi.mock("../../../src/lib/prisma.ts", async () => {
 const { app } = await import("../../../src/app.ts");
 const {
   createTestCreditCard,
+  createTestEnvelope,
   createTestRecurringSeries,
   createTestSharedExpense,
   createTestTransaction,
@@ -151,6 +152,27 @@ describe("query budget of hot read paths", () => {
     expect(five.body.balances).toHaveLength(5);
     expect(five.body.owedByMe.due.items).toHaveLength(5);
     expect(five.body.owedToMe.paid.items).toHaveLength(5);
+  });
+
+  it("GET /envelopes answers in a fixed number of queries, however many envelopes there are", async () => {
+    async function userWithEnvelopes(count: number) {
+      const user = await createTestUser();
+      for (let i = 0; i < count; i++) {
+        await createTestEnvelope(user.id, {
+          entries: [{ kind: "DEPOSIT", amount: 10, date: "2026-03-01" }],
+        });
+      }
+      return user;
+    }
+    const one = await get((await userWithEnvelopes(1)).id, "/api/v1/envelopes");
+    const ten = await get(
+      (await userWithEnvelopes(10)).id,
+      "/api/v1/envelopes",
+    );
+
+    expect(one.queries).toBe(2);
+    expect(ten.queries).toBe(2);
+    expect(ten.body.total).toBe(100);
   });
 
   it("GET /transactions catches up overdue bills in a fixed number of queries, however many are overdue", async () => {

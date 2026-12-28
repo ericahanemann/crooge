@@ -62,6 +62,18 @@ A shared expense is a normal expense with one or more **shares**: what each frie
 - [x] It should be possible to see which expenses are shared in the transaction lists
 - [x] It should be possible to see in the menu how many shares need attention
 
+### Savings (Mattress / Colchão)
+
+Money the user has put away, kept in **envelopes**. Like shared expenses, it is a record-keeping tool. The app never moves money.
+
+- [x] It should be possible to create an envelope, optionally with money that was already saved and with a goal (an amount, and a date)
+- [x] It should be possible to put money into an envelope and take it out, in part or completely
+- [x] It should be possible to correct how much an envelope holds, recording the difference as yield
+- [x] It should be possible to see everything saved, each envelope's total and history, and the progress towards its goal
+- [x] It should be possible to edit or delete an entry of an envelope
+- [x] It should be possible to edit, archive, reopen and delete an envelope
+- [x] It should be possible to see on the monthly page how much was saved and taken out that month
+
 ---
 
 ## Business Rules
@@ -81,9 +93,9 @@ A shared expense is a normal expense with one or more **shares**: what each frie
 - [x] An installment expense automatically generates one installment on each of the following bills/months, for the total amount divided by the number of installments
 - [x] A recurring expense repeats automatically every month (or year, depending on frequency) until canceled — no fixed horizon or cron infra: each occurrence is a real `Transaction` row materialized lazily (on the next `GET /api/v1/transactions`/`GET /api/v1/transactions/summary` read that needs it), computed directly from the series' rule rather than walking forward from the last occurrence, so it's correct arbitrarily far into the future or past. "Delete from here forward" on an occurrence sets the series' `endDate`, after which no later occurrence is ever materialized.
 - [x] Every expense has a payment method: debit/pix (debits the account balance immediately) or credit (goes into the card's bill, doesn't affect the balance until the bill is paid)
-- [x] The account balance is the sum of income minus debit/pix expenses minus credit card bills that have come due (the bill materializes into a real, read-only, non-card `Transaction` once its due date passes — or earlier, if paid ahead of time — and is counted here from that point on; a still-open bill with no passed due date and no early payment doesn't affect the balance yet)
+- [x] The account balance is the sum of income minus debit/pix expenses minus credit card bills that have come due, minus what was put into envelopes, plus what was taken out of them (the bill materializes into a real, read-only, non-card `Transaction` once its due date passes — or earlier, if paid ahead of time — and is counted here from that point on; a still-open bill with no passed due date and no early payment doesn't affect the balance yet)
 - [x] "Spent this month" (shown on the Spending Card) uses that same materialized-bill mechanism — a bill counts once due/paid, not before
-- [x] The daily limit is the remaining monthly budget divided by the days left in the month, where the budget is income times `(1 − savingsRate / 100)` — `savingsRate` is an optional per-user preference (`PATCH /api/v1/me`, default `0`%), so this is `income` unless the user has set one
+- [x] The daily limit is the remaining monthly budget divided by the days left in the month, where the budget is income times `(1 − savingsRate / 100)` — `savingsRate` is an optional per-user preference (`PATCH /api/v1/me`, default `0`%), so this is `income` unless the user has set one. Money put into envelopes doesn't lower it (the savings rate already sets that money aside). Money taken out raises it, but only what exceeds the month's deposits
 
 ### Categories
 
@@ -135,6 +147,26 @@ A shared expense is a normal expense with one or more **shares**: what each frie
 - [x] A user can't change currency while they have unpaid shares on either side, upcoming ones included. Declined shares don't count
 - [x] Deleting an account removes every share it is part of. The transactions the other person already has stay, and become ordinary editable ones
 - [x] Paying and undoing are the only actions where one user changes another user's data, and only the transactions created by that share. This is the one exception to per-user isolation. A share that doesn't involve the user returns 404, like any other resource
+
+### Savings (Mattress / Colchão)
+
+**The month**
+
+- [x] Money put into an envelope lowers the balance of the month of its date, but doesn't count as spent. Money taken out raises it, but doesn't count as income
+- [x] Both show up in the month's transactions, where they are read-only. They can only be changed on the savings page
+- [x] The starting amount of an envelope and the corrections of its value don't touch any month
+- [x] The savings rate in the profile has nothing to do with envelopes. It only affects the daily limit
+
+**Envelopes**
+
+- [x] An envelope's total is what was put in (the starting amount included), minus what was taken out, plus what it yielded
+- [x] An entry can't be dated in the future
+- [x] An envelope can never have held less than zero, on any date. Taking out more than there was that day is refused, and so is editing or deleting an entry if a later withdrawal depended on it
+- [x] Taking everything out is the exception: the user types what they actually received, the envelope ends at zero, and the difference is recorded as yield
+- [x] A correction can be deleted but not edited, since it is the difference to a value typed on that day
+- [x] A goal is optional, and its date only makes sense with an amount. While the date is ahead, the app says how much to save per month to get there
+- [x] Only an empty envelope can be archived. It keeps its history, and can't change until it is reopened
+- [x] Deleting an envelope also removes its entries from the months, after a warning
 
 ---
 

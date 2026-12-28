@@ -105,8 +105,7 @@ export function resolveStarterCategories(t: (key: string) => string): Array<{
  *
  * A backend-managed (`isSystem`) category's stored label is only a key the
  * backend writes in English, so it's swapped for a translated one to follow
- * the user's language. There's one per kind: card bills are the expense one,
- * repayments of shared expenses the income one.
+ * the user's language (see `ensure-system-category.ts` in the backend).
  */
 export function resolveCategory(
   categoryId: string,
@@ -115,16 +114,19 @@ export function resolveCategory(
     unknown: string;
     creditCardBill: string;
     sharedExpenseRepayment: string;
+    envelope: string;
   },
 ): { label: string; icon: string } {
   const found = categories.find((c) => c.id === categoryId);
   if (!found) return { label: labels.unknown, icon: DEFAULT_ICON_KEY };
   if (!found.isSystem) return { label: found.label, icon: found.icon };
+  const systemLabels: Record<string, string> = {
+    "Credit Card Bill": labels.creditCardBill,
+    "Shared Expense Repayment": labels.sharedExpenseRepayment,
+    "Savings Envelope": labels.envelope,
+  };
   return {
-    label:
-      found.kind === "income"
-        ? labels.sharedExpenseRepayment
-        : labels.creditCardBill,
+    label: systemLabels[found.label] ?? labels.unknown,
     icon: found.icon,
   };
 }

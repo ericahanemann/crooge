@@ -1,10 +1,11 @@
 import { getTranslations } from "next-intl/server";
 import { AddExpenseDialog } from "@/features/transactions/add-expense-dialog";
 import { fmtCurrency } from "@/lib/format";
+import type { MonthlySummary } from "@/lib/types";
+import { remainingBudget } from "./budget";
 
 interface SpendingCardProps {
-  spent: number;
-  income: number;
+  summary: MonthlySummary;
   /** Whole percent (0-100) of income set aside before spending — 0 (the default) makes `budget === income`, today's original behavior. */
   savingsRate: number;
   currency: string;
@@ -14,15 +15,13 @@ interface SpendingCardProps {
  * "cost" half of the monthly page's top bento row — spent this month +
  * daily limit + Add Expense CTA
  *
- * `dailyLimit` = remaining budget (budget − spent) ÷ days left in the
+ * `dailyLimit` = remaining budget (`remainingBudget`) ÷ days left in the
  * *current calendar month* — always today's month, not whatever month the
  * page is viewing via `MonthNav`. floors at 0 once the budget is exhausted
- * rather than going negative. `budget` is income minus the user's savings
- * goal (see `savingsRate`), not necessarily all of income.
+ * rather than going negative
  */
 export async function SpendingCard({
-  spent,
-  income,
+  summary,
   savingsRate,
   currency,
 }: SpendingCardProps) {
@@ -35,8 +34,7 @@ export async function SpendingCard({
     0,
   ).getDate();
   const daysLeft = Math.max(daysInMonth - today.getDate() + 1, 1);
-  const budget = income * (1 - savingsRate / 100);
-  const remaining = budget - spent;
+  const remaining = remainingBudget(summary, savingsRate);
   const dailyLimit = remaining > 0 ? remaining / daysLeft : 0;
 
   return (
@@ -46,7 +44,7 @@ export async function SpendingCard({
           {t("spentThisMonth")}
         </p>
         <p className="font-sans text-5xl font-bold text-foreground mt-1">
-          {fmtCurrency(spent, currency)}
+          {fmtCurrency(summary.spent, currency)}
         </p>
       </div>
       <div className="h-px bg-border" />

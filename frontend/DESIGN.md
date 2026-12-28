@@ -363,6 +363,7 @@ Four stacked sections inside a scrollable `p-7 space-y-5` container:
 
 1. **`grid grid-cols-1 sm:grid-cols-2 gap-5`** — Balance card (left) + Spending card (right), stacked on mobile, side-by-side from `sm` (640px) up.
    - Balance card: this month's net — income minus expenses, **resets every month** (not a carried-forward running total; there's no separate Account model) — large, `text-5xl text-highlight`, + income this month (secondary, `text-xl`) + "+ ADD INCOME" **Primary** button (`bg-primary`, white-on-dark). Uses a subtle `--highlight` accent to stand apart from the Spending card: `bg-linear-to-br from-highlight/10 via-card to-card` wash + `border-highlight/20` border.
+   - **Money in and out of envelopes** gets its own line under income on the Balance card, SAVED and FROM SAVINGS, only in months when there was some. Underlined labels, in `text-foreground` (it's not income), and the whole line links to the savings page. It never counts as income or spent.
    - Spending card: spent this month (large, `text-5xl`) + DAILY LIMIT (remaining budget ÷ days left in month, as a `/ DAY` figure, `text-xl`) + "+ ADD EXPENSE" **Secondary** button (`bg-muted text-foreground border border-border`, same treatment as the sidebar's active nav link). Card itself stays neutral (`bg-card`, no highlight wash) — reads as the "cost" counterpart to Balance's "asset" framing. Budget defaults to all of income (`User.savingsRate` defaults to `0`) but can be less — see the profile page's savings-rate field; when it's non-zero, a small `text-xs text-muted-foreground` line ("Saving X% of income") appears below DAILY LIMIT so the lower number doesn't look unexplained.
 
 2. **Credit card section** — full-width bento card. Responsive layout:
@@ -382,6 +383,7 @@ Four stacked sections inside a scrollable `p-7 space-y-5` container:
    - **Edit/delete:** trailing `Pencil`/`Trash2` icon buttons sit next to the amount, **always visible** (not hover-revealed — this app has to work on touch/mobile devices, which have no hover state), and open `EditTransactionDialog`/`ConfirmDialog` respectively — a single dialog pair shared across the whole list, driven by the clicked row's id rather than one dialog instance per row. Hidden entirely on a `readOnly` row (a credit card bill materialized into the account balance — see `backend/src/modules/credit-cards/materialize-bill-transaction.ts` — or the payment of a shared expense): it's a side effect, not something the user filed directly, so there's nothing to edit or delete. Unlike `CategorySelect`'s row actions (which stay hover-revealed since that's a mouse-driven dropdown context, not a primary mobile surface), transaction rows are a main page surface and need to be usable by touch.
    - **Shared expenses:** a badge of its own after the timing one, same pill and height (`bg-highlight/10 text-highlight`), with just a `Users` icon (on a phone, badges that don't fit wrap below the category name), named "Shared with Ana, Bia" for screen readers and on hover. Who owes what is on the Friends page and in the edit dialog. Deleting one with unpaid shares adds a line to the confirmation.
    - **Shared expense payments** (`readOnlyReason: "shared_expense"`): the income or expense that paying a share created. Also without edit/delete buttons, since they're undone from the Friends page. They get a highlighted SHARED badge instead of ONE-TIME, and the income's system category reads "Shared expense" (`labels.sharedExpenseRepayment`).
+   - **Envelope rows** (`readOnlyReason: "envelope"`): titled SAVED or FROM SAVINGS with the envelope's name below, a highlighted MATTRESS badge, and no edit/delete buttons, since they're changed on the savings page. The amount has **no sign** and is never in the income color: the money is still the user's either way.
    - **Credit card bill rows** (`readOnlyReason: "credit_card_bill"`): the backend stores only the card's name as the description and an English "Credit Card Bill" label on the `isSystem` category, so both are translated at render time — description as `monthly.billDescription` ("{card} bill" / "Fatura {card}"), category label via `resolveCategory`'s `labels.creditCardBill` (`dialogs.common.creditCardBillCategory`). Never display a system category's stored label directly.
    - **Empty state:** "No transactions yet" (when data is empty); "No results" (when active filter returns nothing).
    - Padding: `py-1.5 sm:py-2.5` per row (tighter on mobile).
@@ -399,6 +401,18 @@ Stacked cards in the usual `space-y-5` container: pending requests (only when th
 - **Dialogs:** paying, receiving and adding an expense share `SettleShareDialog`, whose text says what will be created in *both* accounts before the user confirms. Declining, removing and undoing use `ConfirmDialog`, with a different text for installments, because those also change the later ones. If the other person changed something in the meantime, the dialog stays open, explains it and shows the new amount.
 - **Badge:** the Friends menu item counts friend requests plus shares waiting for the user.
 - **Removing a friend** with unpaid shares adds a line to the confirmation: the shares stay open.
+
+### Savings page layout
+
+Route `/savings` (`/economias`), called MATTRESS / COLCHÃO, and what's in it are **envelopes** (the same word in both languages). The joke stays in those two names: every number has a plain label (SAVED, TOTAL SAVED, YIELD).
+
+- **All envelopes:** a one-line subtitle, since the name alone doesn't say what the page is; the total card (`border-highlight/20`, `text-5xl text-highlight`) with "+ NEW ENVELOPE"; then a `sm:grid-cols-2 xl:grid-cols-3` grid of cards. The whole card is a link. Archived ones are folded (`Disclosure`) at the end.
+- **One envelope** (`?envelope=`): back link, a card with the total, goal and actions, and its history. A search param like the credit card pages' `?card=`, and an unknown id falls back to the list.
+- **Two solid buttons side by side** (ADD MONEY primary, TAKE OUT secondary): the one card that has both, because they're the two directions of the same action. UPDATE VALUE is a ghost button below them, since it corrects a number instead of moving money.
+- **Breakdown** (`TotalsBreakdown`): put in, taken out, yield. Lines that are zero are left out.
+- **Goal** (`GoalBar`): a `h-2` bar in `--highlight`, the percentage, and the amount. The percentage rounds down, so 100% means the money is there. The details view adds how much to save per month, or that the date passed.
+- **Dialogs:** `MoneyDialog` covers adding, taking out, updating the value and editing an entry, since they're all an amount and a date. Adding and taking out say what happens to the month's balance. "Take everything out" fills in the amount, which can then be changed to what actually arrived.
+- **Deleting an envelope** warns that past balances change, and points to archiving instead.
 
 ### Bills summary chart
 
