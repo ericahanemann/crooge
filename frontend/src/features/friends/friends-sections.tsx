@@ -1,7 +1,4 @@
-import {
-  getSharedExpenseBalances,
-  getSharedExpenses,
-} from "@/features/shared-expenses/queries";
+import { getSharedExpenses } from "@/features/shared-expenses/queries";
 import { SharedExpensesCard } from "@/features/shared-expenses/shared-expenses-card";
 import { FriendsCard } from "./friends-card";
 import { PendingRequestsCard } from "./pending-requests-card";
@@ -21,39 +18,17 @@ export async function FriendsSections({
 }: {
   paidPageSize: number;
 }) {
-  const [
-    friendships,
-    balances,
-    dueByMe,
-    upcomingByMe,
-    paidByMe,
-    dueToMe,
-    upcomingToMe,
-    paidToMe,
-    declinedToMe,
-  ] = await Promise.all([
+  const [friendships, { balances, owedByMe, owedToMe }] = await Promise.all([
     getFriendships(),
-    getSharedExpenseBalances(),
-    getSharedExpenses("owed_by_me", "due"),
-    getSharedExpenses("owed_by_me", "upcoming"),
-    getSharedExpenses("owed_by_me", "paid", paidPageSize),
-    getSharedExpenses("owed_to_me", "due"),
-    getSharedExpenses("owed_to_me", "upcoming"),
-    getSharedExpenses("owed_to_me", "paid", paidPageSize),
-    getSharedExpenses("owed_to_me", "declined"),
+    getSharedExpenses(paidPageSize),
   ]);
 
   const pending = friendships.filter((f) => f.status === "pending");
   const accepted = friendships.filter((f) => f.status === "accepted");
   const hasShares = [
-    dueByMe,
-    upcomingByMe,
-    paidByMe,
-    dueToMe,
-    upcomingToMe,
-    paidToMe,
-    declinedToMe,
-  ].some((page) => page.total > 0);
+    ...Object.values(owedByMe),
+    ...Object.values(owedToMe),
+  ].some((list) => list.total > 0);
 
   return (
     <div className="space-y-5">
@@ -64,19 +39,14 @@ export async function FriendsSections({
       {hasShares && (
         <div className="grid grid-cols-1 lg:grid-cols-2 items-start gap-5">
           <SharedExpensesCard
-            direction="owed_by_me"
+            direction="owedByMe"
             balances={balances}
-            due={dueByMe}
-            upcoming={upcomingByMe}
-            paid={paidByMe}
+            {...owedByMe}
           />
           <SharedExpensesCard
-            direction="owed_to_me"
+            direction="owedToMe"
             balances={balances}
-            due={dueToMe}
-            upcoming={upcomingToMe}
-            paid={paidToMe}
-            declined={declinedToMe}
+            {...owedToMe}
           />
         </div>
       )}

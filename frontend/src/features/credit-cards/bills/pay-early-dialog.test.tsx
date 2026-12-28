@@ -47,6 +47,7 @@ async function openDialog() {
 describe("PayEarlyDialog", () => {
   beforeEach(() => {
     mockRefresh.mockReset();
+    vi.mocked(payCreditCardBillAction).mockReset();
     vi.mocked(payCreditCardBillAction).mockResolvedValue({ ok: true });
   });
 
@@ -70,19 +71,25 @@ describe("PayEarlyDialog", () => {
     expect(screen.getByRole("button", { name: "CONFIRM" })).not.toBeDisabled();
   });
 
-  it("auto-fills the amount to the sum of selected bills, and stays editable afterward", async () => {
+  // With several bills each is paid at its own amount, so an edited total
+  // used to be ignored without a word.
+  it("auto-fills the amount to the sum of selected bills, editable only for a single one", async () => {
     const user = await openDialog();
+    const amount = screen.getByLabelText("AMOUNT");
 
     await user.click(screen.getByText("April 2026"));
-    expect(screen.getByLabelText("AMOUNT")).toHaveValue("100.00");
+    expect(amount).toHaveValue("100.00");
+    await user.clear(amount);
+    await user.type(amount, "80");
+    expect(amount).toHaveValue("80");
 
     await user.click(screen.getByText("May 2026"));
-    expect(screen.getByLabelText("AMOUNT")).toHaveValue("300.00");
+    expect(amount).toHaveValue("300.00");
+    expect(amount).toBeDisabled();
 
-    const amountInput = screen.getByLabelText("AMOUNT");
-    await user.clear(amountInput);
-    await user.type(amountInput, "250");
-    expect(amountInput).toHaveValue("250");
+    await user.click(screen.getByText("April 2026"));
+    expect(amount).toHaveValue("200.00");
+    expect(amount).toBeEnabled();
   });
 
   it("passes an amount override when exactly one bill is selected", async () => {
@@ -119,7 +126,26 @@ describe("PayEarlyDialog", () => {
     );
   });
 
-  it("shows an error and keeps the dialog open if any call in the batch fails", async () => {
+  it("reads a comma as the decimal separator, and refuses an amount that isn't one", async () => {
+    const user = await openDialog();
+    await user.click(screen.getByText("April 2026"));
+    const amount = screen.getByLabelText("AMOUNT");
+    await user.clear(amount);
+    await user.click(screen.getByRole("button", { name: "CONFIRM" }));
+    expect(screen.getByText("Must be a positive number")).toBeInTheDocument();
+    expect(payCreditCardBillAction).not.toHaveBeenCalled();
+
+    await user.type(amount, "80,50");
+    await user.click(screen.getByRole("button", { name: "CONFIRM" }));
+    expect(payCreditCardBillAction).toHaveBeenCalledWith(
+      "card-1",
+      "2026-04",
+      80.5,
+    );
+  });
+
+  // The paid one used to stay selected, so trying again could only fail.
+  it("keeps only the bills that failed selected when part of a batch goes through", async () => {
     vi.mocked(payCreditCardBillAction)
       .mockResolvedValueOnce({ ok: true })
       .mockResolvedValueOnce({ ok: false, message: "bill not found" });
@@ -132,8 +158,12 @@ describe("PayEarlyDialog", () => {
     expect(
       await screen.findByText("Something went wrong. Please try again."),
     ).toBeInTheDocument();
-    expect(mockRefresh).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "CONFIRM" })).toBeInTheDocument();
+    expect(mockRefresh).toHaveBeenCalled();
+    expect(
+      screen.getByRole("checkbox", { name: /April 2026/ }),
+    ).not.toBeChecked();
+    expect(screen.getByRole("checkbox", { name: /May 2026/ })).toBeChecked();
+    expect(screen.getByLabelText("AMOUNT")).toHaveValue("200.00");
   });
 
   it("refreshes and resets on success", async () => {

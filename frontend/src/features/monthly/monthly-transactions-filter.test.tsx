@@ -29,6 +29,11 @@ vi.mock("@/features/categories/actions", () => ({
   deleteCategoryAction: vi.fn(),
 }));
 
+// `Link` pulls in next-intl's navigation, which Vitest can't resolve.
+vi.mock("@/i18n/navigation", () => ({
+  Link: (props: React.ComponentProps<"a">) => <a {...props} />,
+}));
+
 vi.mock("@/features/friends/actions", () => ({
   listFriendsAction: vi.fn().mockResolvedValue([]),
 }));

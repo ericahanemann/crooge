@@ -21,6 +21,11 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: mockRefresh, push: vi.fn() }),
 }));
 
+// `Link` pulls in next-intl's navigation, which Vitest can't resolve.
+vi.mock("@/i18n/navigation", () => ({
+  Link: (props: React.ComponentProps<"a">) => <a {...props} />,
+}));
+
 vi.mock("@/features/friends/actions", () => ({
   listFriendsAction: vi.fn().mockResolvedValue([]),
 }));
@@ -117,7 +122,7 @@ describe("EditTransactionDialog", () => {
     expect(screen.queryByLabelText("AMOUNT")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("DATE")).not.toBeInTheDocument();
     expect(
-      screen.getByText(/only the name and category can be edited/i),
+      screen.getByText(/its amount and date can't be edited/i),
     ).toBeInTheDocument();
   });
 
@@ -248,6 +253,9 @@ describe("EditTransactionDialog", () => {
       ...overrides,
     });
 
+    const section = () =>
+      screen.getByRole("button", { name: /^SHARE WITH FRIENDS/ });
+
     async function openEdit(transaction: EditableTransaction) {
       render(
         <EditTransactionDialog
@@ -256,8 +264,10 @@ describe("EditTransactionDialog", () => {
           onOpenChange={vi.fn()}
         />,
       );
-      await screen.findByText("Share with friends");
-      return userEvent.setup();
+      const user = userEvent.setup();
+      await user.click(section());
+      await screen.findByRole("checkbox", { name: "Bia" });
+      return user;
     }
 
     const save = (user: ReturnType<typeof userEvent.setup>) =>
@@ -285,19 +295,29 @@ describe("EditTransactionDialog", () => {
 
     it("shares an expense that wasn't shared", async () => {
       const user = await openEdit(oneTimeExpense);
-      await user.click(
-        screen.getByRole("checkbox", { name: "Share with friends" }),
-      );
       await user.click(screen.getByRole("checkbox", { name: "Bia" }));
       await save(user);
       expect(sent()?.shares).toEqual([{ friendId: "bia", amount: 75 }]);
     });
 
-    it("drops every unpaid share when sharing is turned off", async () => {
-      const user = await openEdit({ ...oneTimeExpense, shares: [share(ana)] });
-      await user.click(
-        screen.getByRole("checkbox", { name: "Share with friends" }),
+    it("says who it's shared with before being opened", async () => {
+      render(
+        <EditTransactionDialog
+          transaction={{
+            ...oneTimeExpense,
+            shares: [share(ana), share(bia, { status: "declined" })],
+          }}
+          open
+          onOpenChange={vi.fn()}
+        />,
       );
+      // Bia declined, so what she was asked for isn't owed.
+      expect(section()).toHaveTextContent("Ana, Bia · R$50,00");
+    });
+
+    it("drops the share of someone who is unpicked", async () => {
+      const user = await openEdit({ ...oneTimeExpense, shares: [share(ana)] });
+      await user.click(screen.getByRole("checkbox", { name: "Ana" }));
       await save(user);
       expect(sent()?.shares).toEqual([]);
     });
@@ -308,12 +328,10 @@ describe("EditTransactionDialog", () => {
         shares: [share(ana, { status: "paid" })],
       });
       expect(screen.getByLabelText("Amount for Ana")).toBeDisabled();
-      for (const name of ["Ana", "Share with friends"]) {
-        expect(screen.getByRole("checkbox", { name })).toHaveAttribute(
-          "aria-disabled",
-          "true",
-        );
-      }
+      expect(screen.getByRole("checkbox", { name: "Ana" })).toHaveAttribute(
+        "aria-disabled",
+        "true",
+      );
 
       await user.click(screen.getByRole("checkbox", { name: "Bia" }));
       await user.click(screen.getByRole("button", { name: "SPLIT EQUALLY" }));
@@ -368,7 +386,9 @@ describe("EditTransactionDialog", () => {
         // Each rounded on its own, so a cent above the installment.
         shares: [share(ana, { amount: 16.67 }), share(bia, { amount: 16.67 })],
       });
-      expect(screen.getByText(/also apply to the later ones/)).toBeVisible();
+      expect(
+        screen.getByText(/also apply to the later unpaid installments/),
+      ).toBeInTheDocument();
       expect(
         screen.queryByText(/only the name and category can be edited/),
       ).not.toBeInTheDocument();
@@ -391,7 +411,7 @@ describe("EditTransactionDialog", () => {
         );
         await screen.findByLabelText("NAME");
         expect(
-          screen.queryByText("Share with friends"),
+          screen.queryByText("SHARE WITH FRIENDS"),
         ).not.toBeInTheDocument();
         unmount();
       }

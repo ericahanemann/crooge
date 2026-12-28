@@ -71,6 +71,8 @@
       "addCategory": "Adicionar categoria",
       "editCategory": "Renomear categoria",
       "deleteCategory": "Excluir categoria",
+      "confirmCategory": "Salvar categoria",
+      "cancelCategory": "Descartar categoria",
       "newCategoryPlaceholder": "Nome da categoria",
       "categoryDuplicate": "Já existe uma categoria com esse nome",
       "unknownCategory": "Categoria desconhecida",
@@ -384,21 +386,26 @@
     "undoOwnerDescription": "Isso remove a renda de {amount} da sua conta e o gasto da conta de {name}, se houver. {description} volta a ficar em aberto.",
     "undoFriendDescription": "Isso remove o gasto de {amount} da sua conta e a renda da conta de {name}. {description} volta a ficar em aberto.",
     "form": {
-      "share": "Compartilhar com amigos",
+      "share": "COMPARTILHAR COM AMIGOS",
       "amountFor": "Valor de {name}",
       "yourPart": "Sua parte:",
       "splitEqually": "DIVIDIR IGUALMENTE",
-      "paid": "Já pagou",
       "declined": "Recusou. Altere o valor para enviar de novo.",
-      "otherCurrency": "Usa outra moeda",
-      "notFriends": "Não é mais seu amigo",
-      "installmentsNote": "Os valores são da compra inteira. Cada parcela recebe a sua parte.",
-      "installmentNote": "Os valores são por parcela. As alterações também valem para as próximas ainda não pagas.",
+      "installmentNote": "As alterações também valem para as próximas parcelas não pagas.",
       "recurringNote": "Gastos recorrentes ainda não podem ser compartilhados.",
-      "errorNobody": "Escolha pelo menos um amigo ou desative o compartilhamento.",
       "errorTooMany": "Você pode compartilhar com no máximo {max} amigos.",
       "errorAmount": "Informe um valor para cada pessoa selecionada.",
-      "errorExceeds": "As partes somam mais do que o valor do gasto."
+      "errorExceeds": "As partes somam mais do que o valor do gasto.",
+      "blocked": {
+        "paid": "Já pagou",
+        "currency": "Usa outra moeda",
+        "not_friends": "Não é mais seu amigo"
+      },
+      "loading": "Carregando seus amigos",
+      "loadFailed": "Não foi possível carregar seus amigos.",
+      "retry": "TENTAR DE NOVO",
+      "noFriends": "Você ainda não tem amigos aqui.",
+      "addFriend": "ADICIONAR AMIGO"
     },
     "errors": {
       "not_found": "Esta despesa compartilhada não existe mais.",

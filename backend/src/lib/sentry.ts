@@ -13,6 +13,13 @@ if (env.SENTRY_DSN) {
     // Render sets this to the deployed commit — lets Sentry show which
     // deploy first produced an error.
     release: env.RENDER_GIT_COMMIT,
+    // `app.ts`'s error handler reports the errors that matter, with the
+    // route, request id and Prisma code attached. Left on, this integration
+    // reports each error first, without any of that, and ours is then
+    // dropped as a duplicate.
+    integrations: [
+      Sentry.fastifyIntegration({ shouldHandleError: () => false }),
+    ],
   });
 }
 

@@ -3,7 +3,7 @@
 import type { Category, CategoryKind } from "@/lib/types";
 import { backendFetch } from "@/server/backend-fetch";
 
-type CategoryActionResult =
+export type CategoryActionResult =
   | { ok: true; category: Category }
   | { ok: false; code: "duplicate" | "unknown"; message: string };
 

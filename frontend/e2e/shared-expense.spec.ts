@@ -26,7 +26,7 @@ test("two friends share an expense, and paying it settles both accounts", async 
   await olga.getByLabel("AMOUNT", { exact: true }).fill("200");
   await olga.getByRole("combobox").click();
   await olga.getByText("FOOD").click();
-  await olga.getByRole("checkbox", { name: "Share with friends" }).click();
+  await olga.getByRole("button", { name: "SHARE WITH FRIENDS" }).click();
   await olga.getByRole("checkbox", { name: "Bia" }).click();
   await expect(olga.getByLabel("Amount for Bia")).toHaveValue("100.00");
   await olga.getByRole("button", { name: "ADD", exact: true }).click();

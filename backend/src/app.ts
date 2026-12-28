@@ -51,8 +51,7 @@ import { addMatchingExpense } from "./modules/shared-expenses/routes/add-matchin
 import { declineSharedExpense } from "./modules/shared-expenses/routes/decline-shared-expense.ts";
 import { deleteSharedExpense } from "./modules/shared-expenses/routes/delete-shared-expense.ts";
 import { dismissMatchingExpense } from "./modules/shared-expenses/routes/dismiss-matching-expense.ts";
-import { getSharedExpensesSummary } from "./modules/shared-expenses/routes/get-shared-expenses-summary.ts";
-import { listSharedExpenses } from "./modules/shared-expenses/routes/list-shared-expenses.ts";
+import { getSharedExpenses } from "./modules/shared-expenses/routes/get-shared-expenses.ts";
 import { paySharedExpense } from "./modules/shared-expenses/routes/pay-shared-expense.ts";
 import { receiveSharedExpense } from "./modules/shared-expenses/routes/receive-shared-expense.ts";
 import { removeMatchingExpense } from "./modules/shared-expenses/routes/remove-matching-expense.ts";
@@ -232,8 +231,7 @@ app.register(
     api.register(createFriendship);
     api.register(acceptFriendship);
     api.register(deleteFriendship);
-    api.register(listSharedExpenses);
-    api.register(getSharedExpensesSummary);
+    api.register(getSharedExpenses);
     api.register(updateSharedExpense);
     api.register(deleteSharedExpense);
     api.register(paySharedExpense);

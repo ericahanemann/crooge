@@ -34,13 +34,20 @@ function request(
   });
 }
 
-async function list(userId: string, query: string) {
-  const response = await request(userId, "GET", `/shared-expenses?${query}`);
+type List = { items: Item[]; total: number };
+type Side = { due: List; upcoming: List; paid: List };
+
+async function overview(userId: string, query = "") {
+  const response = await request(userId, "GET", `/shared-expenses${query}`);
   expect(response.statusCode).toBe(200);
-  return response.json() as { items: Item[]; total: number };
+  return response.json() as {
+    balances: unknown[];
+    owedByMe: Side;
+    owedToMe: Side & { declined: List };
+  };
 }
 
-const ids = (page: { items: Item[] }) => page.items.map((item) => item.id);
+const ids = (list: List) => list.items.map((item) => item.id);
 
 async function pendingCount(userId: string) {
   const response = await request(userId, "GET", "/me");
@@ -84,48 +91,58 @@ describe("shared expenses: lists and changes", () => {
         canUndo: false,
       };
 
-      expect((await list(friend.id, "direction=owed_by_me")).items).toEqual([
-        { ...common, user: { id: owner.id, name: "Olga", avatarUrl: null } },
-      ]);
-      expect((await list(owner.id, "direction=owed_to_me")).items).toEqual([
-        { ...common, user: { id: friend.id, name: "Bia", avatarUrl: null } },
-      ]);
-      expect((await list(friend.id, "direction=owed_to_me")).total).toBe(0);
-      expect((await list(owner.id, "direction=owed_by_me")).total).toBe(0);
+      const mine = await overview(friend.id);
+      expect(mine.owedByMe.due).toEqual({
+        items: [
+          { ...common, user: { id: owner.id, name: "Olga", avatarUrl: null } },
+        ],
+        total: 1,
+      });
+      expect(mine.owedToMe.due.total).toBe(0);
+
+      const theirs = await overview(owner.id);
+      expect(theirs.owedToMe.due).toEqual({
+        items: [
+          { ...common, user: { id: friend.id, name: "Bia", avatarUrl: null } },
+        ],
+        total: 1,
+      });
+      expect(theirs.owedByMe.due.total).toBe(0);
     });
 
     it("shows a stranger nothing", async () => {
       await createTestSharedDinner();
       const stranger = await createTestUser();
 
-      for (const direction of ["owed_by_me", "owed_to_me"]) {
-        const page = await list(stranger.id, `direction=${direction}`);
-        expect(page.total).toBe(0);
-      }
+      const empty = { items: [], total: 0 };
+      const side = { due: empty, upcoming: empty, paid: empty };
+      expect(await overview(stranger.id)).toEqual({
+        balances: [],
+        owedByMe: side,
+        owedToMe: { ...side, declined: empty },
+      });
     });
 
     it("moves an installment from upcoming to due when its month starts, for both people", async () => {
       const { owner, friend, shares } = await createTestSharedInstallments();
       const [may, june, july] = shares.map((share) => share.id);
       const sides = [
-        [friend.id, "owed_by_me"],
-        [owner.id, "owed_to_me"],
+        [friend.id, "owedByMe"],
+        [owner.id, "owedToMe"],
       ] as const;
 
-      for (const [userId, direction] of sides) {
-        const query = `direction=${direction}`;
+      for (const [userId, side] of sides) {
         vi.setSystemTime(new Date("2026-05-31T23:59:59Z"));
-        expect(ids(await list(userId, query))).toEqual([may]);
-        expect(ids(await list(userId, `${query}&view=upcoming`))).toEqual([
-          june,
-          july,
-        ]);
+        const before = (await overview(userId))[side];
+        expect(ids(before.due)).toEqual([may]);
+        expect(ids(before.upcoming)).toEqual([june, july]);
+        expect([before.due.total, before.upcoming.total]).toEqual([1, 2]);
 
         vi.setSystemTime(new Date("2026-06-01T00:00:00Z"));
-        expect(ids(await list(userId, query))).toEqual([may, june]);
-        expect(ids(await list(userId, `${query}&view=upcoming`))).toEqual([
-          july,
-        ]);
+        const after = (await overview(userId))[side];
+        expect(ids(after.due)).toEqual([may, june]);
+        expect(ids(after.upcoming)).toEqual([july]);
+        expect([after.due.total, after.upcoming.total]).toEqual([2, 1]);
       }
     });
 
@@ -134,30 +151,38 @@ describe("shared expenses: lists and changes", () => {
         status: "DECLINED",
       });
 
-      const page = await list(owner.id, "direction=owed_to_me&view=declined");
+      const { declined } = (await overview(owner.id)).owedToMe;
 
-      expect(page.total).toBe(1);
-      expect(page.items).toMatchObject([
+      expect(declined.total).toBe(1);
+      expect(declined.items).toMatchObject([
         { id: shares[0]?.id, installmentCurrent: 1, installmentTotal: 3 },
       ]);
     });
 
-    it("lists paid shares apart, most recent expense first, a page at a time", async () => {
+    it("lists paid shares apart, most recent expense first, as many as asked for", async () => {
       const { friend, shares } = await createTestSharedInstallments({
         status: "PAID",
       });
-      const query = "direction=owed_by_me&view=paid&pageSize=2";
       const [may, june, july] = shares.map((share) => share.id);
 
-      expect((await list(friend.id, "direction=owed_by_me")).total).toBe(0);
-      const first = await list(friend.id, query);
-      expect(first.total).toBe(3);
-      expect(ids(first)).toEqual([july, june]);
-      expect(ids(await list(friend.id, `${query}&page=2`))).toEqual([may]);
+      const some = (await overview(friend.id, "?paidPageSize=2")).owedByMe;
+      expect(some.due.total).toBe(0);
+      expect(some.paid.total).toBe(3);
+      expect(ids(some.paid)).toEqual([july, june]);
+
+      const all = (await overview(friend.id)).owedByMe;
+      expect(ids(all.paid)).toEqual([july, june, may]);
+
+      const tooMany = await request(
+        friend.id,
+        "GET",
+        "/shared-expenses?paidPageSize=101",
+      );
+      expect(tooMany.statusCode).toBe(400);
     });
   });
 
-  describe("GET /shared-expenses/summary", () => {
+  describe("GET /shared-expenses balances", () => {
     it("totals what is due per person, without offsetting the two directions", async () => {
       const { owner, friend } = await createTestSharedInstallments();
       const theirs = await createTestTransaction(friend.id, {
@@ -172,15 +197,10 @@ describe("shared expenses: lists and changes", () => {
       });
       await createTestSharedExpense(taxi, ana.id, { amount: 20 });
 
-      const response = await request(
-        owner.id,
-        "GET",
-        "/shared-expenses/summary",
-      );
+      const { balances } = await overview(owner.id);
 
-      expect(response.statusCode).toBe(200);
       // Ana isn't even a friend: the debt doesn't depend on that.
-      expect(response.json()).toMatchObject([
+      expect(balances).toMatchObject([
         { user: { name: "Ana" }, owedByMe: 0, owedToMe: 20, unpaidCount: 1 },
         { user: { name: "Bia" }, owedByMe: 30.5, owedToMe: 50, unpaidCount: 4 },
       ]);
@@ -193,13 +213,7 @@ describe("shared expenses: lists and changes", () => {
       const other = await createTestUser();
       await createTestSharedExpense(expense, other.id, { status: "DECLINED" });
 
-      const response = await request(
-        owner.id,
-        "GET",
-        "/shared-expenses/summary",
-      );
-
-      expect(response.json()).toEqual([]);
+      expect((await overview(owner.id)).balances).toEqual([]);
     });
   });
 

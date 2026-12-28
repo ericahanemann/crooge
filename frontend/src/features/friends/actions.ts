@@ -40,10 +40,10 @@ export async function sendFriendRequestAction(
   return { ok: true, friendship: await response.json() };
 }
 
-/** Accepted friends, for the expense dialogs. A read, but as an action so client components can call it (same as `listCategoriesAction`). */
-export async function listFriendsAction(): Promise<Friendship[]> {
+/** Accepted friends, for the expense dialogs, or `null` if they couldn't be loaded. A read, but as an action so client components can call it (same as `listCategoriesAction`). */
+export async function listFriendsAction(): Promise<Friendship[] | null> {
   const response = await backendFetch("/friendships");
-  if (!response.ok) return [];
+  if (!response.ok) return null;
   const friendships: Friendship[] = await response.json();
   return friendships.filter((f) => f.status === "accepted");
 }

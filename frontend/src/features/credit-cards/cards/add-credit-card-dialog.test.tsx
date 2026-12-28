@@ -106,7 +106,8 @@ describe("AddCreditCardDialog", () => {
 
     await user.click(screen.getByRole("button", { name: "+ ADD NEW CARD" }));
     await user.type(screen.getByLabelText("CARD NAME"), "Nubank");
-    await user.type(screen.getByLabelText("LIMIT"), "1000");
+    // A comma, as typed in Portuguese, used to be refused.
+    await user.type(screen.getByLabelText("LIMIT"), "1000,50");
     await user.clear(screen.getByLabelText("CLOSING DAY"));
     await user.type(screen.getByLabelText("CLOSING DAY"), "5");
     await user.clear(screen.getByLabelText("DUE DAY"));
@@ -116,7 +117,7 @@ describe("AddCreditCardDialog", () => {
     expect(createCreditCardAction).toHaveBeenCalledWith({
       name: "Nubank",
       brand: "visa",
-      limit: 1000,
+      limit: 1000.5,
       closingDay: 5,
       dueDay: 15,
     });
@@ -155,6 +156,19 @@ describe("AddCreditCardDialog", () => {
     expect(
       await screen.findByText("Something went wrong. Please try again."),
     ).toBeInTheDocument();
+  });
+
+  it("starts from the saved card when reopened, dropping what wasn't saved", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<AddCreditCardDialog card={existingCard} />);
+    await user.click(screen.getByRole("button", { name: "EDIT CARD" }));
+    await user.type(screen.getByLabelText("CARD NAME"), " draft");
+    await user.click(screen.getByRole("button", { name: "CANCEL" }));
+
+    rerender(<AddCreditCardDialog card={{ ...existingCard, limit: 9000 }} />);
+    await user.click(screen.getByRole("button", { name: "EDIT CARD" }));
+    expect(screen.getByLabelText("CARD NAME")).toHaveValue("Nubank");
+    expect(screen.getByLabelText("LIMIT")).toHaveValue("9000");
   });
 
   it("starts with a fresh form for a different card (as key={card.id} forces on switch)", async () => {

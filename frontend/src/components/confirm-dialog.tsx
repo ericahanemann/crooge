@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useTranslations } from "next-intl";
+import { useState, useTransition } from "react";
 import {
   Dialog,
   DialogContent,
@@ -8,6 +9,7 @@ import {
   DialogSecondaryButton,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { attempt } from "@/lib/attempt";
 
 /**
  * Generic destructive-action confirmation dialog — no trigger of its own,
@@ -15,6 +17,11 @@ import {
  * button (rendered elsewhere) can open it programmatically. `onConfirm` may
  * fail (returns `{ ok: false, message }`), in which case the dialog stays
  * open and shows the error inline instead of closing.
+ *
+ * Confirming runs in a transition, so if `onConfirm` calls
+ * `router.refresh()`, the dialog closes together with the refreshed page
+ * showing up. Otherwise the row just deleted would still be there for a
+ * moment, ready to be clicked again.
  */
 interface ConfirmDialogProps {
   open: boolean;
@@ -38,20 +45,23 @@ export function ConfirmDialog({
   onConfirm,
   children,
 }: ConfirmDialogProps) {
-  const [submitting, setSubmitting] = useState(false);
+  const t = useTranslations("dialogs.common");
+  const [submitting, startSubmitting] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
-  async function handleConfirm() {
-    setSubmitting(true);
-    setError(null);
-    const result = await onConfirm();
-    setSubmitting(false);
-
-    if (!result.ok) {
-      setError(result.message);
-      return;
-    }
-    onOpenChange(false);
+  function handleConfirm() {
+    startSubmitting(async () => {
+      setError(null);
+      const result = await attempt(onConfirm(), {
+        ok: false,
+        message: t("errorGeneric"),
+      });
+      if (!result.ok) {
+        setError(result.message);
+        return;
+      }
+      startSubmitting(() => onOpenChange(false));
+    });
   }
 
   return (

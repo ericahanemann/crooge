@@ -117,12 +117,8 @@ describe("CategorySelect", () => {
 
   it("confirming a new category calls onAdd and selects the created category", async () => {
     const onAdd = vi.fn().mockResolvedValue({
-      id: "cat-new",
-      kind: "expense",
-      label: "Pet Supplies",
-      icon: "tag",
-      isFallback: false,
-      isSystem: false,
+      ok: true,
+      category: { ...travel, id: "cat-new", label: "Pet Supplies" },
     });
     const onChange = vi.fn();
     const user = userEvent.setup();
@@ -150,30 +146,37 @@ describe("CategorySelect", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("a duplicate-label error keeps the panel open with the typed label intact", async () => {
-    const onAdd = vi.fn().mockResolvedValue(null);
-    const user = userEvent.setup();
-    render(
-      <CategorySelect
-        value={null}
-        onChange={vi.fn()}
-        categories={categories}
-        onAdd={onAdd}
-        onEdit={vi.fn()}
-        onDelete={vi.fn()}
-      />,
-    );
+  it.each([
+    ["duplicate", "A category with this name already exists"],
+    // It used to blame the name for this too.
+    ["unknown", "Something went wrong. Please try again."],
+  ])(
+    "a %s error keeps the panel open with the typed label intact",
+    async (code, message) => {
+      const onAdd = vi.fn().mockResolvedValue({ ok: false, code, message: "" });
+      const user = userEvent.setup();
+      render(
+        <CategorySelect
+          value={null}
+          onChange={vi.fn()}
+          categories={categories}
+          onAdd={onAdd}
+          onEdit={vi.fn()}
+          onDelete={vi.fn()}
+        />,
+      );
 
-    await user.click(screen.getByRole("button", { name: /add category/i }));
-    const input = screen.getByPlaceholderText("Category name");
-    await user.type(input, "Travel");
-    await user.type(input, "{Enter}");
+      await user.click(screen.getByRole("button", { name: /add category/i }));
+      const input = screen.getByPlaceholderText("Category name");
+      await user.type(input, "Travel");
+      await user.type(input, "{Enter}");
 
-    expect(
-      await screen.findByText("A category with this name already exists"),
-    ).toBeInTheDocument();
-    expect(screen.getByPlaceholderText("Category name")).toHaveValue("Travel");
-  });
+      expect(await screen.findByText(message)).toBeInTheDocument();
+      expect(screen.getByPlaceholderText("Category name")).toHaveValue(
+        "Travel",
+      );
+    },
+  );
 
   it("Escape cancels the inline panel without calling onAdd", async () => {
     const onAdd = vi.fn();

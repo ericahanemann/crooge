@@ -17,3 +17,18 @@ export const SHARE_ERROR_CODES = [
 
 export type ShareErrorCode =
   (typeof SHARE_ERROR_CODES)[number] | "not_found" | "unknown";
+
+/** For `attempt`: the request itself didn't go through. */
+export const FAILED_REQUEST = { ok: false as const, code: "unknown" as const };
+
+/**
+ * Whether the page has something new to show after an action. Also true for
+ * a refused one: it usually means the other person has just changed
+ * something. Not for a request that didn't go through, since refreshing
+ * without a connection makes Next leave for the browser's offline page.
+ */
+export function needsRefresh(
+  result: { ok: true } | { ok: false; code: ShareErrorCode },
+): boolean {
+  return result.ok || result.code !== "unknown";
+}

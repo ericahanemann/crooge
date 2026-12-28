@@ -109,19 +109,6 @@ export const sharedExpenseResponseSchema = z
 
 z.globalRegistry.add(sharedExpenseResponseSchema, { id: "SharedExpense" });
 
-export const sharedExpensesPageResponseSchema = z
-  .object({
-    items: z.array(sharedExpenseResponseSchema),
-    total: z.number().int(),
-    page: z.number().int(),
-    pageSize: z.number().int(),
-  })
-  .describe("A page of shared expenses.");
-
-z.globalRegistry.add(sharedExpensesPageResponseSchema, {
-  id: "SharedExpensesPage",
-});
-
 export const sharedExpenseBalanceSchema = z
   .object({
     user: personSchema.describe("The other person."),
@@ -136,4 +123,40 @@ export const sharedExpenseBalanceSchema = z
 
 z.globalRegistry.add(sharedExpenseBalanceSchema, {
   id: "SharedExpenseBalance",
+});
+
+const sharedExpenseListSchema = z.object({
+  items: z.array(sharedExpenseResponseSchema),
+  total: z
+    .number()
+    .int()
+    .describe("How many there are, which can be more than `items` holds."),
+});
+
+const sharedExpenseSideSchema = z.object({
+  due: sharedExpenseListSchema.describe(
+    "Unpaid, from expenses up to the end of this month, oldest first. For the caller's debts, also the received shares whose expense they were offered to add.",
+  ),
+  upcoming: sharedExpenseListSchema.describe("Unpaid, from later months."),
+  paid: sharedExpenseListSchema.describe("Most recent expense first."),
+});
+
+export const sharedExpensesOverviewSchema = z
+  .object({
+    balances: z
+      .array(sharedExpenseBalanceSchema)
+      .describe(
+        "Everyone the caller has an unpaid share with, friend or not (removing a friend doesn't settle debts), by name. The two directions are kept apart: debts aren't offset against each other.",
+      ),
+    owedByMe: sharedExpenseSideSchema,
+    owedToMe: sharedExpenseSideSchema.extend({
+      declined: sharedExpenseListSchema.describe(
+        "One entry per purchase, the first declined installment standing for the later ones.",
+      ),
+    }),
+  })
+  .describe("Everything about the caller's shared expenses.");
+
+z.globalRegistry.add(sharedExpensesOverviewSchema, {
+  id: "SharedExpensesOverview",
 });

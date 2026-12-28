@@ -14,10 +14,7 @@ import type {
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { deleteTransactionAction } from "./actions";
-import {
-  type EditableTransaction,
-  EditTransactionDialog,
-} from "./edit-transaction-dialog";
+import { EditTransactionDialog } from "./edit-transaction-dialog";
 
 // pre-formatted transaction data ready for client-side rendering
 
@@ -80,7 +77,7 @@ interface TransactionRowListProps {
 /**
  * Renders grouped transaction rows plus the shared edit/delete dialog pair —
  * a single `EditTransactionDialog`/`ConfirmDialog` instance driven by
- * `editingId`/`deletingId` rather than one dialog per row. Shared by
+ * the row that was clicked rather than one dialog per row. Shared by
  * `TransactionsFilterClient` (credit-card page, client-side filtering) and
  * the monthly page's server-paginated list, so the row markup and dialog
  * wiring only exist once.
@@ -93,12 +90,14 @@ export function TransactionRowList({
   const t = useTranslations("dialogs.editTransaction");
   const tc = useTranslations("dialogs.common");
   const router = useRouter();
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
-
-  const allItems = groups.flatMap((g) => g.items);
-  const editingItem = allItems.find((i) => i.id === editingId) ?? null;
-  const deletingItem = allItems.find((i) => i.id === deletingId) ?? null;
+  // The row outlives `open`, so the dialog keeps its content while its close
+  // animation plays.
+  const [editing, setEditing] = useState<ResolvedTransactionItem | null>(null);
+  const [editOpen, setEditOpen] = useState(false);
+  const [deleting, setDeleting] = useState<ResolvedTransactionItem | null>(
+    null,
+  );
+  const [deleteOpen, setDeleteOpen] = useState(false);
 
   return (
     <>
@@ -120,8 +119,14 @@ export function TransactionRowList({
                   <TransactionRow
                     key={item.id}
                     item={item}
-                    onEdit={() => setEditingId(item.id)}
-                    onDelete={() => setDeletingId(item.id)}
+                    onEdit={() => {
+                      setEditing(item);
+                      setEditOpen(true);
+                    }}
+                    onDelete={() => {
+                      setDeleting(item);
+                      setDeleteOpen(true);
+                    }}
                   />
                 ))}
               </div>
@@ -131,50 +136,33 @@ export function TransactionRowList({
       )}
 
       <EditTransactionDialog
-        transaction={
-          editingItem &&
-          ({
-            id: editingItem.id,
-            description: editingItem.description,
-            amount: editingItem.amount,
-            date: editingItem.date,
-            category: editingItem.category,
-            isIncome: editingItem.isIncome,
-            timing: editingItem.timing,
-            paymentMethod: editingItem.paymentMethod,
-            creditCardId: editingItem.creditCardId,
-            shares: editingItem.shares,
-          } satisfies EditableTransaction)
-        }
-        open={editingId != null}
-        onOpenChange={(next) => {
-          if (!next) setEditingId(null);
-        }}
+        transaction={editing}
+        open={editOpen}
+        onOpenChange={setEditOpen}
         fixedCreditCardId={fixedCreditCardId}
       />
 
       <ConfirmDialog
-        open={deletingId != null}
-        onOpenChange={(next) => {
-          if (!next) setDeletingId(null);
-        }}
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
         title={t("deleteTitle")}
         description={
-          deletingItem?.timing !== "oneTime"
+          deleting?.timing !== "oneTime"
             ? t("deleteSeriesDescription")
             : t("deleteDescription")
         }
         confirmLabel={tc("delete")}
         cancelLabel={tc("cancel")}
         onConfirm={async () => {
-          if (!deletingId) return { ok: true };
-          const result = await deleteTransactionAction(deletingId);
-          if (!result.ok) return result;
+          if (!deleting) return { ok: true };
+          const result = await deleteTransactionAction(deleting.id);
+          // The action's own message comes from the backend, always in English.
+          if (!result.ok) return { ok: false, message: tc("errorGeneric") };
           router.refresh();
           return { ok: true };
         }}
       >
-        {deletingItem && losesShares(deletingItem) && (
+        {deleting && losesShares(deleting) && (
           <p className="font-sans text-sm text-foreground">
             {t("deleteSharedNote")}
           </p>

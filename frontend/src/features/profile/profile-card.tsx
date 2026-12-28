@@ -2,7 +2,7 @@
 
 import { Check } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/features/auth/auth-provider";
@@ -46,7 +46,7 @@ export function ProfileCard() {
   const [newPasswordFocused, setNewPasswordFocused] = useState(false);
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
+  const [saving, startSaving] = useTransition();
   const [saved, setSaved] = useState(false);
   const [googleLinkError, setGoogleLinkError] = useState<string | null>(null);
   const [googleLinked, setGoogleLinked] = useState(false);
@@ -91,7 +91,7 @@ export function ProfileCard() {
     }
   }
 
-  async function handleSubmit(e: React.FormEvent) {
+  function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
 
@@ -106,40 +106,39 @@ export function ProfileCard() {
       }
     }
 
-    setSaving(true);
-    try {
-      if (nameChanged || emailChanged) {
-        await updateProfile({
-          ...(nameChanged ? { name } : {}),
-          ...(emailChanged
-            ? { email, ...(hasPassword ? { currentPassword } : {}) }
-            : {}),
-        });
-      }
+    startSaving(async () => {
+      try {
+        if (nameChanged || emailChanged) {
+          await updateProfile({
+            ...(nameChanged ? { name } : {}),
+            ...(emailChanged
+              ? { email, ...(hasPassword ? { currentPassword } : {}) }
+              : {}),
+          });
+        }
 
-      if (changingPassword) {
-        await changePassword(
-          hasPassword ? currentPassword : undefined,
-          newPassword,
-        );
-        router.push("/signin");
-        return;
-      }
+        if (changingPassword) {
+          await changePassword(
+            hasPassword ? currentPassword : undefined,
+            newPassword,
+          );
+          router.push("/signin");
+          return;
+        }
 
-      resetPasswordFields();
-      setSaved(true);
-      setTimeout(() => setSaved(false), 1500);
-    } catch (err) {
-      if (err instanceof ApiError && err.status === 401) {
-        setError(t("errorIncorrectPassword"));
-      } else if (err instanceof ApiError && err.status === 409) {
-        setError(t("errorEmailTaken"));
-      } else {
-        setError(t("errorGeneric"));
+        resetPasswordFields();
+        setSaved(true);
+        setTimeout(() => setSaved(false), 1500);
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 401) {
+          setError(t("errorIncorrectPassword"));
+        } else if (err instanceof ApiError && err.status === 409) {
+          setError(t("errorEmailTaken"));
+        } else {
+          setError(t("errorGeneric"));
+        }
       }
-    } finally {
-      setSaving(false);
-    }
+    });
   }
 
   return (

@@ -13,11 +13,11 @@ import {
   SelectTrigger,
 } from "@/components/ui/select";
 import { CategorySelect } from "@/features/categories/category-select";
+import type { useCategoryPicker } from "@/features/categories/use-category-picker";
 import { ShareFields } from "@/features/shared-expenses/share-fields";
 import type { ShareForm } from "@/features/shared-expenses/use-share-form";
 import { fmtCurrency } from "@/lib/format";
 import { MAX_DESCRIPTION_LENGTH, MAX_INSTALLMENTS } from "@/lib/limits";
-import type { Category } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 export type PaymentMethod = "debit_pix" | "credit";
@@ -54,12 +54,7 @@ interface ExpenseFormFieldsProps {
   currency: string;
   date: string;
   onDateChange: (value: string) => void;
-  category: string | null;
-  onCategoryChange: (id: string) => void;
-  categories: Category[];
-  onAddCategory: (label: string, icon: string) => Promise<Category | null>;
-  onEditCategory: (id: string, label: string, icon: string) => Promise<boolean>;
-  onDeleteCategory: (id: string) => Promise<void>;
+  category: ReturnType<typeof useCategoryPicker>;
   /** "Share with friends", hidden for recurring expenses: they can't be shared. */
   shareForm: ShareForm;
   errors: ExpenseFormErrors;
@@ -94,11 +89,6 @@ export function ExpenseFormFields({
   date,
   onDateChange,
   category,
-  onCategoryChange,
-  categories,
-  onAddCategory,
-  onEditCategory,
-  onDeleteCategory,
   shareForm,
   errors,
 }: ExpenseFormFieldsProps) {
@@ -169,14 +159,7 @@ export function ExpenseFormFields({
       <span className="font-sans text-sm text-muted-foreground uppercase">
         {t("dialogs.common.category")}
       </span>
-      <CategorySelect
-        value={category}
-        onChange={onCategoryChange}
-        categories={categories}
-        onAdd={onAddCategory}
-        onEdit={onEditCategory}
-        onDelete={onDeleteCategory}
-      />
+      <CategorySelect {...category} />
       {errors.category && (
         <p className="text-xs text-destructive">{errors.category}</p>
       )}
@@ -369,7 +352,7 @@ export function ExpenseFormFields({
           </div>
           {categoryField}
           {/* Otherwise friends already picked would vanish without a word. */}
-          {shareForm.enabled && (
+          {shareForm.values.length > 0 && (
             <p className="font-sans text-xs text-muted-foreground">
               {t("sharedExpenses.form.recurringNote")}
             </p>
@@ -378,15 +361,7 @@ export function ExpenseFormFields({
       )}
 
       {timing !== "recurring" && (
-        <ShareFields
-          form={shareForm}
-          currency={currency}
-          note={
-            timing === "installments"
-              ? t("sharedExpenses.form.installmentsNote")
-              : undefined
-          }
-        />
+        <ShareFields form={shareForm} currency={currency} />
       )}
     </div>
   );
