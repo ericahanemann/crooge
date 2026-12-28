@@ -352,3 +352,32 @@ export async function createTestRecurringSeries(
 
   return { series, transaction };
 }
+
+/** An envelope with its entries, given signed and as "YYYY-MM-DD". Only for state the API can't be asked to create: no month transactions come with it. */
+export async function createTestEnvelope(
+  userId: string,
+  overrides: {
+    name?: string;
+    archivedAt?: Date | null;
+    entries?: {
+      kind: "STARTING" | "DEPOSIT" | "WITHDRAWAL" | "ADJUSTMENT";
+      amount: number;
+      date: string;
+    }[];
+  } = {},
+) {
+  return prisma.envelope.create({
+    data: {
+      userId,
+      name: overrides.name ?? "Trip",
+      archivedAt: overrides.archivedAt ?? null,
+      entries: {
+        create: overrides.entries?.map((entry) => ({
+          ...entry,
+          date: new Date(entry.date),
+        })),
+      },
+    },
+    include: { entries: true },
+  });
+}

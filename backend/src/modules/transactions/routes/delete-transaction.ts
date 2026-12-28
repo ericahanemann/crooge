@@ -45,7 +45,7 @@ export async function deleteTransaction(app: FastifyInstance) {
             ),
           404: errorResponseSchema,
           409: errorResponseSchema.describe(
-            "Can't delete a bill-materialized transaction, or the payment of a shared expense.",
+            "Can't delete a bill-materialized transaction, the payment of a shared expense, or an envelope's deposit or withdrawal.",
           ),
         },
       },
@@ -69,6 +69,11 @@ export async function deleteTransaction(app: FastifyInstance) {
         return reply.status(409).send({
           message:
             "can't delete the payment of a shared expense — undo it instead",
+        });
+      }
+      if (existing.envelopeEntryId) {
+        return reply.status(409).send({
+          message: "can't delete an envelope's transaction — change its entry",
         });
       }
 

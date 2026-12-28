@@ -18,6 +18,7 @@ import { env } from "./env/index.ts";
 import { Prisma } from "./generated/prisma/client.ts";
 import { API_V1_PREFIX } from "./http/api-prefix.ts";
 import { authenticate } from "./http/hooks/authenticate.ts";
+import { RuleError } from "./http/rule-error.ts";
 import { Sentry } from "./lib/sentry.ts";
 import { resolveTrustProxy } from "./lib/trust-proxy.ts";
 import { authenticateSession } from "./modules/auth/routes/authenticate-session.ts";
@@ -43,6 +44,15 @@ import { listCreditCardTransactions } from "./modules/credit-cards/routes/list-c
 import { listCreditCards } from "./modules/credit-cards/routes/list-credit-cards.ts";
 import { payCreditCardBill } from "./modules/credit-cards/routes/pay-credit-card-bill.ts";
 import { updateCreditCard } from "./modules/credit-cards/routes/update-credit-card.ts";
+import { createEnvelope } from "./modules/envelopes/routes/create-envelope.ts";
+import { createEnvelopeEntry } from "./modules/envelopes/routes/create-envelope-entry.ts";
+import { deleteEnvelope } from "./modules/envelopes/routes/delete-envelope.ts";
+import { deleteEnvelopeEntry } from "./modules/envelopes/routes/delete-envelope-entry.ts";
+import { getEnvelope } from "./modules/envelopes/routes/get-envelope.ts";
+import { listEnvelopes } from "./modules/envelopes/routes/list-envelopes.ts";
+import { setEnvelopeValue } from "./modules/envelopes/routes/set-envelope-value.ts";
+import { updateEnvelope } from "./modules/envelopes/routes/update-envelope.ts";
+import { updateEnvelopeEntry } from "./modules/envelopes/routes/update-envelope-entry.ts";
 import { acceptFriendship } from "./modules/friendships/routes/accept-friendship.ts";
 import { createFriendship } from "./modules/friendships/routes/create-friendship.ts";
 import { deleteFriendship } from "./modules/friendships/routes/delete-friendship.ts";
@@ -57,7 +67,6 @@ import { receiveSharedExpense } from "./modules/shared-expenses/routes/receive-s
 import { removeMatchingExpense } from "./modules/shared-expenses/routes/remove-matching-expense.ts";
 import { undoSharedExpensePayment } from "./modules/shared-expenses/routes/undo-shared-expense-payment.ts";
 import { updateSharedExpense } from "./modules/shared-expenses/routes/update-shared-expense.ts";
-import { ShareError } from "./modules/shared-expenses/share-error.ts";
 import { createTransaction } from "./modules/transactions/routes/create-transaction.ts";
 import { deleteTransaction } from "./modules/transactions/routes/delete-transaction.ts";
 import { getTransactionsSummary } from "./modules/transactions/routes/get-transactions-summary.ts";
@@ -178,6 +187,11 @@ app.register(swagger, {
         description:
           "What friends owe each other for shared expenses, and paying it. Shares are created along with the expense, in `transactions`.",
       },
+      {
+        name: "envelopes",
+        description:
+          "Money put away. Deposits and withdrawals also show up in the month, as read-only `transactions`.",
+      },
     ],
     components: {
       securitySchemes: {
@@ -241,6 +255,15 @@ app.register(
     api.register(addMatchingExpense);
     api.register(removeMatchingExpense);
     api.register(dismissMatchingExpense);
+    api.register(listEnvelopes);
+    api.register(getEnvelope);
+    api.register(createEnvelope);
+    api.register(updateEnvelope);
+    api.register(deleteEnvelope);
+    api.register(createEnvelopeEntry);
+    api.register(updateEnvelopeEntry);
+    api.register(deleteEnvelopeEntry);
+    api.register(setEnvelopeValue);
   },
   { prefix: API_V1_PREFIX },
 );
@@ -308,10 +331,10 @@ app.setErrorHandler<FastifyError>(async (error, request, reply) => {
       .send({ message: "internal server error", requestId: request.id });
   }
 
-  // A rule about shared expenses, thrown from inside a database transaction
-  // so that it rolls back. The one exception to routes sending their own
-  // 4xx: every one of theirs can fail this way.
-  if (error instanceof ShareError) {
+  // A business rule (shared expenses, envelopes), thrown from inside a
+  // database transaction so that it rolls back. The one exception to routes
+  // sending their own 4xx: every one of theirs can fail this way.
+  if (error instanceof RuleError) {
     return reply
       .status(error.statusCode)
       .send({ message: error.message, code: error.code });

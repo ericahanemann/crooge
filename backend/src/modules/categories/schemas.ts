@@ -67,7 +67,7 @@ export const categoryResponseSchema = z
     isSystem: z
       .boolean()
       .describe(
-        'True for backend-managed categories (currently just the lazily-created "Credit Card Bill" expense category used by materialized bill transactions — see `credit-cards/materialize-bill-transaction.ts`). Can\'t be deleted, and hidden from the manual category picker in the expense dialogs.',
+        "True for backend-managed categories (card bills, repayments of shared expenses and envelopes — see `ensure-system-category.ts`). The label is a stable key in English, not something to display. Can't be deleted, and hidden from the manual category picker in the expense dialogs.",
       ),
   })
   .describe("A category.");

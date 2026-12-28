@@ -1,8 +1,9 @@
 import { z } from "zod";
 import {
+  centsMoneySchema,
   MAX_ID_LENGTH,
   MAX_SHARES_PER_EXPENSE,
-  moneySchema,
+  pastOrTodayDateSchema,
   requiredText,
 } from "../../http/schemas/common.ts";
 
@@ -14,9 +15,8 @@ export const SHARE_STATUS_TO_API = {
   PAID: "paid",
 } as const;
 
-// A cent is the smallest amount the column can hold: anything lower would be
-// stored as a debt of zero.
-export const shareAmountSchema = moneySchema.min(0.01);
+// Not zero once stored: that would be a debt of nothing.
+export const shareAmountSchema = centsMoneySchema;
 
 /** The `shares` field of `POST /transactions` and `PATCH /transactions/:id`. */
 export const sharesInputSchema = z
@@ -52,18 +52,8 @@ export const expenseShareResponseSchema = z
 
 z.globalRegistry.add(expenseShareResponseSchema, { id: "ExpenseShare" });
 
-/**
- * The browser sends its own calendar date, which can be ahead of the
- * server's (UTC) by up to a day. Beyond that it's a payment that hasn't
- * happened yet — and it would land in the other person's future months.
- */
-export const paymentDateSchema = z.iso
-  .date()
-  .refine(
-    (date) =>
-      date <= new Date(Date.now() + 86_400_000).toISOString().slice(0, 10),
-    { message: "can't be in the future" },
-  );
+/** A payment in the future hasn't happened yet, and it would land in the other person's future months. */
+export const paymentDateSchema = pastOrTodayDateSchema;
 
 export const expectedAmountSchema = shareAmountSchema.describe(
   "The share's amount as the caller saw it. Rejected with `share_amount_changed` if it's no longer that, so nobody settles a value they didn't agree to.",

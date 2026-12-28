@@ -39,7 +39,9 @@ export const transactionResponseSchema = z
     description: z.string(),
     amount: z
       .number()
-      .describe("Signed: positive for income, negative for expenses."),
+      .describe(
+        "Signed: positive for income, negative for expenses. For an envelope, what it does to the balance: negative for a deposit, positive for a withdrawal.",
+      ),
     timing: transactionTimingSchema,
     installmentCurrent: z
       .number()
@@ -69,10 +71,10 @@ export const transactionResponseSchema = z
         "True for a row the app created as a side effect of something else (see `readOnlyReason`) rather than one the user filed directly, so PATCH/DELETE both 409 on it.",
       ),
     readOnlyReason: z
-      .enum(["credit_card_bill", "shared_expense"])
+      .enum(["credit_card_bill", "shared_expense", "envelope"])
       .optional()
       .describe(
-        "Only present when `readOnly`. `credit_card_bill`: materialized when a bill was paid or came due. `shared_expense`: the income or expense from paying a share, removed by undoing that payment.",
+        "Only present when `readOnly`. `credit_card_bill`: materialized when a bill was paid or came due. `shared_expense`: the income or expense from paying a share, removed by undoing that payment. `envelope`: money put into or taken out of an envelope, changed through `/envelopes`.",
       ),
     shares: z
       .array(expenseShareResponseSchema)
@@ -99,7 +101,8 @@ z.globalRegistry.add(transactionResponseSchema, { id: "Transaction" });
  *   occurrence can't be shared (409).
  * - A row materialized from a credit card bill (`creditCardBillId` set)
  *   can't be edited at all (409), and neither can one created by paying a
- *   shared expense (`settledShareId` set).
+ *   shared expense (`settledShareId` set) or moving money in or out of an
+ *   envelope (`envelopeEntryId` set).
  */
 export const updateTransactionBodySchema = z
   .object({

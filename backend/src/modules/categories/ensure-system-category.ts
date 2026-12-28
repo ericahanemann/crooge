@@ -7,8 +7,8 @@ import type { Prisma } from "../../generated/prisma/client.ts";
  * frontend shows its own translated label for any `isSystem` category
  * instead (`resolveCategory` in
  * `frontend/src/features/categories/categories.ts`), so it follows the
- * user's language. That lookup goes by `kind`, so there can be at most one
- * per kind without giving it something else to tell them apart.
+ * user's language. That lookup goes by this label, so a new one has to be
+ * added there too.
  */
 const SYSTEM_CATEGORIES = {
   creditCardBill: {
@@ -20,6 +20,13 @@ const SYSTEM_CATEGORIES = {
     kind: "INCOME",
     label: "Shared Expense Repayment",
     icon: "banknote",
+  },
+  // Used by deposits and withdrawals alike, so the month's category filter
+  // lists envelopes once. `kind` has no meaning here, it's just required.
+  envelope: {
+    kind: "EXPENSE",
+    label: "Savings Envelope",
+    icon: "piggy-bank",
   },
 } as const;
 

@@ -1,19 +1,7 @@
-/**
- * A rule about shares was broken. Thrown rather than returned because the
- * checks run inside a database transaction that has to roll back. Routes let
- * it through: the error handler in `app.ts` replies with `statusCode` and
- * `{ message, code }`.
- */
-export class ShareError extends Error {
-  readonly statusCode: 404 | 409 | 422;
-  readonly code?: string;
+import { RuleError } from "../../http/rule-error.ts";
 
-  constructor(statusCode: 404 | 409 | 422, message: string, code?: string) {
-    super(message);
-    this.statusCode = statusCode;
-    this.code = code;
-  }
-}
+/** A rule about shares was broken. */
+export class ShareError extends RuleError {}
 
 /** Also the answer when the share exists but the action belongs to the other person. */
 export const shareNotFound = () =>
