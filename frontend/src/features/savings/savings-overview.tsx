@@ -4,6 +4,7 @@ import { getProfile } from "@/features/auth/queries";
 import { fmtCurrency } from "@/lib/format";
 import type { Envelope } from "@/lib/types";
 import { EnvelopeCard } from "./envelope-card";
+import { EnvelopeGrid } from "./envelope-grid";
 import { NewEnvelopeButton } from "./new-envelope-button";
 import { getEnvelopes } from "./queries";
 import { TotalsBreakdown } from "./totals-breakdown";
@@ -19,7 +20,7 @@ export async function SavingsOverview() {
   const archived = envelopes.filter((envelope) => envelope.archived);
 
   const grid = (items: Envelope[]) => (
-    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
+    <EnvelopeGrid>
       {items.map((envelope) => (
         <EnvelopeCard
           key={envelope.id}
@@ -27,13 +28,11 @@ export async function SavingsOverview() {
           currency={currency}
         />
       ))}
-    </div>
+    </EnvelopeGrid>
   );
 
   return (
     <div className="space-y-5">
-      <p className="font-sans text-sm text-muted-foreground">{t("subtitle")}</p>
-
       <section className="flex flex-col gap-3.5 rounded-xl border border-highlight/20 bg-card p-5">
         <div>
           <h2 className="font-karantina text-2xl tracking-wide text-muted-foreground uppercase">

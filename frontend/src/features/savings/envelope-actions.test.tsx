@@ -48,6 +48,13 @@ describe("EnvelopeMoneyActions", () => {
     }
   });
 
+  it("puts the main action last, like the dialogs do", () => {
+    renderActions();
+    expect(
+      screen.getAllByRole("button").map((button) => button.textContent),
+    ).toEqual(["UPDATE VALUE", "TAKE OUT", "ADD MONEY"]);
+  });
+
   it("adds money, dated today unless changed", async () => {
     const user = renderActions();
 

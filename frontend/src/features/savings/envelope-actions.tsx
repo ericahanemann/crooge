@@ -120,9 +120,9 @@ export function EnvelopeMoneyActions({ envelope }: { envelope: Envelope }) {
     setOpen(true);
   };
 
-  const solid =
+  const button =
     "w-full py-3 rounded-lg font-karantina text-2xl tracking-wide uppercase transition-[filter] outline-none focus-visible:ring-3 focus-visible:ring-highlight/50 disabled:pointer-events-none disabled:opacity-50 cursor-pointer";
-  const secondary = `${solid} bg-muted text-foreground border border-border hover:brightness-125`;
+  const secondary = `${button} bg-muted text-foreground border border-border hover:brightness-125`;
 
   if (envelope.archived) {
     return (
@@ -157,14 +157,15 @@ export function EnvelopeMoneyActions({ envelope }: { envelope: Envelope }) {
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="grid grid-cols-2 gap-3">
+    <>
+      {/* The main action goes last, on the right, like in the dialogs. On a phone three don't fit in a row, so correcting the value, the rarest one, goes below. */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
         <button
           type="button"
-          onClick={show("deposit")}
-          className={`${solid} bg-primary text-primary-foreground hover:brightness-110`}
+          onClick={show("value")}
+          className={`${button} max-sm:order-last max-sm:col-span-2 border border-border text-muted-foreground hover:bg-muted hover:text-foreground`}
         >
-          {t("deposit")}
+          {t("updateValue")}
         </button>
         <button
           type="button"
@@ -174,20 +175,20 @@ export function EnvelopeMoneyActions({ envelope }: { envelope: Envelope }) {
         >
           {t("withdraw")}
         </button>
+        <button
+          type="button"
+          onClick={show("deposit")}
+          className={`${button} bg-primary text-primary-foreground hover:brightness-110`}
+        >
+          {t("deposit")}
+        </button>
       </div>
-      <button
-        type="button"
-        onClick={show("value")}
-        className="self-center font-karantina text-2xl tracking-wide uppercase text-muted-foreground hover:text-foreground transition-colors rounded outline-none focus-visible:ring-3 focus-visible:ring-highlight/50 cursor-pointer"
-      >
-        {t("updateValue")}
-      </button>
       <MoneyDialog
         mode={mode}
         envelope={envelope}
         open={open}
         onOpenChange={setOpen}
       />
-    </div>
+    </>
   );
 }
