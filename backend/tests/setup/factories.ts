@@ -18,7 +18,12 @@ import { prisma } from "./test-db.ts";
 export const TEST_USER_PASSWORD = "correct-horse-battery-1!";
 
 export async function createTestUser(
-  overrides: { name?: string; email?: string; password?: string } = {},
+  overrides: {
+    name?: string;
+    email?: string;
+    password?: string;
+    currency?: "BRL" | "USD" | "EUR";
+  } = {},
 ) {
   const password = overrides.password ?? TEST_USER_PASSWORD;
   return prisma.user.create({
@@ -26,6 +31,7 @@ export async function createTestUser(
       name: overrides.name ?? "Test User",
       email: overrides.email ?? `user-${crypto.randomUUID()}@example.test`,
       password: await hash(password),
+      currency: overrides.currency,
     },
   });
 }
@@ -128,6 +134,7 @@ export async function createTestTransaction(
     installmentCurrent?: number | null;
     installmentTotal?: number | null;
     recurringSeriesId?: string | null;
+    settledShareId?: string | null;
   } = {},
 ) {
   return prisma.transaction.create({
@@ -146,6 +153,7 @@ export async function createTestTransaction(
       installmentCurrent: overrides.installmentCurrent ?? null,
       installmentTotal: overrides.installmentTotal ?? null,
       recurringSeriesId: overrides.recurringSeriesId ?? null,
+      settledShareId: overrides.settledShareId ?? null,
     },
   });
 }
@@ -162,6 +170,95 @@ export async function createTestFriendship(
       status: overrides.status ?? "PENDING",
     },
   });
+}
+
+/** One friend's share of an existing expense row, copying the expense's own fields the way the API does. */
+export async function createTestSharedExpense(
+  expense: {
+    id: string;
+    userId: string;
+    description: string;
+    date: Date;
+    amount: { toString(): string };
+  },
+  friendId: string,
+  overrides: {
+    amount?: number;
+    status?: "PENDING" | "DECLINED" | "PAID";
+    settledBy?: "OWNER" | "FRIEND" | null;
+    expensePromptOpen?: boolean;
+    seriesId?: string;
+    currency?: string;
+  } = {},
+) {
+  const status = overrides.status ?? "PENDING";
+  return prisma.sharedExpense.create({
+    data: {
+      ownerId: expense.userId,
+      friendId,
+      transactionId: expense.id,
+      description: expense.description,
+      date: expense.date,
+      totalAmount: Number(expense.amount),
+      amount: overrides.amount ?? Number(expense.amount) / 2,
+      currency: overrides.currency ?? "BRL",
+      status,
+      settledBy: overrides.settledBy ?? (status === "PAID" ? "FRIEND" : null),
+      seriesId: overrides.seriesId,
+      expensePromptOpen: overrides.expensePromptOpen,
+    },
+  });
+}
+
+/** Two friends and a R$200 dinner, of which the friend owes R$100. */
+export async function createTestSharedDinner(
+  overrides: Parameters<typeof createTestSharedExpense>[2] & {
+    date?: string;
+  } = {},
+) {
+  const { date, ...share } = overrides;
+  const owner = await createTestUser({ name: "Olga" });
+  const friend = await createTestUser({ name: "Bia" });
+  await createTestFriendship(owner.id, friend.id, { status: "ACCEPTED" });
+  const expense = await createTestTransaction(owner.id, {
+    description: "Dinner",
+    amount: 200,
+    date: new Date(date ?? "2026-05-13"),
+    paymentMethod: "DEBIT_PIX",
+  });
+  return {
+    owner,
+    friend,
+    expense,
+    share: await createTestSharedExpense(expense, friend.id, {
+      amount: 100,
+      ...share,
+    }),
+  };
+}
+
+/** Like `createTestSharedDinner`, for R$300 in 3 installments starting on 2026-05-13, R$50 owed on each. */
+export async function createTestSharedInstallments(
+  overrides: Parameters<typeof createTestSharedExpense>[2] = {},
+) {
+  const owner = await createTestUser({ name: "Olga" });
+  const friend = await createTestUser({ name: "Bia" });
+  await createTestFriendship(owner.id, friend.id, { status: "ACCEPTED" });
+  const { transactions } = await createTestInstallmentGroup(owner.id, {
+    startDate: new Date("2026-05-13"),
+  });
+  const seriesId = crypto.randomUUID();
+  const shares = [];
+  for (const transaction of transactions) {
+    shares.push(
+      await createTestSharedExpense(transaction, friend.id, {
+        amount: 50,
+        seriesId,
+        ...overrides,
+      }),
+    );
+  }
+  return { owner, friend, transactions, shares };
 }
 
 function addMonthsUTC(date: Date, months: number): Date {

@@ -6,14 +6,7 @@ import {
 } from "../../../http/schemas/common.ts";
 import { prisma } from "../../../lib/prisma.ts";
 import { friendshipResponseSchema } from "../schemas.ts";
-import { serializeFriendship } from "../serialize.ts";
-
-const userSelect = {
-  id: true,
-  name: true,
-  email: true,
-  avatarUrl: true,
-} as const;
+import { friendshipInclude, serializeFriendship } from "../serialize.ts";
 
 export async function acceptFriendship(app: FastifyInstance) {
   app.withTypeProvider<ZodTypeProvider>().patch(
@@ -48,10 +41,7 @@ export async function acceptFriendship(app: FastifyInstance) {
       const updated = await prisma.friendship.update({
         where: { id },
         data: { status: "ACCEPTED" },
-        include: {
-          requester: { select: userSelect },
-          addressee: { select: userSelect },
-        },
+        include: friendshipInclude,
       });
 
       return reply.status(200).send(serializeFriendship(updated, userId));

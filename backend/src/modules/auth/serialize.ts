@@ -1,4 +1,5 @@
 import type { User } from "../../generated/prisma/client.ts";
+import type { PendingCounts } from "./pending-counts.ts";
 import type { ColorTheme, Currency, Locale, Theme } from "./schemas.ts";
 
 type MeSource = Pick<
@@ -22,7 +23,7 @@ type MeSource = Pick<
  * only at write time (`PATCH /me`) — trusted here, not re-checked. Same
  * pattern as `categories/serialize.ts`'s `icon` cast.
  */
-export function serializeMe(user: MeSource, pendingFriendRequests: number) {
+export function serializeMe(user: MeSource, pending: PendingCounts) {
   return {
     id: user.id,
     name: user.name,
@@ -37,6 +38,7 @@ export function serializeMe(user: MeSource, pendingFriendRequests: number) {
     // booleans.
     hasPassword: user.password !== null,
     hasGoogleAccount: user.googleId !== null,
-    pendingFriendRequests,
+    pendingFriendRequests: pending.pendingFriendRequests,
+    pendingSharedExpenses: pending.pendingSharedExpenses,
   };
 }

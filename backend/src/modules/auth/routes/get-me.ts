@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { errorResponseSchema } from "../../../http/schemas/common.ts";
 import { prisma } from "../../../lib/prisma.ts";
+import { getPendingCounts } from "../pending-counts.ts";
 import { meResponseSchema } from "../schemas.ts";
 import { serializeMe } from "../serialize.ts";
 
@@ -24,7 +25,7 @@ export async function getMe(app: FastifyInstance) {
       },
     },
     async (request, reply) => {
-      const [user, pendingFriendRequests] = await Promise.all([
+      const [user, pending] = await Promise.all([
         prisma.user.findUnique({
           where: { id: request.user.sub },
           select: {
@@ -41,15 +42,13 @@ export async function getMe(app: FastifyInstance) {
             savingsRate: true,
           },
         }),
-        prisma.friendship.count({
-          where: { addresseeId: request.user.sub, status: "PENDING" },
-        }),
+        getPendingCounts(request.user.sub),
       ]);
       if (!user) {
         return reply.status(404).send({ message: "user not found" });
       }
 
-      return reply.status(200).send(serializeMe(user, pendingFriendRequests));
+      return reply.status(200).send(serializeMe(user, pending));
     },
   );
 }

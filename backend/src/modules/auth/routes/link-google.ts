@@ -5,6 +5,7 @@ import { Prisma } from "../../../generated/prisma/client.ts";
 import { errorResponseSchema } from "../../../http/schemas/common.ts";
 import { prisma } from "../../../lib/prisma.ts";
 import { verifyGoogleIdToken } from "../google-token.ts";
+import { getPendingCounts } from "../pending-counts.ts";
 import { meResponseSchema } from "../schemas.ts";
 import { serializeMe } from "../serialize.ts";
 
@@ -77,7 +78,7 @@ export async function linkGoogle(app: FastifyInstance) {
       }
 
       try {
-        const [updated, pendingFriendRequests] = await Promise.all([
+        const [updated, pending] = await Promise.all([
           prisma.user.update({
             where: { id: userId },
             data: {
@@ -87,13 +88,9 @@ export async function linkGoogle(app: FastifyInstance) {
               ...(user.avatarUrl ? {} : { avatarUrl: profile.picture }),
             },
           }),
-          prisma.friendship.count({
-            where: { addresseeId: userId, status: "PENDING" },
-          }),
+          getPendingCounts(userId),
         ]);
-        return reply
-          .status(200)
-          .send(serializeMe(updated, pendingFriendRequests));
+        return reply.status(200).send(serializeMe(updated, pending));
       } catch (error) {
         if (
           error instanceof Prisma.PrismaClientKnownRequestError &&

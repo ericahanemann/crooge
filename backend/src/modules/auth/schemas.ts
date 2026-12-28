@@ -96,6 +96,12 @@ export const meResponseSchema = z
       .int()
       .min(0)
       .describe("Number of incoming pending friend requests."),
+    pendingSharedExpenses: z
+      .int()
+      .min(0)
+      .describe(
+        "Number of shared expenses waiting for the caller: shares they owe that are due, received ones whose expense they can still add, and their own that a friend declined (once per purchase).",
+      ),
   })
   .describe("The authenticated user's profile.");
 

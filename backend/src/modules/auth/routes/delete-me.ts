@@ -35,13 +35,17 @@ const deleteMeBodySchema = z
  * FKs allow; one `$transaction` so a mid-way failure leaves nothing
  * half-deleted:
  *
- * 1. `Transaction` (references `CreditCard`/`CreditCardBill`/`RecurringSeries`/`User`)
- * 2. `CreditCardBill` (references `CreditCard`; no longer referenced by any transaction)
- * 3. `RecurringSeries` (references `CreditCard`/`User`; no longer referenced by any transaction)
- * 4. `CreditCardSchedule` (references `CreditCard` only)
- * 5. `CreditCard` (references `User`; no longer referenced by bills/transactions/series/schedules)
- * 6. `Category`, `RefreshToken` (reference `User` only, independent of each other)
- * 7. `User`
+ * 1. `SharedExpense`, on either side (references both people as `User`). The
+ *    income or expense a payment created in the *other* person's account
+ *    stays, and becomes an ordinary transaction they can edit: its
+ *    `settledShareId` is `ON DELETE SET NULL`
+ * 2. `Transaction` (references `CreditCard`/`CreditCardBill`/`RecurringSeries`/`User`)
+ * 3. `CreditCardBill` (references `CreditCard`; no longer referenced by any transaction)
+ * 4. `RecurringSeries` (references `CreditCard`/`User`; no longer referenced by any transaction)
+ * 5. `CreditCardSchedule` (references `CreditCard` only)
+ * 6. `CreditCard` (references `User`; no longer referenced by bills/transactions/series/schedules)
+ * 7. `Category`, `RefreshToken` (reference `User` only, independent of each other)
+ * 8. `User`
  *
  * Doesn't touch cookies or revoke the access token presenting it — same
  * accepted limitation as `PATCH /me/password` (stateless JWT, 15-minute
@@ -108,6 +112,9 @@ export async function deleteMe(app: FastifyInstance) {
       // authenticated `PATCH /me*` field.
 
       await prisma.$transaction([
+        prisma.sharedExpense.deleteMany({
+          where: { OR: [{ ownerId: userId }, { friendId: userId }] },
+        }),
         prisma.transaction.deleteMany({ where: { userId } }),
         prisma.creditCardBill.deleteMany({
           where: { creditCard: { userId } },

@@ -34,9 +34,8 @@ vi.mock("../../../src/lib/prisma.ts", async () => {
 });
 
 const { app } = await import("../../../src/app.ts");
-const { createTestCreditCard, createTestUser } = await import(
-  "../../setup/factories.ts"
-);
+const { createTestCreditCard, createTestFriendship, createTestUser } =
+  await import("../../setup/factories.ts");
 const { prisma, resetDatabase } = await import("../../setup/test-db.ts");
 
 describe("POST /transactions under realistic database latency", () => {
@@ -101,5 +100,38 @@ describe("POST /transactions under realistic database latency", () => {
     expect(bills).toHaveLength(24);
     expect(bills[0]?.cycleMonth).toBe("2026-06");
     expect(bills[23]?.cycleMonth).toBe("2028-05");
+  });
+
+  // 72 shares at one insert each would take ~8.6s.
+  it("shares a long installment purchase with several friends within the transaction timeout", async () => {
+    const user = await createTestUser();
+    const friends = [];
+    for (let i = 0; i < 3; i++) {
+      const friend = await createTestUser();
+      await createTestFriendship(user.id, friend.id, { status: "ACCEPTED" });
+      friends.push(friend);
+    }
+
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/v1/transactions",
+      headers: {
+        authorization: `Bearer ${app.jwt.sign({ sub: user.id })}`,
+      },
+      payload: {
+        type: "expense",
+        description: "Trip",
+        amount: 2400,
+        date: "2026-05-13",
+        category: "travel",
+        paymentMethod: "debit_pix",
+        timing: "installments",
+        installments: 24,
+        shares: friends.map((friend) => ({ friendId: friend.id, amount: 600 })),
+      },
+    });
+
+    expect(response.statusCode).toBe(201);
+    expect(await prisma.sharedExpense.count()).toBe(72);
   });
 });

@@ -33,6 +33,9 @@ export const moneySchema = z.number().positive().max(MAX_MONEY);
 /** Each installment is its own row (and bill), all written in one request. */
 export const MAX_INSTALLMENTS = 120;
 
+/** Every share of every installment is its own row, all written in one request. */
+export const MAX_SHARES_PER_EXPENSE = 10;
+
 export const MAX_DESCRIPTION_LENGTH = 200;
 export const MAX_NAME_LENGTH = 100;
 export const MAX_LABEL_LENGTH = 50;
