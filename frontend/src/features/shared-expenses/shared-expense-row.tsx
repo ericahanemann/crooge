@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 
 interface SharedExpenseRowProps {
   share: SharedExpense;
-  /** One more line under the details, e.g. that the friend declined it. */
+  /** One more line under the details, e.g. when it was paid. */
   note?: string;
   /** `ShareAction` buttons. */
   children?: ReactNode;
@@ -38,8 +38,9 @@ export function SharedExpenseRow({
       <div className="flex-1 min-w-0">
         <div className="flex items-start gap-3">
           <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 min-w-0">
-              <p className="font-karantina text-2xl leading-tight tracking-wide uppercase truncate">
+            {/* Wraps, so that on a phone the badges go below the name rather than leaving no room for it. */}
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
+              <p className="max-w-full font-karantina text-2xl leading-tight tracking-wide uppercase truncate">
                 {share.description}
               </p>
               {share.installmentTotal && (
@@ -50,8 +51,13 @@ export function SharedExpenseRow({
                   })}
                 </span>
               )}
+              {share.status === "declined" && (
+                <span className="inline-flex items-center rounded-full border border-destructive px-2 py-px font-sans text-xs shrink-0 text-destructive">
+                  {t("declined")}
+                </span>
+              )}
             </div>
-            <p className="font-sans text-sm text-muted-foreground">
+            <p className="mt-0.5 font-sans text-sm text-muted-foreground">
               {share.user.name} · {formatDate(share.date, locale)}
             </p>
           </div>

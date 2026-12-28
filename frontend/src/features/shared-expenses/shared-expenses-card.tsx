@@ -128,7 +128,7 @@ export function SharedExpensesCard({
   };
 
   return (
-    <section className="rounded-xl border border-border bg-card p-5">
+    <section className="flex flex-col rounded-xl border border-border bg-card p-5">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="font-karantina text-2xl tracking-wide uppercase">
           {t(owedByMe ? "youOwe" : "owedToYou")}
@@ -152,17 +152,14 @@ export function SharedExpensesCard({
       )}
 
       {isEmpty ? (
-        <p className="text-sm text-muted-foreground py-4 text-center">
+        // Takes the height left when the other card is the taller one.
+        <p className="flex flex-1 items-center justify-center py-4 text-center text-sm text-muted-foreground">
           {t(owedByMe ? "nothingToPay" : "nothingToReceive")}
         </p>
       ) : (
         <ul className="mt-1">
           {declined?.items.map((share) => (
-            <SharedExpenseRow
-              key={share.id}
-              share={share}
-              note={t("declinedBy", { name: share.user.name })}
-            >
+            <SharedExpenseRow key={share.id} share={share}>
               <ShareAction primary onClick={open("resend", share)}>
                 {t("resend")}
               </ShareAction>

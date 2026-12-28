@@ -348,7 +348,7 @@
     "nothingToReceive": "Nothing to receive right now",
     "ofTotal": "of {total}",
     "installment": "INST. {current}/{total}",
-    "declinedBy": "{name} declined this",
+    "declined": "DECLINED",
     "paidOn": "Paid on {date}",
     "suggestExpense": "{name} marked this as received. Add it to your expenses?",
     "upcoming": "UPCOMING ({count})",

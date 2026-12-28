@@ -292,7 +292,7 @@ describe("SharedExpensesCard", () => {
 
     it("can be corrected and sent again", async () => {
       const { user } = renderCard({ direction: "owedToMe", declined });
-      expect(screen.getByText("Ana declined this")).toBeInTheDocument();
+      expect(screen.getByText("DECLINED")).toBeInTheDocument();
 
       await user.click(screen.getByRole("button", { name: "RESEND" }));
       const amount = screen.getByLabelText("AMOUNT");

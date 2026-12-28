@@ -37,7 +37,7 @@ export async function FriendsSections({
         sent={pending.filter((f) => f.direction === "sent")}
       />
       {hasShares && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 items-start gap-5">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           <SharedExpensesCard
             direction="owedByMe"
             balances={balances}
