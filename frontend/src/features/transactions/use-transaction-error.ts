@@ -3,6 +3,13 @@
 import { useTranslations } from "next-intl";
 import type { TransactionErrorCode } from "./actions";
 
+/** For `attempt`: the request itself didn't go through. */
+export const FAILED_REQUEST = {
+  ok: false as const,
+  code: "unknown" as const,
+  message: "",
+};
+
 /** The message for a failed create or update, shared by the expense dialogs. */
 export function useTransactionError() {
   const t = useTranslations();

@@ -71,6 +71,8 @@
       "addCategory": "Add category",
       "editCategory": "Rename category",
       "deleteCategory": "Delete category",
+      "confirmCategory": "Save category",
+      "cancelCategory": "Discard category",
       "newCategoryPlaceholder": "Category name",
       "categoryDuplicate": "A category with this name already exists",
       "unknownCategory": "Unknown category",
@@ -384,21 +386,26 @@
     "undoOwnerDescription": "This removes the {amount} income from your account, and the expense from {name}'s if there is one. {description} goes back to unpaid.",
     "undoFriendDescription": "This removes the {amount} expense from your account and the income from {name}'s. {description} goes back to unpaid.",
     "form": {
-      "share": "Share with friends",
+      "share": "SHARE WITH FRIENDS",
       "amountFor": "Amount for {name}",
       "yourPart": "Your part:",
       "splitEqually": "SPLIT EQUALLY",
-      "paid": "Already paid",
       "declined": "Declined. Change the amount to send it again.",
-      "otherCurrency": "Uses another currency",
-      "notFriends": "No longer your friend",
-      "installmentsNote": "Amounts are for the whole purchase. Each installment gets its part.",
-      "installmentNote": "Amounts are per installment. Changes also apply to the later ones that aren't paid yet.",
+      "installmentNote": "Changes also apply to the later unpaid installments.",
       "recurringNote": "Recurring expenses can't be shared yet.",
-      "errorNobody": "Choose at least one friend, or turn sharing off.",
       "errorTooMany": "You can share with at most {max} friends.",
       "errorAmount": "Enter an amount for everyone you selected.",
-      "errorExceeds": "The shares add up to more than the expense."
+      "errorExceeds": "The shares add up to more than the expense.",
+      "blocked": {
+        "paid": "Already paid",
+        "currency": "Uses another currency",
+        "not_friends": "No longer your friend"
+      },
+      "loading": "Loading your friends",
+      "loadFailed": "Your friends couldn't be loaded.",
+      "retry": "TRY AGAIN",
+      "noFriends": "You have no friends here yet.",
+      "addFriend": "ADD FRIEND"
     },
     "errors": {
       "not_found": "This shared expense no longer exists.",

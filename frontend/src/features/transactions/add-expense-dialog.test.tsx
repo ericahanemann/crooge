@@ -22,6 +22,11 @@ vi.mock("@/features/auth/auth-provider", () => ({
   useAuth: () => ({ user: { currency: "BRL" } }),
 }));
 
+// `Link` pulls in next-intl's navigation, which Vitest can't resolve.
+vi.mock("@/i18n/navigation", () => ({
+  Link: (props: React.ComponentProps<"a">) => <a {...props} />,
+}));
+
 vi.mock("@/features/friends/actions", () => ({
   listFriendsAction: vi.fn().mockResolvedValue([]),
 }));
@@ -335,17 +340,42 @@ describe("AddExpenseDialog", () => {
     );
   });
 
-  describe("sharing with friends", () => {
-    const shareSwitch = () =>
-      screen.findByRole("checkbox", { name: "Share with friends" });
+  // The action runs in a transition, where a rejection would otherwise
+  // replace the whole page with its error screen.
+  it("keeps the form and what was typed when there's no connection", async () => {
+    vi.mocked(createTransactionAction).mockRejectedValue(new Error("offline"));
+    const user = await openDialog();
+    await user.type(screen.getByLabelText("NAME"), "Flight");
+    await user.type(screen.getByLabelText("AMOUNT"), "100");
+    await selectCategory(user);
+    await user.click(screen.getByRole("button", { name: "ADD" }));
 
-    /** Fills in a R$100 expense and turns sharing on. */
+    expect(
+      await screen.findByText("Something went wrong. Please try again."),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("NAME")).toHaveValue("Flight");
+  });
+
+  it("starts empty again after being closed", async () => {
+    const user = await openDialog();
+    await user.type(screen.getByLabelText("NAME"), "Flight");
+    await user.click(screen.getByRole("button", { name: "CANCEL" }));
+    await user.click(screen.getByRole("button", { name: "+ ADD EXPENSE" }));
+    expect(screen.getByLabelText("NAME")).toHaveValue("");
+  });
+
+  describe("sharing with friends", () => {
+    const section = () =>
+      screen.getByRole("button", { name: /^SHARE WITH FRIENDS/ });
+
+    /** Fills in a R$100 expense and opens the sharing section. */
     async function openSharing() {
       const user = await openDialog();
       await user.type(screen.getByLabelText("NAME"), "Dinner");
       await user.type(screen.getByLabelText("AMOUNT"), "100");
       await selectCategory(user);
-      await user.click(await shareSwitch());
+      await user.click(section());
+      await screen.findByRole("checkbox", { name: "Ana" });
       return user;
     }
 
@@ -361,10 +391,58 @@ describe("AddExpenseDialog", () => {
       ]);
     });
 
-    it("isn't offered to someone without friends", async () => {
+    it("starts folded, and only loads the friends once it's opened", async () => {
+      vi.mocked(listFriendsAction).mockClear();
+      const user = await openDialog();
+      expect(section()).toHaveAttribute("aria-expanded", "false");
+      expect(listFriendsAction).not.toHaveBeenCalled();
+
+      await user.click(section());
+      await screen.findByRole("checkbox", { name: "Ana" });
+      await user.click(section());
+      await user.click(section());
+      expect(listFriendsAction).toHaveBeenCalledTimes(1);
+    });
+
+    it("sends someone without friends to where they can add one", async () => {
       vi.mocked(listFriendsAction).mockResolvedValue([]);
-      await openDialog();
-      expect(screen.queryByText("Share with friends")).not.toBeInTheDocument();
+      const user = await openDialog();
+      await user.click(section());
+      expect(
+        await screen.findByRole("link", { name: "ADD FRIEND" }),
+      ).toHaveAttribute("href", "/friends");
+    });
+
+    it.each([
+      ["the backend fails", () => Promise.resolve(null)],
+      ["there's no connection", () => Promise.reject(new Error("offline"))],
+    ])("can try again when %s", async (_, failure) => {
+      vi.mocked(listFriendsAction).mockImplementationOnce(failure);
+      const user = await openDialog();
+      await user.click(section());
+
+      await user.click(
+        await screen.findByRole("button", { name: "TRY AGAIN" }),
+      );
+      expect(
+        await screen.findByRole("checkbox", { name: "Ana" }),
+      ).toBeInTheDocument();
+    });
+
+    it("says who it's shared with once folded again", async () => {
+      const user = await openSharing();
+      await user.click(screen.getByRole("checkbox", { name: "Bia" }));
+      await user.click(screen.getByRole("checkbox", { name: "Ana" }));
+      await user.click(section());
+      expect(section()).toHaveTextContent("Ana, Bia · R$66,66");
+    });
+
+    it("shares nothing when it was opened but nobody was picked", async () => {
+      const user = await openSharing();
+      await submit(user);
+      expect(createTransactionAction).toHaveBeenCalledWith(
+        expect.objectContaining({ shares: undefined }),
+      );
     });
 
     it("splits equally as friends are picked and the total changes, leaving the odd cents to the user", async () => {
@@ -408,20 +486,20 @@ describe("AddExpenseDialog", () => {
       expect(ana).toHaveValue("333.33");
     });
 
-    it("refuses shares above the total, without an amount, or with nobody picked", async () => {
+    it("refuses shares above the total or without an amount, opening the section to say why", async () => {
       const user = await openSharing();
-      await submit(user);
-      expect(screen.getByRole("alert")).toHaveTextContent(
-        "Choose at least one friend",
-      );
-
       await user.click(screen.getByRole("checkbox", { name: "Ana" }));
       const ana = screen.getByLabelText("Amount for Ana");
       await user.clear(ana);
+      // Not while still typing.
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      await user.click(section());
       await submit(user);
-      expect(screen.getByRole("alert")).toHaveTextContent("Enter an amount");
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Enter an amount",
+      );
 
-      await user.type(ana, "100.01");
+      await user.type(screen.getByLabelText("Amount for Ana"), "100.01");
       await submit(user);
       expect(screen.getByRole("alert")).toHaveTextContent(
         "add up to more than the expense",
@@ -443,7 +521,7 @@ describe("AddExpenseDialog", () => {
       await user.click(screen.getByRole("checkbox", { name: "Ana" }));
       await user.click(screen.getByRole("button", { name: "RECURRING" }));
 
-      expect(screen.queryByText("Share with friends")).not.toBeInTheDocument();
+      expect(screen.queryByText("SHARE WITH FRIENDS")).not.toBeInTheDocument();
       expect(
         screen.getByText("Recurring expenses can't be shared yet."),
       ).toBeInTheDocument();

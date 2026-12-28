@@ -17,6 +17,11 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: mockRefresh, push: vi.fn() }),
 }));
 
+// `Link` pulls in next-intl's navigation, which Vitest can't resolve.
+vi.mock("@/i18n/navigation", () => ({
+  Link: (props: React.ComponentProps<"a">) => <a {...props} />,
+}));
+
 vi.mock("@/features/friends/actions", () => ({
   listFriendsAction: vi.fn().mockResolvedValue([]),
 }));
@@ -230,7 +235,7 @@ describe("TransactionsFilterClient", () => {
     expect(mockRefresh).toHaveBeenCalled();
   });
 
-  it("keeps the confirm dialog open and shows the message on delete failure", async () => {
+  it("keeps the confirm dialog open with a translated error on delete failure", async () => {
     vi.mocked(deleteTransactionAction).mockResolvedValue({
       ok: false,
       message: "can't delete a bill-materialized transaction",
@@ -242,7 +247,7 @@ describe("TransactionsFilterClient", () => {
     await user.click(screen.getByRole("button", { name: "DELETE" }));
 
     expect(
-      await screen.findByText("can't delete a bill-materialized transaction"),
+      await screen.findByText("Something went wrong. Please try again."),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "DELETE" })).toBeInTheDocument();
   });

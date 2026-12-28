@@ -50,8 +50,7 @@ test("a future bill can be paid early via antecipar, and drops out of the next-s
   // which changes with the date.
   await page
     .getByRole("dialog")
-    .getByRole("button")
-    .filter({ hasText: "R$80,00" })
+    .getByRole("checkbox", { name: /R\$80,00/ })
     .click();
   await expect(page.getByRole("textbox", { name: "AMOUNT" })).toHaveValue(
     "80.00",

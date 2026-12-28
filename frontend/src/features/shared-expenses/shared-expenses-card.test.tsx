@@ -4,7 +4,7 @@ import type { ComponentProps } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { listCategoriesAction } from "@/features/categories/actions";
 import { todayISO } from "@/lib/format";
-import type { SharedExpense, SharedExpensesPage } from "@/lib/types";
+import type { SharedExpense, SharedExpenseList } from "@/lib/types";
 import { fireEvent, render } from "../../../tests/setup/test-utils";
 import * as actions from "./actions";
 import { SharedExpensesCard } from "./shared-expenses-card";
@@ -46,8 +46,8 @@ function share(overrides: Partial<SharedExpense> = {}): SharedExpense {
   };
 }
 
-function page(...items: SharedExpense[]): SharedExpensesPage {
-  return { items, total: items.length, page: 1, pageSize: 20 };
+function list(...items: SharedExpense[]): SharedExpenseList {
+  return { items, total: items.length };
 }
 
 type Props = ComponentProps<typeof SharedExpensesCard>;
@@ -55,11 +55,11 @@ type Props = ComponentProps<typeof SharedExpensesCard>;
 function card(props: Partial<Props>) {
   return (
     <SharedExpensesCard
-      direction="owed_by_me"
+      direction="owedByMe"
       balances={[]}
-      due={page()}
-      upcoming={page()}
-      paid={page()}
+      due={list()}
+      upcoming={list()}
+      paid={list()}
       {...props}
     />
   );
@@ -101,7 +101,7 @@ describe("SharedExpensesCard", () => {
         { user: ana, owedByMe: 100, owedToMe: 0, unpaidCount: 1 },
         { user: bia, owedByMe: 20.5, owedToMe: 999, unpaidCount: 2 },
       ],
-      due: page(share()),
+      due: list(share()),
     });
 
     expect(screen.getByText("R$120,50")).toBeInTheDocument();
@@ -114,7 +114,7 @@ describe("SharedExpensesCard", () => {
 
   it("shows the installment, and the total only when the share isn't all of it", () => {
     renderCard({
-      due: page(
+      due: list(
         share({ installmentCurrent: 2, installmentTotal: 6 }),
         share({ id: "share-2", description: "Taxi", totalAmount: 100 }),
       ),
@@ -132,7 +132,7 @@ describe("SharedExpensesCard", () => {
 
   describe("paying", () => {
     async function openPay(props: Partial<Props> = {}) {
-      const view = renderCard({ due: page(share()), ...props });
+      const view = renderCard({ due: list(share()), ...props });
       await view.user.click(
         screen.getByRole("button", { name: "MARK AS PAID" }),
       );
@@ -150,7 +150,9 @@ describe("SharedExpensesCard", () => {
         category: "cat-food",
       });
       expect(router.refresh).toHaveBeenCalled();
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      await waitFor(() =>
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+      );
     });
 
     it("requires a category and refuses a future date", async () => {
@@ -180,7 +182,7 @@ describe("SharedExpensesCard", () => {
       expect(router.refresh).toHaveBeenCalled();
 
       // What `router.refresh()` brings back.
-      rerender(card({ due: page(share({ amount: 120 })) }));
+      rerender(card({ due: list(share({ amount: 120 })) }));
       expect(dialog().getByText(/R\$120,00/)).toBeInTheDocument();
       await user.click(screen.getByRole("button", { name: "CONFIRM" }));
 
@@ -191,10 +193,35 @@ describe("SharedExpensesCard", () => {
     });
   });
 
+  // Refreshing without a connection makes Next leave for the browser's
+  // offline page, taking the open dialog with it.
+  it("stays put, without refreshing, when a request doesn't go through", async () => {
+    vi.mocked(actions.payShareAction).mockRejectedValue(new Error("offline"));
+    vi.mocked(actions.declineShareAction).mockRejectedValue(
+      new Error("offline"),
+    );
+    const { user } = renderCard({ due: list(share()) });
+
+    await user.click(screen.getByRole("button", { name: "MARK AS PAID" }));
+    await pickCategory(user);
+    await user.click(screen.getByRole("button", { name: "CONFIRM" }));
+    expect(await dialog().findByRole("alert")).toHaveTextContent(
+      "Something went wrong",
+    );
+    await user.click(screen.getByRole("button", { name: "CANCEL" }));
+
+    await user.click(screen.getByRole("button", { name: "DECLINE" }));
+    await user.click(dialog().getByRole("button", { name: "DECLINE" }));
+    expect(
+      await dialog().findByText(/Something went wrong/),
+    ).toBeInTheDocument();
+    expect(router.refresh).not.toHaveBeenCalled();
+  });
+
   it("asks the owner only for the date when marking as received", async () => {
     const { user } = renderCard({
-      direction: "owed_to_me",
-      due: page(share()),
+      direction: "owedToMe",
+      due: list(share()),
     });
     expect(
       screen.queryByRole("button", { name: "DECLINE" }),
@@ -212,7 +239,7 @@ describe("SharedExpensesCard", () => {
 
   it("declines after confirming, warning about the later installments", async () => {
     const { user } = renderCard({
-      due: page(share({ installmentCurrent: 1, installmentTotal: 3 })),
+      due: list(share({ installmentCurrent: 1, installmentTotal: 3 })),
     });
 
     await user.click(screen.getByRole("button", { name: "DECLINE" }));
@@ -229,7 +256,7 @@ describe("SharedExpensesCard", () => {
     const suggested = share({ status: "paid", friendExpense: "suggested" });
 
     it("offers to add the expense", async () => {
-      const { user } = renderCard({ due: page(suggested) });
+      const { user } = renderCard({ due: list(suggested) });
       expect(
         screen.getByText(/Ana marked this as received/),
       ).toBeInTheDocument();
@@ -249,7 +276,7 @@ describe("SharedExpensesCard", () => {
         ok: false,
         code: "share_not_paid",
       });
-      const { user } = renderCard({ due: page(suggested) });
+      const { user } = renderCard({ due: list(suggested) });
 
       await user.click(screen.getByRole("button", { name: "DISMISS" }));
 
@@ -261,10 +288,10 @@ describe("SharedExpensesCard", () => {
   });
 
   describe("a declined share", () => {
-    const declined = page(share({ status: "declined" }));
+    const declined = list(share({ status: "declined" }));
 
     it("can be corrected and sent again", async () => {
-      const { user } = renderCard({ direction: "owed_to_me", declined });
+      const { user } = renderCard({ direction: "owedToMe", declined });
       expect(screen.getByText("Ana declined this")).toBeInTheDocument();
 
       await user.click(screen.getByRole("button", { name: "RESEND" }));
@@ -286,7 +313,7 @@ describe("SharedExpensesCard", () => {
         ok: false,
         code: "shares_exceed_amount",
       });
-      const { user } = renderCard({ direction: "owed_to_me", declined });
+      const { user } = renderCard({ direction: "owedToMe", declined });
 
       await user.click(screen.getByRole("button", { name: "RESEND" }));
       await user.click(dialog().getByRole("button", { name: "RESEND" }));
@@ -297,7 +324,7 @@ describe("SharedExpensesCard", () => {
     });
 
     it("can be removed", async () => {
-      const { user } = renderCard({ direction: "owed_to_me", declined });
+      const { user } = renderCard({ direction: "owedToMe", declined });
       await user.click(screen.getByRole("button", { name: "REMOVE" }));
       await user.click(dialog().getByRole("button", { name: "REMOVE" }));
       expect(actions.dropShareAction).toHaveBeenCalledWith("share-1");
@@ -312,7 +339,7 @@ describe("SharedExpensesCard", () => {
     });
 
     it("start folded, and can be undone", async () => {
-      const { user } = renderCard({ paid: page(paid) });
+      const { user } = renderCard({ paid: list(paid) });
       const toggle = screen.getByRole("button", { name: "PAID (1)" });
       expect(toggle).toHaveAttribute("aria-expanded", "false");
       expect(
@@ -329,7 +356,7 @@ describe("SharedExpensesCard", () => {
 
     it("let the friend take back or add their own expense when the owner registered it", async () => {
       const { user } = renderCard({
-        paid: page(
+        paid: list(
           share({ status: "paid", friendExpense: "added" }),
           share({ id: "share-2", status: "paid", friendExpense: "dismissed" }),
         ),
@@ -349,7 +376,11 @@ describe("SharedExpensesCard", () => {
     });
 
     it("load more when there are more", async () => {
-      const { user } = renderCard({ paid: { ...page(paid), total: 45 } });
+      const items = Array.from({ length: 20 }, (_, i) => ({
+        ...paid,
+        id: `share-${i}`,
+      }));
+      const { user } = renderCard({ paid: { items, total: 45 } });
       await user.click(screen.getByRole("button", { name: "PAID (45)" }));
       await user.click(screen.getByRole("button", { name: "LOAD MORE" }));
       expect(router.replace).toHaveBeenCalledWith(
@@ -360,7 +391,7 @@ describe("SharedExpensesCard", () => {
   });
 
   it("lists upcoming installments folded, which the friend can decline", async () => {
-    const { user } = renderCard({ upcoming: page(share()) });
+    const { user } = renderCard({ upcoming: list(share()) });
     await user.click(screen.getByRole("button", { name: "UPCOMING (1)" }));
     expect(screen.getByRole("button", { name: "DECLINE" })).toBeInTheDocument();
     expect(

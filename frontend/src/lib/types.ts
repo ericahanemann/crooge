@@ -165,9 +165,6 @@ export type SharedExpensePerson = Pick<
   "id" | "name" | "avatarUrl"
 >;
 
-export type SharedExpenseDirection = "owed_by_me" | "owed_to_me";
-export type SharedExpenseView = "due" | "upcoming" | "declined" | "paid";
-
 /** A share from the user's side: `user` is always the other person. */
 export interface SharedExpense {
   id: string;
@@ -189,11 +186,18 @@ export interface SharedExpense {
   friendExpense?: "suggested" | "added" | "dismissed";
 }
 
-export interface SharedExpensesPage {
+export interface SharedExpenseList {
   items: SharedExpense[];
+  /** How many there are, which can be more than `items` holds. */
   total: number;
-  page: number;
-  pageSize: number;
+}
+
+/** One direction of the user's shared expenses. */
+export interface SharedExpenseSide {
+  /** What can be settled now. For the user's debts, also the received shares whose expense they can still add. */
+  due: SharedExpenseList;
+  upcoming: SharedExpenseList;
+  paid: SharedExpenseList;
 }
 
 /** What the user and one other person owe each other. */
@@ -203,6 +207,12 @@ export interface SharedExpenseBalance {
   owedToMe: number;
   /** Unpaid shares between the two, upcoming ones included. */
   unpaidCount: number;
+}
+
+export interface SharedExpensesOverview {
+  balances: SharedExpenseBalance[];
+  owedByMe: SharedExpenseSide;
+  owedToMe: SharedExpenseSide & { declined: SharedExpenseList };
 }
 
 /** Every field optional — a caller sends only what changed. */

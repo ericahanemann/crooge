@@ -25,7 +25,10 @@ export function FriendsCard({ friends, unpaidCounts }: FriendsCardProps) {
   const router = useRouter();
   const [search, setSearch] = useState("");
   const [addOpen, setAddOpen] = useState(false);
+  // Outlives `removeOpen`, so the dialog keeps its content while its close
+  // animation plays.
   const [removingFriend, setRemovingFriend] = useState<Friendship | null>(null);
+  const [removeOpen, setRemoveOpen] = useState(false);
 
   const removingUnpaid = removingFriend
     ? (unpaidCounts[removingFriend.user.id] ?? 0)
@@ -46,8 +49,10 @@ export function FriendsCard({ friends, unpaidCounts }: FriendsCardProps) {
   > {
     if (!removingFriend) return { ok: false, message: "" };
     const result = await deleteFriendshipAction(removingFriend.id);
-    if (result.ok) router.refresh();
-    return result;
+    // The action's own message comes from the backend, always in English.
+    if (!result.ok) return { ok: false, message: t("errorGeneric") };
+    router.refresh();
+    return { ok: true };
   }
 
   return (
@@ -95,7 +100,10 @@ export function FriendsCard({ friends, unpaidCounts }: FriendsCardProps) {
               <FriendRow key={f.id} user={f.user}>
                 <button
                   type="button"
-                  onClick={() => setRemovingFriend(f)}
+                  onClick={() => {
+                    setRemovingFriend(f);
+                    setRemoveOpen(true);
+                  }}
                   aria-label={t("removeFriend")}
                   className="p-1.5 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer"
                 >
@@ -111,8 +119,8 @@ export function FriendsCard({ friends, unpaidCounts }: FriendsCardProps) {
 
       {removingFriend && (
         <ConfirmDialog
-          open={!!removingFriend}
-          onOpenChange={(open) => !open && setRemovingFriend(null)}
+          open={removeOpen}
+          onOpenChange={setRemoveOpen}
           title={t("removeTitle")}
           description={t("removeDescription", {
             name: removingFriend.user.name,

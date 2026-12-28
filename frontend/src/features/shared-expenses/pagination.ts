@@ -1,4 +1,4 @@
-/** The most the backend returns in one page. */
+/** The most the backend returns per list. */
 export const MAX_PAGE_SIZE = 100;
 
 /** Paid shares pile up forever, so they start short and grow with "load more" (`?paid=`). */

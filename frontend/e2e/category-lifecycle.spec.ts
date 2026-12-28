@@ -18,6 +18,8 @@ test("a custom category can be created on the fly, used, then deleted, falling b
   await page.getByRole("button", { name: "ADD", exact: true }).click();
 
   await expect(page.getByText("Dog food")).toBeVisible();
+  // It keeps showing the category that was picked while it fades out.
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByText("Pet Supplies")).toBeVisible();
 
   await page.getByRole("button", { name: "+ ADD EXPENSE" }).click();

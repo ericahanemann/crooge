@@ -26,7 +26,7 @@ test("an installment expense creates a locked series where only description/cate
   await page.locator("button:has(svg.lucide-pencil)").first().click();
 
   await expect(
-    page.getByText(/only the name and category can be edited/i),
+    page.getByText(/its amount and date can't be edited/i),
   ).toBeVisible();
   await expect(page.getByLabel("AMOUNT")).toHaveCount(0);
   await expect(page.getByLabel("DATE")).toHaveCount(0);

@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { resolveStarterCategories } from "@/features/categories/categories";
@@ -30,9 +30,9 @@ export function AuthSignupForm() {
   const [password, setPassword] = useState("");
   const [passwordFocused, setPasswordFocused] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
+  const [submitting, startSubmitting] = useTransition();
 
-  async function handleSubmit(e: React.FormEvent) {
+  function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
 
@@ -41,50 +41,48 @@ export function AuthSignupForm() {
       return;
     }
 
-    setSubmitting(true);
-
-    try {
-      await register(name, email, password, resolveStarterCategories(tRoot));
-      router.push("/");
-    } catch (err) {
-      if (err instanceof ApiError && err.status === 409) {
-        setError(t("errorEmailTaken"));
-      } else if (err instanceof ApiError && err.issues?.password) {
-        setError(t("errorWeakPassword"));
-      } else {
-        setError(t("errorGeneric"));
+    startSubmitting(async () => {
+      try {
+        await register(name, email, password, resolveStarterCategories(tRoot));
+        router.push("/");
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 409) {
+          setError(t("errorEmailTaken"));
+        } else if (err instanceof ApiError && err.issues?.password) {
+          setError(t("errorWeakPassword"));
+        } else {
+          setError(t("errorGeneric"));
+        }
       }
-      setSubmitting(false);
-    }
+    });
   }
 
-  async function handleGoogleToken(idToken: string) {
-    setError(null);
-    setSubmitting(true);
-
-    try {
-      const user = await loginWithGoogle(
-        idToken,
-        resolveStarterCategories(tRoot),
-      );
-      // Usually a no-op redirect (a brand-new account's locale is carried
-      // up to match this page's), but "sign up with Google" can also
-      // resolve to an existing account (someone who already has one
-      // clicking the wrong button) — same "server wins" case the signin
-      // page handles, so this needs the same check.
-      if (user.locale !== currentLocale) {
-        router.push("/", { locale: user.locale });
-      } else {
-        router.push("/");
+  function handleGoogleToken(idToken: string) {
+    startSubmitting(async () => {
+      setError(null);
+      try {
+        const user = await loginWithGoogle(
+          idToken,
+          resolveStarterCategories(tRoot),
+        );
+        // Usually a no-op redirect (a brand-new account's locale is carried
+        // up to match this page's), but "sign up with Google" can also
+        // resolve to an existing account (someone who already has one
+        // clicking the wrong button) — same "server wins" case the signin
+        // page handles, so this needs the same check.
+        if (user.locale !== currentLocale) {
+          router.push("/", { locale: user.locale });
+        } else {
+          router.push("/");
+        }
+      } catch (err) {
+        setError(
+          err instanceof ApiError && err.status === 409
+            ? t("errorGoogleAccountExists")
+            : t("errorGeneric"),
+        );
       }
-    } catch (err) {
-      setError(
-        err instanceof ApiError && err.status === 409
-          ? t("errorGoogleAccountExists")
-          : t("errorGeneric"),
-      );
-      setSubmitting(false);
-    }
+    });
   }
 
   return (

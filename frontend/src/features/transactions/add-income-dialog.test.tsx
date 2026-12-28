@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { listCategoriesAction } from "@/features/categories/actions";
@@ -105,9 +105,9 @@ describe("AddIncomeDialog", () => {
     });
     expect(mockRefresh).toHaveBeenCalled();
 
-    expect(
-      screen.queryByRole("button", { name: "ADD" }),
-    ).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
   });
 
   it("keep adding clears description/amount but keeps date/category, and shows an ack", async () => {
@@ -128,20 +128,35 @@ describe("AddIncomeDialog", () => {
     expect(screen.getByRole("button", { name: "ADD" })).toBeInTheDocument();
   });
 
-  it("shows the backend's error message inline and keeps the dialog open on failure", async () => {
-    vi.mocked(createTransactionAction).mockResolvedValue({
-      ok: false,
-      message: "request failed",
-    } as never);
-    const user = await openDialog();
+  // It used to show the backend's own message, which is always in English.
+  it.each([
+    [
+      "the backend refuses it",
+      () =>
+        Promise.resolve({
+          ok: false as const,
+          code: "unknown" as const,
+          message: "request failed",
+        }),
+    ],
+    ["there's no connection", () => Promise.reject(new Error("offline"))],
+  ])(
+    "keeps the dialog open with a translated error when %s",
+    async (_, failure) => {
+      vi.mocked(createTransactionAction).mockImplementation(failure);
+      const user = await openDialog();
 
-    await user.type(screen.getByLabelText("NAME"), "Freelance work");
-    await user.type(screen.getByLabelText("AMOUNT"), "500");
-    await user.click(screen.getByRole("combobox"));
-    await user.click(await screen.findByText("Salary"));
-    await user.click(screen.getByRole("button", { name: "ADD" }));
+      await user.type(screen.getByLabelText("NAME"), "Freelance work");
+      await user.type(screen.getByLabelText("AMOUNT"), "500");
+      await user.click(screen.getByRole("combobox"));
+      await user.click(await screen.findByText("Salary"));
+      await user.click(screen.getByRole("button", { name: "ADD" }));
 
-    expect(await screen.findByText("request failed")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "ADD" })).toBeInTheDocument();
-  });
+      expect(
+        await screen.findByText("Something went wrong. Please try again."),
+      ).toBeInTheDocument();
+      expect(screen.getByLabelText("NAME")).toHaveValue("Freelance work");
+      expect(screen.getByRole("button", { name: "ADD" })).toBeInTheDocument();
+    },
+  );
 });

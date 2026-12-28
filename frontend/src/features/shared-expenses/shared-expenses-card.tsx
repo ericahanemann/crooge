@@ -1,16 +1,18 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useState, useTransition } from "react";
+import { type ReactNode, useState, useTransition } from "react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { Disclosure } from "@/components/disclosure";
 import { useAuth } from "@/features/auth/auth-provider";
 import { usePathname, useRouter } from "@/i18n/navigation";
+import { attempt } from "@/lib/attempt";
 import { fmtCurrency } from "@/lib/format";
 import type {
   SharedExpense,
   SharedExpenseBalance,
-  SharedExpenseDirection,
-  SharedExpensesPage,
+  SharedExpenseList,
+  SharedExpenseSide,
 } from "@/lib/types";
 import {
   declineShareAction,
@@ -20,8 +22,7 @@ import {
   type ShareActionResult,
   undoPaymentAction,
 } from "./actions";
-import { CollapsibleGroup } from "./collapsible-group";
-import type { ShareErrorCode } from "./errors";
+import { FAILED_REQUEST, needsRefresh, type ShareErrorCode } from "./errors";
 import { MAX_PAGE_SIZE, PAID_PAGE_STEP } from "./pagination";
 import { ResendShareDialog } from "./resend-share-dialog";
 import { type SettleMode, SettleShareDialog } from "./settle-share-dialog";
@@ -36,18 +37,13 @@ type DialogKind = SettleMode | "decline" | "resend" | "drop" | "undo";
 /**
  * @prop balances - totals per person; only those with something due in this
  *   direction are shown
- * @prop due - what can be settled now. For `owed_by_me` it also has the
- *   shares someone marked as received, whose expense the user can still add
- * @prop declined - only passed for `owed_to_me`: it's the owner who has to
+ * @prop declined - only passed for `owedToMe`: it's the owner who has to
  *   answer a declined share
  */
-interface SharedExpensesCardProps {
-  direction: SharedExpenseDirection;
+interface SharedExpensesCardProps extends SharedExpenseSide {
+  direction: "owedByMe" | "owedToMe";
   balances: SharedExpenseBalance[];
-  due: SharedExpensesPage;
-  upcoming: SharedExpensesPage;
-  paid: SharedExpensesPage;
-  declined?: SharedExpensesPage;
+  declined?: SharedExpenseList;
 }
 
 /** One side of the shared expenses on the Friends page: what the user owes, or what they're owed. */
@@ -65,17 +61,20 @@ export function SharedExpensesCard({
   const currency = user?.currency ?? "BRL";
   const router = useRouter();
   const pathname = usePathname();
+  // Outlives `dialogOpen`, so the dialog keeps its content while its close
+  // animation plays.
   const [dialog, setDialog] = useState<{
     kind: DialogKind;
     share: SharedExpense;
   } | null>(null);
+  const [dialogOpen, setDialogOpen] = useState(false);
   const [rowError, setRowError] = useState<{
     id: string;
     code: ShareErrorCode;
   } | null>(null);
   const [pending, startTransition] = useTransition();
 
-  const owedByMe = direction === "owed_by_me";
+  const owedByMe = direction === "owedByMe";
   const people = balances
     .map((b) => ({
       user: b.user,
@@ -87,6 +86,7 @@ export function SharedExpensesCard({
   const open = (kind: DialogKind, share: SharedExpense) => () => {
     setRowError(null);
     setDialog({ kind, share });
+    setDialogOpen(true);
   };
 
   /** For the actions that go through without a dialog. */
@@ -98,19 +98,15 @@ export function SharedExpensesCard({
     () => {
       setRowError(null);
       startTransition(async () => {
-        const result = await action(share.id);
-        if (!result.ok) setRowError({ id: share.id, code: result.code });
-        router.refresh();
+        const result = await attempt(action(share.id), FAILED_REQUEST);
+        // In one transition, so the button stays disabled until the
+        // refreshed list shows up.
+        startTransition(() => {
+          if (!result.ok) setRowError({ id: share.id, code: result.code });
+          if (needsRefresh(result)) router.refresh();
+        });
       });
     };
-
-  async function confirm(result: Promise<ShareActionResult>) {
-    const settled = await result;
-    router.refresh();
-    return settled.ok
-      ? { ok: true as const }
-      : { ok: false as const, message: t(`errors.${settled.code}`) };
-  }
 
   const errorFor = (share: SharedExpense) =>
     rowError?.id === share.id && (
@@ -211,10 +207,10 @@ export function SharedExpensesCard({
           )}
         </ul>
       )}
-      <MoreCount page={due} />
+      <MoreCount list={due} />
 
       {upcoming.total > 0 && (
-        <CollapsibleGroup title={t("upcoming", { count: upcoming.total })}>
+        <FoldedList title={t("upcoming", { count: upcoming.total })}>
           <ul>
             {upcoming.items.map((share) => (
               <SharedExpenseRow key={share.id} share={share}>
@@ -226,12 +222,12 @@ export function SharedExpensesCard({
               </SharedExpenseRow>
             ))}
           </ul>
-          <MoreCount page={upcoming} />
-        </CollapsibleGroup>
+          <MoreCount list={upcoming} />
+        </FoldedList>
       )}
 
       {paid.total > 0 && (
-        <CollapsibleGroup title={t("paid", { count: paid.total })}>
+        <FoldedList title={t("paid", { count: paid.total })}>
           <ul>
             {paid.items.map((share) => (
               <SharedExpenseRow
@@ -264,13 +260,13 @@ export function SharedExpensesCard({
               </SharedExpenseRow>
             ))}
           </ul>
-          {paid.items.length < paid.total && paid.pageSize < MAX_PAGE_SIZE && (
+          {paid.items.length < Math.min(paid.total, MAX_PAGE_SIZE) && (
             <ShareAction
               onClick={() =>
                 router.replace(
                   {
                     pathname,
-                    query: { paid: paid.pageSize + PAID_PAGE_STEP },
+                    query: { paid: paid.items.length + PAID_PAGE_STEP },
                   },
                   { scroll: false },
                 )
@@ -279,82 +275,117 @@ export function SharedExpensesCard({
               {t("loadMore")}
             </ShareAction>
           )}
-        </CollapsibleGroup>
+        </FoldedList>
       )}
 
       {dialog && dialogShare && dialogValues && (
-        <>
-          {(dialog.kind === "pay" ||
-            dialog.kind === "receive" ||
-            dialog.kind === "expense") && (
-            <SettleShareDialog
-              mode={dialog.kind}
-              share={dialogShare}
-              onClose={() => setDialog(null)}
-            />
-          )}
-          {dialog.kind === "resend" && (
-            <ResendShareDialog
-              share={dialogShare}
-              onClose={() => setDialog(null)}
-            />
-          )}
-          {dialog.kind === "decline" && (
-            <ConfirmDialog
-              open
-              onOpenChange={(next) => !next && setDialog(null)}
-              title={t("declineTitle")}
-              description={t(
-                dialogShare.installmentTotal
-                  ? "declineInstallmentDescription"
-                  : "declineDescription",
-                dialogValues,
-              )}
-              confirmLabel={t("decline")}
-              cancelLabel={t("cancel")}
-              onConfirm={() => confirm(declineShareAction(dialogShare.id))}
-            />
-          )}
-          {dialog.kind === "drop" && (
-            <ConfirmDialog
-              open
-              onOpenChange={(next) => !next && setDialog(null)}
-              title={t("dropTitle")}
-              description={t(
-                dialogShare.installmentTotal
-                  ? "dropInstallmentDescription"
-                  : "dropDescription",
-                dialogValues,
-              )}
-              confirmLabel={t("drop")}
-              cancelLabel={t("cancel")}
-              onConfirm={() => confirm(dropShareAction(dialogShare.id))}
-            />
-          )}
-          {dialog.kind === "undo" && (
-            <ConfirmDialog
-              open
-              onOpenChange={(next) => !next && setDialog(null)}
-              title={t("undoTitle")}
-              description={t(
-                owedByMe ? "undoFriendDescription" : "undoOwnerDescription",
-                dialogValues,
-              )}
-              confirmLabel={t("undo")}
-              cancelLabel={t("cancel")}
-              onConfirm={() => confirm(undoPaymentAction(dialogShare.id))}
-            />
-          )}
-        </>
+        <ShareDialog
+          // A new one each time, even if the last is still fading out.
+          key={`${dialog.kind}-${dialog.share.id}`}
+          kind={dialog.kind}
+          share={dialogShare}
+          values={dialogValues}
+          owedByMe={owedByMe}
+          open={dialogOpen}
+          onOpenChange={setDialogOpen}
+        />
       )}
     </section>
   );
 }
 
-/** Says so when there are more shares than one page holds, rather than leaving them out silently. */
-function MoreCount({ page }: { page: SharedExpensesPage }) {
+/** Shares that need nothing from the user right now. */
+function FoldedList({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <Disclosure
+      title={title}
+      className="mt-2 border-t border-border pt-2"
+      triggerClassName="rounded-md py-1 font-karantina text-2xl tracking-wide uppercase text-muted-foreground hover:text-foreground transition-colors"
+    >
+      {children}
+    </Disclosure>
+  );
+}
+
+function ShareDialog({
+  kind,
+  share,
+  values,
+  owedByMe,
+  open,
+  onOpenChange,
+}: {
+  kind: DialogKind;
+  share: SharedExpense;
+  /** What the texts mention. */
+  values: { name: string; description: string; amount: string };
+  owedByMe: boolean;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
   const t = useTranslations("sharedExpenses");
-  const more = page.total - page.items.length;
+  const router = useRouter();
+  const dialog = { open, onOpenChange };
+
+  if (kind === "pay" || kind === "receive" || kind === "expense") {
+    return <SettleShareDialog mode={kind} share={share} {...dialog} />;
+  }
+  if (kind === "resend") return <ResendShareDialog share={share} {...dialog} />;
+
+  const isInstallment = share.installmentTotal !== undefined;
+  const { title, description, confirm, action } = {
+    decline: {
+      title: "declineTitle",
+      description: isInstallment
+        ? "declineInstallmentDescription"
+        : "declineDescription",
+      confirm: "decline",
+      action: declineShareAction,
+    },
+    drop: {
+      title: "dropTitle",
+      description: isInstallment
+        ? "dropInstallmentDescription"
+        : "dropDescription",
+      confirm: "drop",
+      action: dropShareAction,
+    },
+    undo: {
+      title: "undoTitle",
+      description: owedByMe ? "undoFriendDescription" : "undoOwnerDescription",
+      confirm: "undo",
+      action: undoPaymentAction,
+    },
+  }[kind];
+
+  return (
+    <ConfirmDialog
+      {...dialog}
+      title={t(title)}
+      description={t(description, values)}
+      confirmLabel={t(confirm)}
+      cancelLabel={t("cancel")}
+      onConfirm={async () => {
+        const result = await action(share.id);
+        if (needsRefresh(result)) router.refresh();
+        return result.ok
+          ? { ok: true }
+          : { ok: false, message: t(`errors.${result.code}`) };
+      }}
+    />
+  );
+}
+
+/** Says so when there are more shares than the list holds, rather than leaving them out silently. */
+function MoreCount({ list }: { list: SharedExpenseList }) {
+  const t = useTranslations("sharedExpenses");
+  const more = list.total - list.items.length;
   if (more <= 0) return null;
   return (
     <p className="font-sans text-sm text-muted-foreground">

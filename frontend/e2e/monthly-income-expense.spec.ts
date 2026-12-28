@@ -28,6 +28,8 @@ test("adding a one-time income and a one-time expense updates the monthly summar
   await page.getByText("FOOD").click();
   await page.getByRole("button", { name: "ADD", exact: true }).click();
 
+  // "Groceries" is also a category, listed in the dialog while it fades out.
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByText("Groceries")).toBeVisible();
   await expect(page.getByText("-R$150,00")).toBeVisible();
   // balance = 1000 - 150

@@ -3,7 +3,7 @@
 import { Check, Pencil, Plus, Tag, Trash2, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type React from "react";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/select";
 import type { Category } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import type { CategoryActionResult } from "./actions";
 import {
   CATEGORY_ICON_KEYS,
   CATEGORY_ICONS,
@@ -23,16 +24,20 @@ import {
 /**
  * @prop value - selected category id, or `null` if none chosen yet. Controlled — state lives in the parent dialog.
  * @prop categories - the caller's full category list, pre-scoped to the relevant kind (every category is a real per-user row — seeded starters and user-created ones alike, no built-in/custom split).
- * @prop onAdd - called with a trimmed label + icon key when the user confirms a new category; resolves to the created `Category` on success, `null` on failure (e.g. a duplicate label) — the parent owns the actual create request and its own `categories` state.
- * @prop onEdit - called with `(id, newLabel, newIcon)` when the user confirms a rename/re-icon; resolves to whether it succeeded.
+ * @prop onAdd - called with a trimmed label + icon key when the user confirms a new category; resolves to the created category, or to why it failed — the parent owns the actual create request and its own `categories` state.
+ * @prop onEdit - called with `(id, newLabel, newIcon)` when the user confirms a rename/re-icon; resolves like `onAdd`.
  * @prop onDelete - called with the category `id` when the user deletes it. The parent removes it from its own state (and clears `value` if it was selected).
  */
 interface CategorySelectProps {
   value: string | null;
   onChange: (id: string) => void;
   categories: Category[];
-  onAdd: (label: string, icon: string) => Promise<Category | null>;
-  onEdit: (id: string, label: string, icon: string) => Promise<boolean>;
+  onAdd: (label: string, icon: string) => Promise<CategoryActionResult>;
+  onEdit: (
+    id: string,
+    label: string,
+    icon: string,
+  ) => Promise<CategoryActionResult>;
   onDelete: (id: string) => Promise<void>;
 }
 
@@ -63,7 +68,7 @@ export function CategorySelect({
   const [label, setLabel] = useState("");
   const [selectedIcon, setSelectedIcon] = useState(DEFAULT_ICON_KEY);
   const [error, setError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
+  const [submitting, startSubmitting] = useTransition();
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const selected = categories.find((c) => c.id === value) ?? null;
@@ -97,31 +102,26 @@ export function CategorySelect({
     setError(null);
   }
 
-  async function handleConfirmInline() {
+  function handleConfirmInline() {
     const trimmed = label.trim();
     if (!trimmed) return;
-    setSubmitting(true);
-    setError(null);
 
-    if (editingId) {
-      const ok = await onEdit(editingId, trimmed, selectedIcon);
-      setSubmitting(false);
-      if (!ok) {
-        setError(t("dialogs.common.categoryDuplicate"));
+    startSubmitting(async () => {
+      setError(null);
+      const result = editingId
+        ? await onEdit(editingId, trimmed, selectedIcon)
+        : await onAdd(trimmed, selectedIcon);
+      if (!result.ok) {
+        setError(
+          result.code === "duplicate"
+            ? t("dialogs.common.categoryDuplicate")
+            : t("dialogs.common.errorGeneric"),
+        );
         return;
       }
+      if (!editingId) onChange(result.category.id);
       handleCancelInline();
-      return;
-    }
-
-    const created = await onAdd(trimmed, selectedIcon);
-    setSubmitting(false);
-    if (!created) {
-      setError(t("dialogs.common.categoryDuplicate"));
-      return;
-    }
-    onChange(created.id);
-    handleCancelInline();
+    });
   }
 
   async function handleDelete(e: React.SyntheticEvent, category: Category) {
@@ -158,6 +158,7 @@ export function CategorySelect({
             size="icon-sm"
             className="shrink-0 cursor-pointer"
             disabled={submitting}
+            aria-label={t("dialogs.common.confirmCategory")}
             onClick={handleConfirmInline}
           >
             <Check size={16} />
@@ -168,6 +169,7 @@ export function CategorySelect({
             size="icon-sm"
             className="shrink-0 cursor-pointer"
             disabled={submitting}
+            aria-label={t("dialogs.common.cancelCategory")}
             onClick={handleCancelInline}
           >
             <X size={16} />

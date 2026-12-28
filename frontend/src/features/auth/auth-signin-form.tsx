@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { resolveStarterCategories } from "@/features/categories/categories";
@@ -25,7 +25,7 @@ export function AuthSigninForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
+  const [submitting, startSubmitting] = useTransition();
 
   // "Server wins": if the account's stored locale differs from whatever
   // locale this browser happened to land the signin page in, navigate
@@ -39,46 +39,44 @@ export function AuthSigninForm() {
     }
   }
 
-  async function handleSubmit(e: React.FormEvent) {
+  function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setError(null);
-    setSubmitting(true);
-
-    try {
-      const user = await login(email, password);
-      redirectToLocale(user.locale);
-    } catch (err) {
-      setError(
-        err instanceof ApiError && err.status === 401
-          ? t("errorInvalidCredentials")
-          : t("errorGeneric"),
-      );
-      setSubmitting(false);
-    }
+    startSubmitting(async () => {
+      setError(null);
+      try {
+        const user = await login(email, password);
+        redirectToLocale(user.locale);
+      } catch (err) {
+        setError(
+          err instanceof ApiError && err.status === 401
+            ? t("errorInvalidCredentials")
+            : t("errorGeneric"),
+        );
+      }
+    });
   }
 
-  async function handleGoogleToken(idToken: string) {
-    setError(null);
-    setSubmitting(true);
-
-    try {
-      // Also carries starter categories, in case this sign-in from the
-      // signin page turns out to create a brand-new account rather than
-      // signing into an existing one — "Sign in with Google" and "Sign up
-      // with Google" are the same backend call either way.
-      const user = await loginWithGoogle(
-        idToken,
-        resolveStarterCategories(tRoot),
-      );
-      redirectToLocale(user.locale);
-    } catch (err) {
-      setError(
-        err instanceof ApiError && err.status === 409
-          ? t("errorGoogleAccountExists")
-          : t("errorGeneric"),
-      );
-      setSubmitting(false);
-    }
+  function handleGoogleToken(idToken: string) {
+    startSubmitting(async () => {
+      setError(null);
+      try {
+        // Also carries starter categories, in case this sign-in from the
+        // signin page turns out to create a brand-new account rather than
+        // signing into an existing one — "Sign in with Google" and "Sign up
+        // with Google" are the same backend call either way.
+        const user = await loginWithGoogle(
+          idToken,
+          resolveStarterCategories(tRoot),
+        );
+        redirectToLocale(user.locale);
+      } catch (err) {
+        setError(
+          err instanceof ApiError && err.status === 409
+            ? t("errorGoogleAccountExists")
+            : t("errorGeneric"),
+        );
+      }
+    });
   }
 
   return (
