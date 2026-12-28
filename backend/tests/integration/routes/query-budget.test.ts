@@ -125,30 +125,32 @@ describe("query budget of hot read paths", () => {
     ).toBe(true);
   });
 
-  it("GET /shared-expenses and its summary answer in a fixed number of queries, however many shares and people there are", async () => {
+  it("GET /shared-expenses answers in a fixed number of queries, however many shares and people there are", async () => {
     async function userWithDebts(count: number) {
       const user = await createTestUser();
       for (let i = 0; i < count; i++) {
-        const owner = await createTestUser();
-        const expense = await createTestTransaction(owner.id, {
+        const other = await createTestUser();
+        const theirs = await createTestTransaction(other.id, {
           date: utc(2026, 3, i + 1),
         });
-        await createTestSharedExpense(expense, user.id);
+        const mine = await createTestTransaction(user.id, {
+          date: utc(2026, 3, i + 1),
+        });
+        await createTestSharedExpense(theirs, user.id);
+        await createTestSharedExpense(mine, other.id, { status: "PAID" });
       }
       return user;
     }
-    const one = await userWithDebts(1);
-    const five = await userWithDebts(5);
+    const url = "/api/v1/shared-expenses";
+    const one = await get((await userWithDebts(1)).id, url);
+    const five = await get((await userWithDebts(5)).id, url);
 
-    for (const url of [
-      "/api/v1/shared-expenses?direction=owed_by_me",
-      "/api/v1/shared-expenses/summary",
-    ]) {
-      const withOne = await get(one.id, url);
-      const withFive = await get(five.id, url);
-      expect(withFive.queries).toBe(withOne.queries);
-      expect(withFive.body.items ?? withFive.body).toHaveLength(5);
-    }
+    // The lists and totals, then what they all refer to, looked up once.
+    expect(one.queries).toBe(15);
+    expect(five.queries).toBe(15);
+    expect(five.body.balances).toHaveLength(5);
+    expect(five.body.owedByMe.due.items).toHaveLength(5);
+    expect(five.body.owedToMe.paid.items).toHaveLength(5);
   });
 
   it("GET /transactions catches up overdue bills in a fixed number of queries, however many are overdue", async () => {

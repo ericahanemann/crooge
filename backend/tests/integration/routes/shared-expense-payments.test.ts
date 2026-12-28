@@ -63,13 +63,13 @@ async function onlyShare() {
   return prisma.sharedExpense.findFirstOrThrow();
 }
 
+async function overview(userId: string) {
+  const response = await request(userId, "GET", "/shared-expenses");
+  return response.json();
+}
+
 async function friendExpenseState(friendId: string) {
-  const response = await request(
-    friendId,
-    "GET",
-    "/shared-expenses?direction=owed_by_me&view=paid",
-  );
-  return response.json().items[0]?.friendExpense;
+  return (await overview(friendId)).owedByMe.paid.items[0]?.friendExpense;
 }
 
 async function monthSummary(userId: string) {
@@ -143,16 +143,11 @@ describe("shared expenses: payments", () => {
       const { owner, friend, pay } = await dinner();
       await pay();
 
-      for (const [userId, direction] of [
-        [friend.id, "owed_by_me"],
-        [owner.id, "owed_to_me"],
+      for (const [userId, side] of [
+        [friend.id, "owedByMe"],
+        [owner.id, "owedToMe"],
       ] as const) {
-        const response = await request(
-          userId,
-          "GET",
-          `/shared-expenses?direction=${direction}&view=paid`,
-        );
-        const [item] = response.json().items;
+        const [item] = (await overview(userId))[side].paid.items;
         expect(item).toMatchObject({
           status: "paid",
           paidOn: "2026-05-19",
@@ -254,14 +249,10 @@ describe("shared expenses: payments", () => {
       expect(await settlements()).toMatchObject([
         { userId: owner.id, type: "INCOME" },
       ]);
-      const due = await request(
-        friend.id,
-        "GET",
-        "/shared-expenses?direction=owed_by_me",
-      );
-      expect(due.json().items).toMatchObject([
-        { status: "paid", friendExpense: "suggested", canUndo: false },
-      ]);
+      expect((await overview(friend.id)).owedByMe.due).toMatchObject({
+        items: [{ status: "paid", friendExpense: "suggested", canUndo: false }],
+        total: 1,
+      });
       const me = await request(friend.id, "GET", "/me");
       expect(me.json().pendingSharedExpenses).toBe(1);
     });
