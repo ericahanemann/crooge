@@ -21,11 +21,20 @@ const friend: Friendship = {
     avatarUrl: null,
   },
   sameCurrency: true,
+  sharedEnvelopes: [],
   createdAt: "2026-01-01T00:00:00.000Z",
 };
 
-async function openRemove(unpaidCounts: Record<string, number>) {
-  render(<FriendsCard friends={[friend]} unpaidCounts={unpaidCounts} />);
+async function openRemove(
+  unpaidCounts: Record<string, number>,
+  sharedEnvelopes: string[] = [],
+) {
+  render(
+    <FriendsCard
+      friends={[{ ...friend, sharedEnvelopes }]}
+      unpaidCounts={unpaidCounts}
+    />,
+  );
   await userEvent.click(screen.getByRole("button", { name: "Remove friend" }));
 }
 
@@ -40,5 +49,13 @@ describe("FriendsCard", () => {
   it("doesn't mention them when there are none", async () => {
     await openRemove({ "user-bia": 2 });
     expect(screen.queryByText(/unpaid shared/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/save together/)).not.toBeInTheDocument();
+  });
+
+  it("warns that shared envelopes go on", async () => {
+    await openRemove({}, ["Trip", "House"]);
+    expect(
+      screen.getByText(/still save together in Trip, House.*leaves them/),
+    ).toBeInTheDocument();
   });
 });

@@ -8,6 +8,7 @@ import {
   MAX_PASSWORD_LENGTH,
 } from "../../../http/schemas/common.ts";
 import { prisma } from "../../../lib/prisma.ts";
+import { leaveEverything } from "../../envelopes/sharing.ts";
 import {
   clearFailedAttempts,
   isLockedOut,
@@ -35,6 +36,8 @@ const deleteMeBodySchema = z
  * FKs allow; one `$transaction` so a mid-way failure leaves nothing
  * half-deleted:
  *
+ * 0. Shared envelopes and invitations: the user leaves them all, so the other
+ *    people go on without them (see `envelopes/sharing.ts`)
  * 1. `SharedExpense`, on either side (references both people as `User`). The
  *    income or expense a payment created in the *other* person's account
  *    stays, and becomes an ordinary transaction they can edit: its
@@ -112,24 +115,25 @@ export async function deleteMe(app: FastifyInstance) {
       // token alone is sufficient, same trust level as every other
       // authenticated `PATCH /me*` field.
 
-      await prisma.$transaction([
-        prisma.sharedExpense.deleteMany({
+      await prisma.$transaction(async (tx) => {
+        await leaveEverything(tx, userId);
+        await tx.sharedExpense.deleteMany({
           where: { OR: [{ ownerId: userId }, { friendId: userId }] },
-        }),
-        prisma.transaction.deleteMany({ where: { userId } }),
-        prisma.creditCardBill.deleteMany({
+        });
+        await tx.transaction.deleteMany({ where: { userId } });
+        await tx.creditCardBill.deleteMany({
           where: { creditCard: { userId } },
-        }),
-        prisma.recurringSeries.deleteMany({ where: { userId } }),
-        prisma.creditCardSchedule.deleteMany({
+        });
+        await tx.recurringSeries.deleteMany({ where: { userId } });
+        await tx.creditCardSchedule.deleteMany({
           where: { creditCard: { userId } },
-        }),
-        prisma.creditCard.deleteMany({ where: { userId } }),
-        prisma.envelope.deleteMany({ where: { userId } }),
-        prisma.category.deleteMany({ where: { userId } }),
-        prisma.refreshToken.deleteMany({ where: { userId } }),
-        prisma.user.delete({ where: { id: userId } }),
-      ]);
+        });
+        await tx.creditCard.deleteMany({ where: { userId } });
+        await tx.envelope.deleteMany({ where: { userId } });
+        await tx.category.deleteMany({ where: { userId } });
+        await tx.refreshToken.deleteMany({ where: { userId } });
+        await tx.user.delete({ where: { id: userId } });
+      });
 
       return reply.status(204).send();
     },

@@ -65,3 +65,39 @@ test("money put into an envelope leaves the balance without being spent, and com
     page.getByRole("button", { name: "ARCHIVED (1)" }),
   ).toBeVisible();
 });
+
+test("an envelope that follows the CDI grows by itself, and pays its tax on the way out", async ({
+  page,
+}) => {
+  await signUpAndLand(page);
+  const longAgo = new Date(Date.now() - 200 * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+
+  await page.goto("/savings");
+  await page.getByRole("button", { name: "+ NEW ENVELOPE" }).click();
+  await page.getByLabel("NAME").fill("Emergency fund");
+  await page.getByLabel("ALREADY SAVED").fill("10000");
+  await page.getByLabel("AS OF").fill(longAgo);
+  await page.getByLabel("% OF CDI").fill("110");
+  await page.getByRole("button", { name: "CREATE" }).click();
+  // Money from 200 days ago is already several months of history.
+  await expect(page.getByText("LAST 12 MONTHS")).toBeVisible();
+  await page.getByRole("link", { name: "Emergency fund" }).click();
+
+  await expect(page.getByText("Estimated, before taxes")).toBeVisible();
+  await expect(page.getByText(/110% of CDI · CDI at .+% a year/)).toBeVisible();
+  await expect(page.getByText("YIELD", { exact: true }).first()).toBeVisible();
+
+  await page.getByRole("button", { name: "TAKE OUT" }).click();
+  await page.getByLabel("AMOUNT").fill("1000");
+  await expect(page.getByText(/more goes to taxes/)).toBeVisible();
+  await page.getByRole("button", { name: "SAVE" }).click();
+
+  // The tax left the envelope, and only the 1000 reached the month.
+  await expect(page.getByText("ESTIMATED TAX")).toBeVisible();
+  await page.goto("/monthly");
+  await expect(page.getByRole("link", { name: /^FROM SAVINGS/ })).toContainText(
+    "R$1.000,00",
+  );
+});

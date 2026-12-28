@@ -64,7 +64,7 @@ src/
     profile/
   components/          # generic UI with no domain or session knowledge
     ui/                #   shadcn/Base UI primitives (vendored, unlinted)
-    *.tsx              #   confirm-dialog, disclosure, money-input, status-page-card
+    *.tsx              #   confirm-dialog, disclosure, money-input, month-bars, status-page-card
   server/              # server-only infrastructure: backend-fetch.ts, session.ts (httpOnly cookies)
   lib/                 # plain shared code, safe on either side:
     types.ts           #   hand-written mirror of backend response and input shapes

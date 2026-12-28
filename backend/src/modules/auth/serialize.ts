@@ -40,5 +40,6 @@ export function serializeMe(user: MeSource, pending: PendingCounts) {
     hasGoogleAccount: user.googleId !== null,
     pendingFriendRequests: pending.pendingFriendRequests,
     pendingSharedExpenses: pending.pendingSharedExpenses,
+    pendingEnvelopeInvites: pending.pendingEnvelopeInvites,
   };
 }

@@ -240,6 +240,7 @@ describe("EditTransactionDialog", () => {
       direction: "sent",
       user: { ...user, email: `${user.id}@example.com` },
       sameCurrency: true,
+      sharedEnvelopes: [],
       createdAt: "2026-01-01T00:00:00.000Z",
     });
     const share = (

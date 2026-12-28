@@ -11,7 +11,7 @@ export function TotalsBreakdown({
   currency: string;
 }) {
   const t = useTranslations("savings");
-  const { deposited, withdrawn, yielded } = totals;
+  const { deposited, withdrawn, yielded, taxed } = totals;
   // A new envelope, or none at all.
   if (deposited === 0 && yielded === 0) return null;
 
@@ -22,6 +22,7 @@ export function TotalsBreakdown({
     { label: t("deposited"), value: fmtCurrency(deposited, currency) },
     withdrawn !== 0 && { label: t("withdrawn"), value: signed(-withdrawn) },
     yielded !== 0 && { label: t("yielded"), value: signed(yielded) },
+    taxed !== 0 && { label: t("taxed"), value: signed(-taxed) },
   ].filter((line) => line !== false);
 
   return (

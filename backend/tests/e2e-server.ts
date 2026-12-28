@@ -14,6 +14,15 @@ import { startTestDatabase } from "./setup/testcontainers-db.ts";
  */
 await startTestDatabase();
 
+// The journeys follow envelopes that yield, and shouldn't depend on the
+// Central Bank's API being up. The migrations already bring every rate until
+// they were written, and with nothing newer the app repeats the last one.
+const realFetch = globalThis.fetch;
+globalThis.fetch = async (input, init) =>
+  String(input).startsWith("https://api.bcb.gov.br/")
+    ? new Response("{}", { status: 404 })
+    : realFetch(input, init);
+
 const { app } = await import("../src/app.ts");
 const { env } = await import("../src/env/index.ts");
 

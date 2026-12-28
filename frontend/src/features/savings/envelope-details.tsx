@@ -6,11 +6,14 @@ import { fmtCurrency } from "@/lib/format";
 import { EntriesCard } from "./entries-card";
 import { EnvelopeMenu, EnvelopeMoneyActions } from "./envelope-actions";
 import { GoalBar } from "./goal-bar";
+import { MembersList } from "./members-list";
+import { PartSummary } from "./part-summary";
 import { getEnvelope } from "./queries";
 import { SavingsOverview } from "./savings-overview";
-import { TotalsBreakdown } from "./totals-breakdown";
 
-/** One envelope: what's in it, what can be done with it, and its history. An id that doesn't lead anywhere shows every envelope instead. */
+/** One envelope: what's in it, what can be done with it, and its history. A shared one
+ * keeps what's everyone's and the user's own part in separate cards, since
+ * the buttons only ever change the latter. An id that doesn't lead anywhere shows every envelope instead. */
 export async function EnvelopeDetails({
   id,
   entriesPageSize,
@@ -24,6 +27,21 @@ export async function EnvelopeDetails({
     getProfile(),
   ]);
   if (!envelope) return <SavingsOverview />;
+
+  const { shared } = envelope;
+  const goal = envelope.goal && (
+    <GoalBar
+      available={(shared ?? envelope).available}
+      goal={envelope.goal}
+      currency={currency}
+      detailed
+    />
+  );
+  const actions = (
+    <div className="mt-3">
+      <EnvelopeMoneyActions envelope={envelope} />
+    </div>
+  );
 
   return (
     <div className="space-y-5">
@@ -49,22 +67,37 @@ export async function EnvelopeDetails({
           </div>
           <EnvelopeMenu envelope={envelope} />
         </div>
-        <p className="font-sans text-5xl font-bold text-highlight">
-          {fmtCurrency(envelope.total, currency)}
-        </p>
-        <TotalsBreakdown totals={envelope} currency={currency} />
-        {envelope.goal && (
-          <GoalBar
-            total={envelope.total}
-            goal={envelope.goal}
-            currency={currency}
-            detailed
-          />
+        {shared ? (
+          <>
+            <div className="font-sans">
+              <p className="text-5xl font-bold text-highlight">
+                {fmtCurrency(shared.total, currency)}
+              </p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {t("share.together")}
+              </p>
+            </div>
+            {goal}
+            <MembersList envelopeId={envelope.id} shared={shared} />
+          </>
+        ) : (
+          <>
+            <PartSummary envelope={envelope} currency={currency} />
+            {goal}
+            {actions}
+          </>
         )}
-        <div className="mt-3">
-          <EnvelopeMoneyActions envelope={envelope} />
-        </div>
       </section>
+
+      {shared && (
+        <section className="flex flex-col gap-3.5 rounded-xl border border-border bg-card p-5">
+          <h2 className="font-karantina text-2xl tracking-wide uppercase">
+            {t("share.yourPart")}
+          </h2>
+          <PartSummary envelope={envelope} currency={currency} isPart />
+          {actions}
+        </section>
+      )}
 
       <EntriesCard envelope={envelope} />
     </div>

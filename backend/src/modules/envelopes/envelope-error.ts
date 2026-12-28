@@ -33,6 +33,54 @@ export const insufficientFunds = () =>
     "insufficient_funds",
   );
 
+export const envelopeShared = () =>
+  new EnvelopeError(
+    409,
+    "a shared envelope can't be archived",
+    "envelope_shared",
+  );
+
+export const notManager = () =>
+  new EnvelopeError(
+    409,
+    "only whoever manages the shared envelope can do this",
+    "not_manager",
+  );
+
+export const tooManyPeople = () =>
+  new EnvelopeError(
+    422,
+    "too many people in one shared envelope",
+    "too_many_people",
+  );
+
+export const memberNotFound = () =>
+  new EnvelopeError(404, "nobody with this id in the envelope");
+
+export const inviteNotFound = () =>
+  new EnvelopeError(404, "invitation not found");
+
+export const cdiUnavailable = () =>
+  new EnvelopeError(
+    503,
+    "the CDI rates this envelope needs couldn't be loaded",
+    "cdi_unavailable",
+  );
+
+export const cdiRequiresBrl = () =>
+  new EnvelopeError(
+    409,
+    "only an account in BRL can follow the CDI",
+    "cdi_requires_brl",
+  );
+
+export const emptiedLater = () =>
+  new EnvelopeError(
+    409,
+    "everything was taken out of the envelope after that deposit",
+    "emptied_later",
+  );
+
 export const envelopeTooLarge = () =>
   new EnvelopeError(
     422,

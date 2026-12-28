@@ -1,3 +1,5 @@
+import { EnvelopeInvitesCard } from "@/features/savings/envelope-invites-card";
+import { getEnvelopeInvites } from "@/features/savings/queries";
 import { getSharedExpenses } from "@/features/shared-expenses/queries";
 import { SharedExpensesCard } from "@/features/shared-expenses/shared-expenses-card";
 import { FriendsCard } from "./friends-card";
@@ -18,10 +20,12 @@ export async function FriendsSections({
 }: {
   paidPageSize: number;
 }) {
-  const [friendships, { balances, owedByMe, owedToMe }] = await Promise.all([
-    getFriendships(),
-    getSharedExpenses(paidPageSize),
-  ]);
+  const [friendships, { balances, owedByMe, owedToMe }, envelopeInvites] =
+    await Promise.all([
+      getFriendships(),
+      getSharedExpenses(paidPageSize),
+      getEnvelopeInvites(),
+    ]);
 
   const pending = friendships.filter((f) => f.status === "pending");
   const accepted = friendships.filter((f) => f.status === "accepted");
@@ -36,6 +40,7 @@ export async function FriendsSections({
         incoming={pending.filter((f) => f.direction === "received")}
         sent={pending.filter((f) => f.direction === "sent")}
       />
+      <EnvelopeInvitesCard invites={envelopeInvites} />
       {hasShares && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           <SharedExpensesCard

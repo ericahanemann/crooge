@@ -70,9 +70,16 @@ Money the user has put away, kept in **envelopes**. Like shared expenses, it is 
 - [x] It should be possible to put money into an envelope and take it out, in part or completely
 - [x] It should be possible to correct how much an envelope holds, recording the difference as yield
 - [x] It should be possible to see everything saved, each envelope's total and history, and the progress towards its goal
+- [x] It should be possible to see how much was saved in total at the end of each of the last 12 months. It is worked out from the history, so correcting an old entry changes it, and it only counts the user's own parts
 - [x] It should be possible to edit or delete an entry of an envelope
 - [x] It should be possible to edit, archive, reopen and delete an envelope
 - [x] It should be possible to see on the monthly page how much was saved and taken out that month
+- [x] It should be possible to have an envelope yield a percentage of the CDI by itself
+- [x] It should be possible to see how much would be received after taxes, and the estimated tax of a withdrawal before recording it
+- [x] It should be possible to note when the bank allows the money to be taken out
+- [x] It should be possible to share an envelope with friends, who join by accepting an invitation
+- [x] It should be possible to see how much everyone has saved together, how much each person has, and what each one put in and took out
+- [x] It should be possible to leave a shared envelope, and for its manager to remove people and cancel invitations
 
 ---
 
@@ -146,7 +153,7 @@ Money the user has put away, kept in **envelopes**. Like shared expenses, it is 
 - [x] Removing a friend keeps the shares between them, after a warning. Open ones can still be paid, declined or dropped, but no share can be created, changed or resent until they are friends again
 - [x] A user can't change currency while they have unpaid shares on either side, upcoming ones included. Declined shares don't count
 - [x] Deleting an account removes every share it is part of. The transactions the other person already has stay, and become ordinary editable ones
-- [x] Paying and undoing are the only actions where one user changes another user's data, and only the transactions created by that share. This is the one exception to per-user isolation. A share that doesn't involve the user returns 404, like any other resource
+- [x] Paying and undoing are the only actions where one user changes another user's data, and only the transactions created by that share. This is one of the two exceptions to per-user isolation (the other is the name, goal and membership of shared envelopes). A share that doesn't involve the user returns 404, like any other resource
 
 ### Savings (Mattress / Colchão)
 
@@ -159,14 +166,41 @@ Money the user has put away, kept in **envelopes**. Like shared expenses, it is 
 
 **Envelopes**
 
-- [x] An envelope's total is what was put in (the starting amount included), minus what was taken out, plus what it yielded
+- [x] An envelope's total, always before taxes, is what was put in (the starting amount included), minus what was taken out and its taxes, plus what it yielded
 - [x] An entry can't be dated in the future
 - [x] An envelope can never have held less than zero, on any date. Taking out more than there was that day is refused, and so is editing or deleting an entry if a later withdrawal depended on it
 - [x] Taking everything out is the exception: the user types what they actually received, the envelope ends at zero, and the difference is recorded as yield
 - [x] A correction can be deleted but not edited, since it is the difference to a value typed on that day
-- [x] A goal is optional, and its date only makes sense with an amount. While the date is ahead, the app says how much to save per month to get there
+- [x] No deposit can be added before a date when everything was taken out: it would vanish with the rest
+- [x] A goal is optional, and its date only makes sense with an amount. Its progress is after taxes, so 100% means the money can really be used. While the date is ahead, the app says how much to save per month to get there
 - [x] Only an empty envelope can be archived. It keeps its history, and can't change until it is reopened
 - [x] Deleting an envelope also removes its entries from the months, after a warning
+
+**Yield and taxes**
+
+- [x] An envelope can yield a percentage of the CDI, compounded on business days, from the day of each deposit until the day before it is taken out. It's an estimate: "update value" is how the user makes it match the bank
+- [x] Changing the percentage applies from that day on. What was already yielded stays, except on the day the envelope was created, when it's a correction
+- [x] The CDI comes from the Central Bank. While a day isn't published, the last known rate is used. If older rates are missing, amounts are shown with a warning and can't be recorded
+- [x] Only accounts in BRL can follow the CDI, and the currency can't change while an open envelope does
+- [x] The yield shows in the history as one line per month, and isn't part of any month's income
+- [x] Taxes only take from the yield, and depend on the age of each deposit. The oldest money leaves first
+- [x] CDB and RDB (the banks' own savings boxes too): IOF in the first 30 days (Decreto 6.306/2007), then income tax on the rest, from 22.5% (up to 180 days) to 15% (over 720 days)
+- [x] LCI and LCA: exempt if deposited until 2026, 5% from 2027 on (Lei 15.588/2026)
+- [x] The amount of a withdrawal is what the user received, which is what reaches the month. The estimated tax leaves the envelope on top of it
+- [x] The date from which the bank allows a withdrawal is a reminder. An earlier withdrawal gets a warning, but isn't blocked
+
+**Shared envelopes**
+
+- [x] Each person keeps their own part, with its own history, rate and taxes, and only they can change it. The total saved and the months only count the user's own part. The goal's progress counts everyone's
+- [x] Only accepted friends with the same currency can be invited, and nobody is in until they accept. At most 10 people, invitations included
+- [x] Members see each other's name, picture, total, and deposits and withdrawals since each one joined. What someone had before joining shows as a single starting amount. They never see each other's rate, taxes, corrections or release date
+- [x] Whoever shared the envelope manages it: only they can change its name and goal, invite, cancel invitations and remove people. If they leave, whoever joined first takes over, and the invitations they sent are cancelled
+- [x] Whoever leaves or is removed keeps their part as a personal envelope, without the goal. The others see that they left
+- [x] With one person left and nobody invited, the envelope becomes personal again and keeps the goal
+- [x] A shared envelope can't be archived. Deleting it only deletes the user's own part, and the others go on
+- [x] Removing a friend doesn't end the envelopes shared with them, after a warning. Unanswered invitations between the two are cancelled
+- [x] A user can't change currency while sharing an envelope
+- [x] Deleting an account leaves every shared envelope and cancels its invitations
 
 ---
 

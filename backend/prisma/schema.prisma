@@ -59,6 +59,10 @@ model User {
   ownedShares            SharedExpense[] @relation("OwnedShares")
   owedShares             SharedExpense[] @relation("OwedShares")
   envelopes              Envelope[]
+  managedEnvelopes       SharedEnvelope[]
+  receivedEnvelopeInvites EnvelopeInvite[] @relation("ReceivedEnvelopeInvites")
+  sentEnvelopeInvites    EnvelopeInvite[] @relation("SentEnvelopeInvites")
+  envelopeDepartures     EnvelopeDeparture[]
 
   @@map("users")
 }
@@ -344,25 +348,93 @@ model SharedExpense {
 
 /**
  * Money the user has put away. Only a record: the app never moves money.
- * There's no stored total, it's always the sum of the entries.
+ * There's no stored total: it's always worked out from the entries and what
+ * they have yielded since (see `envelopes/ledger.ts`).
  */
 model Envelope {
   id         String          @id @default(uuid())
   userId     String          @map("user_id")
   user       User            @relation(fields: [userId], references: [id])
   name       String
-  /// Unrelated to `User.savingsRate`, which only affects the daily limit.
+  /// Unrelated to `User.savingsRate`, which only affects the daily limit. Always null while shared: the goal is everyone's then, so it's in `SharedEnvelope`.
   goalAmount Decimal?        @map("goal_amount") @db.Decimal(12, 2)
   /// Only ever set along with `goalAmount`.
   goalDate   DateTime?       @map("goal_date") @db.Date
+  /// Percentage of the CDI it yields, null when it doesn't. Always mirrors the latest `EnvelopeRate`, like a card's days mirror its schedule.
+  cdiPercent    Decimal?             @map("cdi_percent") @db.Decimal(6, 2)
+  /// What the money is invested in, which decides the tax (see `envelopes/tax.ts`). Kept when it stops yielding, since what it has already yielded is still taxed. Null: nothing is taxed.
+  investment    EnvelopeInvestment?
+  /// When the bank allows a withdrawal. Only a reminder, never enforced.
+  availableFrom DateTime?            @map("available_from") @db.Date
   /// Only an empty envelope can be archived, so none of the user's money is ever out of sight.
   archivedAt DateTime?       @map("archived_at")
   entries    EnvelopeEntry[]
+  rates      EnvelopeRate[]
+  /// Set while this is the user's part of a shared envelope. The name is then a copy of the shared one's.
+  sharedEnvelopeId String?         @map("shared_envelope_id")
+  sharedEnvelope   SharedEnvelope? @relation(fields: [sharedEnvelopeId], references: [id])
+  /// When the user started sharing it. What was there before is only shown to the others as one amount.
+  joinedAt         DateTime?       @map("joined_at")
   createdAt  DateTime        @default(now()) @map("created_at")
   updatedAt  DateTime        @updatedAt @map("updated_at")
 
+  // One part per person.
+  @@unique([sharedEnvelopeId, userId])
   @@index([userId])
   @@map("envelopes")
+}
+
+/**
+ * What ties together the envelopes of people saving for the same thing. It
+ * holds no money: each person's part is an ordinary `Envelope` of their own,
+ * with its own rate and history, which goes back to being personal when they
+ * leave. Deleted once a single person is left and nobody else is invited.
+ */
+model SharedEnvelope {
+  id         String              @id @default(uuid())
+  name       String
+  goalAmount Decimal?            @map("goal_amount") @db.Decimal(12, 2)
+  goalDate   DateTime?           @map("goal_date") @db.Date
+  /// Who can change the name and goal, invite and remove people. Always a member. Whoever joined first takes over when they leave.
+  managerId  String              @map("manager_id")
+  manager    User                @relation(fields: [managerId], references: [id])
+  members    Envelope[]
+  invites    EnvelopeInvite[]
+  departures EnvelopeDeparture[]
+  createdAt  DateTime            @default(now()) @map("created_at")
+  updatedAt  DateTime            @updatedAt @map("updated_at")
+
+  @@map("shared_envelopes")
+}
+
+/// Waiting for an answer. Deleted once there is one, so someone who declined can be invited again.
+model EnvelopeInvite {
+  id               String         @id @default(uuid())
+  sharedEnvelopeId String         @map("shared_envelope_id")
+  sharedEnvelope   SharedEnvelope @relation(fields: [sharedEnvelopeId], references: [id], onDelete: Cascade)
+  userId           String         @map("user_id")
+  user             User           @relation("ReceivedEnvelopeInvites", fields: [userId], references: [id])
+  invitedById      String         @map("invited_by_id")
+  invitedBy        User           @relation("SentEnvelopeInvites", fields: [invitedById], references: [id])
+  createdAt        DateTime       @default(now()) @map("created_at")
+
+  @@unique([sharedEnvelopeId, userId])
+  @@index([userId])
+  @@map("envelope_invites")
+}
+
+/// Someone left, and took their part along. Only there to explain to the others why the total dropped.
+model EnvelopeDeparture {
+  id               String         @id @default(uuid())
+  sharedEnvelopeId String         @map("shared_envelope_id")
+  sharedEnvelope   SharedEnvelope @relation(fields: [sharedEnvelopeId], references: [id], onDelete: Cascade)
+  /// Null once they delete their account.
+  userId           String?        @map("user_id")
+  user             User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+  date             DateTime       @db.Date
+
+  @@index([sharedEnvelopeId])
+  @@map("envelope_departures")
 }
 
 /// STARTING: what was already saved when the envelope was created. ADJUSTMENT: the difference when the user corrects the total to what the bank says, which counts as yield. Neither touches the month.
@@ -381,6 +453,8 @@ model EnvelopeEntry {
   /// Signed, unlike `Transaction.amount`: what this entry does to the envelope's total. Negative for a withdrawal, either way for an adjustment.
   amount      Decimal           @db.Decimal(12, 2)
   date        DateTime          @db.Date
+  /// Only on a withdrawal: it took everything, so nothing is left after it whatever the estimate said there was.
+  everything  Boolean           @default(false)
   /// Only for deposits and withdrawals.
   transaction Transaction?
   createdAt   DateTime          @default(now()) @map("created_at")
@@ -388,6 +462,41 @@ model EnvelopeEntry {
 
   @@index([envelopeId, date])
   @@map("envelope_entries")
+}
+
+enum EnvelopeInvestment {
+  CDB
+  LCI_LCA
+}
+
+/**
+ * History of how much of the CDI an envelope yields, so that changing it
+ * doesn't rewrite what it has already yielded. Each row applies from
+ * `effectiveFrom` until the next one's.
+ */
+model EnvelopeRate {
+  id            String   @id @default(uuid())
+  envelopeId    String   @map("envelope_id")
+  envelope      Envelope @relation(fields: [envelopeId], references: [id], onDelete: Cascade)
+  effectiveFrom DateTime @map("effective_from") @db.Date
+  /// Null: stopped yielding.
+  cdiPercent    Decimal? @map("cdi_percent") @db.Decimal(6, 2)
+
+  @@unique([envelopeId, effectiveFrom])
+  @@map("envelope_rates")
+}
+
+/**
+ * The CDI of each business day, copied from the Central Bank (see
+ * `envelopes/cdi-rates.ts`). The same for everyone, and never changes once
+ * published. A weekday that's missing is a holiday, or not published yet.
+ */
+model CdiRate {
+  date DateTime @id @db.Date
+  /// Percent per day, as published, e.g. 0.050788.
+  rate Decimal  @db.Decimal(10, 6)
+
+  @@map("cdi_rates")
 }
 
 enum CategoryKind {

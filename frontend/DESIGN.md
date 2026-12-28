@@ -399,7 +399,7 @@ Stacked cards in the usual `space-y-5` container: pending requests (only when th
 - **Actions are words on their own line** (`ShareAction`, the ghost text button), not trailing icons like the friend and transaction rows. They record payments or answer another person, so they can't depend on guessing an icon, and three words don't fit beside an amount on a phone. The main one is `text-highlight`, the rest `text-muted-foreground`.
 - **Order:** what needs the user comes first and is always open: declined shares (owner's side), then due ones, including "Add it to your expenses?" suggestions. UPCOMING and PAID are folded (`Disclosure`) with their count in the title. PAID starts at 20 and grows with LOAD MORE (`?paid=`).
 - **Dialogs:** paying, receiving and adding an expense share `SettleShareDialog`, whose text says what will be created in *both* accounts before the user confirms. Declining, removing and undoing use `ConfirmDialog`, with a different text for installments, because those also change the later ones. If the other person changed something in the meantime, the dialog stays open, explains it and shows the new amount.
-- **Badge:** the Friends menu item counts friend requests plus shares waiting for the user.
+- **Badge:** the Friends menu item counts friend requests, shares waiting for the user, and invitations to shared envelopes.
 - **Removing a friend** with unpaid shares adds a line to the confirmation: the shares stay open.
 
 ### Savings page layout
@@ -407,16 +407,24 @@ Stacked cards in the usual `space-y-5` container: pending requests (only when th
 Route `/savings` (`/economias`), called MATTRESS / COLCHÃO, and what's in it are **envelopes** (the same word in both languages). The joke stays in those two names: every number has a plain label (SAVED, TOTAL SAVED, YIELD).
 
 - **All envelopes:** the total card (`border-highlight/20`, `text-5xl text-highlight`) with "+ NEW ENVELOPE"; then the cards (`EnvelopeGrid`): up to three per row from `lg`, two from `sm`, and a row with fewer stretches them to fill the whole width. The whole card is a link. Archived ones are folded (`Disclosure`) at the end.
+- **Last 12 months** (`SavingsChart`, a card under the total): a bar per month from zero, on `MonthBars`. All in `--highlight`, since it's a single measure: full for the current month, which is still changing, and 45% for the rest. The bars lead nowhere, so they're focusable images, and a tap shows the amount. Left out until there are two months with money.
 - **One envelope** (`?envelope=`): back link, a card with the total, goal and actions, and its history. A search param like the credit card pages' `?card=`, and an unknown id falls back to the list.
 - **Three actions in one row**, the main one last, on the right, like in the dialogs: UPDATE VALUE (outlined, `text-muted-foreground`, since it corrects a number instead of moving money), TAKE OUT (secondary), ADD MONEY (primary). It's the one card with more than one solid button, because adding and taking out are the two directions of the same action. Below `sm` they don't fit, so UPDATE VALUE gets a row of its own under the other two.
-- **Breakdown** (`TotalsBreakdown`): put in, taken out, yield. Lines that are zero are left out.
+- **Before and after taxes:** the big number is always before taxes, with "Estimated, before taxes" under it when the envelope follows the CDI. What would really be received is one of the `InfoLine`s below, with the percentage and the date the bank allows withdrawals. They only show when there's something to tell apart.
+- **Breakdown** (`TotalsBreakdown`): put in, taken out, yield, taxes. Lines that are zero are left out.
 - **Goal** (`GoalBar`): a `h-2` bar in `--highlight`, the percentage, and the amount. The percentage rounds down, so 100% means the money is there. The details view adds how much to save per month, or that the date passed.
-- **Dialogs:** `MoneyDialog` covers adding, taking out, updating the value and editing an entry, since they're all an amount and a date. Adding and taking out say what happens to the month's balance. "Take everything out" fills in the amount, which can then be changed to what actually arrived.
+- **Dialogs:** `MoneyDialog` covers adding, taking out, updating the value and editing an entry, since they're all an amount and a date. Adding and taking out say what happens to the month's balance. Taking out is always in what the user receives, with "About R$X more goes to taxes" as they type. "Take everything out" fills in the amount, which can then be changed to what actually arrived.
+- **History:** the yield is one line per month (the month instead of a date) and each tax a line after its withdrawal. Neither has edit/delete buttons, since they're worked out from the rest.
+- **Shared envelope:** two cards instead of one. The first is everyone's: the total ("All of you together"), the goal and the people, each with their own total. The second, YOUR PART, has a smaller total (`text-3xl`), the details and the three buttons, so it's clear that they only change the user's money. In the list, the card shows the total together with "your part" under it, and the same `Users` badge as a shared expense.
+- **People** (`MembersList`): someone who hasn't answered is faded, with "Waiting for an answer". Only the manager gets an `X` per person. The dialog to share says what the others will see before anyone is invited, and so does the one to join.
+- **Other people's lines in the history** start with their name in `text-foreground` and never have edit/delete buttons. JOINED and LEFT have no amount.
+- **Invitations** (`EnvelopeInvitesCard`): on the Friends page, where the menu's badge counts them, and at the top of the savings page. Actions in words, like shared expenses.
+- **Yield settings** in the envelope form: a segmented control (follows the CDI / doesn't yield) that reveals the percentage, the date and what it's invested in, with one line of help for the tax of each. Only for accounts in BRL.
 - **Deleting an envelope** warns that past balances change, and points to archiving instead.
 
 ### Bills summary chart
 
-`BillsChart` (`src/features/credit-cards/bills/bills-chart.tsx`) on `/credit-cards/bills-summary`: one bar per bill, oldest first, inside a nested `bg-card border rounded-xl p-5` tile, 180px tall including the x-axis.
+`BillsChart` (`src/features/credit-cards/bills/bills-chart.tsx`) on `/credit-cards/bills-summary`: one bar per bill, oldest first, inside a nested `bg-card border rounded-xl p-5` tile, 180px tall including the x-axis. The bars, tooltips and axis are `MonthBars` (`src/components/month-bars.tsx`), shared with the savings chart: use it for any other amount per month.
 
 - **Server-rendered markup, no charting library.** Each bar is an i18n `Link` to `?card=&month=` (`scroll={false}`, `prefetch={false}`), which is how the page picks its month. recharts used to draw it and was ~40% of the page's JavaScript, plus a measuring pass on load, for a dozen bars and a tooltip. Reach for a library again only for a chart that genuinely needs one.
 - **Bars:** `rounded-t-[4px]`, 80% of their column's width, height proportional to the largest bill (a negative bill draws as empty). Colors come from `barFill`: full `--highlight` for the selected month, dimmed highlight for other unpaid bills, dimmed gray for paid ones.

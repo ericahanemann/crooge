@@ -10,6 +10,14 @@ export const ENVELOPE_ERROR_CODES = [
   "envelope_not_empty",
   "entry_not_editable",
   "envelope_too_large",
+  "cdi_unavailable",
+  "cdi_requires_brl",
+  "emptied_later",
+  "envelope_shared",
+  "not_manager",
+  "too_many_people",
+  "not_friends",
+  "currency_mismatch",
 ] as const;
 
 export type EnvelopeErrorCode =

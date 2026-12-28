@@ -71,6 +71,21 @@ describe("friendships routes", () => {
       expect(body.createdAt).toBeDefined();
     });
 
+    it("finds the account whatever the case the email is typed in", async () => {
+      const user = await createTestUser();
+      const friend = await createTestUser({ email: "bob@example.test" });
+
+      const response = await app.inject({
+        method: "POST",
+        url: "/api/v1/friendships",
+        headers: await authHeader(user.id),
+        payload: { email: "Bob@Example.TEST" },
+      });
+
+      expect(response.statusCode).toBe(201);
+      expect(response.json().user.id).toBe(friend.id);
+    });
+
     it("returns 404 for non-existent email", async () => {
       const user = await createTestUser();
 

@@ -7,7 +7,8 @@ import { friendshipResponseSchema } from "../schemas.ts";
 import { friendshipInclude, serializeFriendship } from "../serialize.ts";
 
 const bodySchema = z.object({
-  email: z.email(),
+  // Accounts store it in lowercase, so it has to be looked up that way.
+  email: z.email().trim().toLowerCase(),
 });
 
 export async function createFriendship(app: FastifyInstance) {

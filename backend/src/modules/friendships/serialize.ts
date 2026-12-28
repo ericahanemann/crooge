@@ -19,7 +19,11 @@ type FriendshipWithUsers = Prisma.FriendshipGetPayload<{
   include: typeof friendshipInclude;
 }>;
 
-export function serializeFriendship(row: FriendshipWithUsers, userId: string) {
+export function serializeFriendship(
+  row: FriendshipWithUsers,
+  userId: string,
+  sharedEnvelopes: string[] = [],
+) {
   const isSender = row.requesterId === userId;
   const other = isSender ? row.addressee : row.requester;
 
@@ -34,6 +38,7 @@ export function serializeFriendship(row: FriendshipWithUsers, userId: string) {
       avatarUrl: other.avatarUrl,
     },
     sameCurrency: row.requester.currency === row.addressee.currency,
+    sharedEnvelopes,
     createdAt: row.createdAt.toISOString(),
   };
 }

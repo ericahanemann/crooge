@@ -72,7 +72,9 @@ Restart Claude Code after step 2 for the server to appear.
 
 These hold across both packages. Breaking one of them is a bug even when the tests pass.
 
-- **Per-user isolation.** Every backend query on user data is scoped by the authenticated `userId`. A user can never read or change another user's rows. For a resource that isn't theirs, return 404, never 403. The one exception is paying a shared expense or undoing that payment, which also creates or deletes the matching transaction in the other person's account. All of those writes live in `backend/src/modules/shared-expenses/payments.ts`: don't add others elsewhere.
+- **Per-user isolation.** Every backend query on user data is scoped by the authenticated `userId`. A user can never read or change another user's rows. For a resource that isn't theirs, return 404, never 403. There are two exceptions, each with all of its writes in one file. Don't add others elsewhere:
+  - Paying a shared expense or undoing that payment also creates or deletes the matching transaction in the other person's account (`backend/src/modules/shared-expenses/payments.ts`).
+  - Renaming a shared envelope, removing someone from it, and being the last one left change the name, goal and membership of other members' envelopes, never their money (`backend/src/modules/envelopes/sharing.ts`). Members can also read a little of each other's part, limited to what `shared-view.ts` returns.
 - **Money.** The database stores amounts as Prisma `Decimal`, never floats. The API sends a transaction as one signed `amount` (income positive, expense negative), with no separate type field. Currency is display-only: changing it never converts stored values.
 - **Months** are passed as `"YYYY-MM"` strings throughout the API and in the UI's URL params.
 - **API contract.** All business routes live under `/api/v1`. The frontend is the only consumer and ships from the same commit as the backend. The frontend keeps hand-written mirrors of the backend's contract, so a change to a response shape, error code or input bound must update both sides in the same change:

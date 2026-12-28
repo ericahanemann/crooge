@@ -6,12 +6,16 @@ import {
   idParamSchema,
 } from "../../../http/schemas/common.ts";
 import { prisma } from "../../../lib/prisma.ts";
+import { detach, lockWithSharing } from "../sharing.ts";
 
 /**
  * Deletes an envelope as if it had never existed: its entries go with it,
  * and so do their transactions, which changes the balance of past months.
  * Archiving (`PATCH /envelopes/:id`) is the way to put one away and keep
  * the history.
+ *
+ * For a shared one that's only the caller's part: they leave, and the others
+ * go on.
  */
 export async function deleteEnvelope(app: FastifyInstance) {
   app.withTypeProvider<ZodTypeProvider>().delete(
@@ -27,12 +31,16 @@ export async function deleteEnvelope(app: FastifyInstance) {
       },
     },
     async (request, reply) => {
-      const { count } = await prisma.envelope.deleteMany({
-        where: { id: request.params.id, userId: request.user.sub },
+      const { id } = request.params;
+      await prisma.$transaction(async (tx) => {
+        const { envelope, shared } = await lockWithSharing(
+          tx,
+          request.user.sub,
+          id,
+        );
+        if (shared) await detach(tx, shared, envelope);
+        await tx.envelope.delete({ where: { id } });
       });
-      if (count === 0) {
-        return reply.status(404).send({ message: "envelope not found" });
-      }
       return reply.status(204).send();
     },
   );

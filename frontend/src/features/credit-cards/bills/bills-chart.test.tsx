@@ -1,13 +1,9 @@
 import type { ComponentProps } from "react";
 import { describe, expect, it, vi } from "vitest";
+import { LABEL_SLOT_PX, xAxisLabelMinWidth } from "@/components/month-bars";
 import type { CreditCardBill } from "@/lib/types";
 import { render, screen } from "../../../../tests/setup/test-utils";
-import {
-  BillsChart,
-  barFill,
-  LABEL_SLOT_PX,
-  xAxisLabelMinWidth,
-} from "./bills-chart";
+import { BillsChart, barFill } from "./bills-chart";
 
 // next-intl's real `Link` needs Next's router runtime, which this environment
 // doesn't load (same reason the other tests mock `@/i18n/navigation`). This

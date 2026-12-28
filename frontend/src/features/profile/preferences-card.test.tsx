@@ -20,6 +20,7 @@ const user: AuthUser = {
   hasGoogleAccount: false,
   pendingFriendRequests: 0,
   pendingSharedExpenses: 0,
+  pendingEnvelopeInvites: 0,
 };
 
 const updateProfile = vi.hoisted(() => vi.fn());
@@ -70,8 +71,15 @@ describe("PreferencesCard", () => {
     );
   });
 
-  it("explains why the currency can't change while there are unpaid shared expenses", async () => {
-    updateProfile.mockRejectedValue(new ApiError(409, "conflict"));
+  it.each([
+    ["open_shared_expenses", /unpaid shared expenses/],
+    ["cdi_envelopes", /while an envelope follows the CDI/],
+    ["shared_envelopes", /while you share an envelope/],
+    ["something_new", /Something went wrong/],
+  ])("explains why the currency can't change (%s)", async (code, reason) => {
+    updateProfile.mockRejectedValue(
+      new ApiError(409, "conflict", undefined, code),
+    );
     render(<PreferencesCard />);
 
     await userEvent.click(screen.getByRole("combobox", { name: "CURRENCY" }));
@@ -80,8 +88,6 @@ describe("PreferencesCard", () => {
     );
 
     expect(updateProfile).toHaveBeenCalledWith({ currency: "USD" });
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      /unpaid shared expenses/,
-    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(reason);
   });
 });

@@ -170,8 +170,8 @@ describe("query budget of hot read paths", () => {
       "/api/v1/envelopes",
     );
 
-    expect(one.queries).toBe(2);
-    expect(ten.queries).toBe(2);
+    expect(one.queries).toBe(1);
+    expect(ten.queries).toBe(1);
     expect(ten.body.total).toBe(100);
   });
 

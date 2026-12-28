@@ -34,7 +34,12 @@ export const friendshipResponseSchema = z
     sameCurrency: z
       .boolean()
       .describe(
-        "Whether both people use the same currency. Expenses can only be shared when they do. Says so without revealing which currency the other person uses.",
+        "Whether both people use the same currency. Expenses and envelopes can only be shared when they do. Says so without revealing which currency the other person uses.",
+      ),
+    sharedEnvelopes: z
+      .array(z.string())
+      .describe(
+        "Names of the envelopes the two save in together. They go on if the friendship ends, so the UI says so before removing a friend. Only filled in by `GET /friendships`.",
       ),
     createdAt: z.string().describe("ISO-8601 timestamp."),
   })

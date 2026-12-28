@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { MoneyInput } from "@/components/money-input";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -15,8 +15,8 @@ import { Input } from "@/components/ui/input";
 import { useAuth } from "@/features/auth/auth-provider";
 import { useRouter } from "@/i18n/navigation";
 import { attempt } from "@/lib/attempt";
-import { fmtCurrency, todayISO } from "@/lib/format";
-import type { Envelope, EnvelopeEntry } from "@/lib/types";
+import { fmtCurrency, fmtDate, todayISO } from "@/lib/format";
+import type { EnvelopeDetail, EnvelopeEntry } from "@/lib/types";
 import { parseAmountInput } from "@/lib/utils";
 import {
   depositAction,
@@ -26,6 +26,7 @@ import {
 } from "./actions";
 import { type EnvelopeErrorCode, FAILED_REQUEST } from "./errors";
 import { FormField } from "./form-field";
+import { withdrawalTax } from "./withdrawal-tax";
 
 /**
  * - `deposit` / `withdraw`: moves money between the envelope and a month.
@@ -51,7 +52,7 @@ const DESCRIPTION = {
 
 interface MoneyDialogProps {
   mode: MoneyDialogMode;
-  envelope: Envelope;
+  envelope: EnvelopeDetail;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
@@ -85,7 +86,7 @@ function MoneyForm({
   onClose,
 }: {
   mode: MoneyDialogMode;
-  envelope: Envelope;
+  envelope: EnvelopeDetail;
   onClose: () => void;
 }) {
   const t = useTranslations("savings");
@@ -105,7 +106,15 @@ function MoneyForm({
     null,
   );
   const [submitting, startSubmitting] = useTransition();
-  const available = fmtCurrency(envelope.total, currency);
+  const locale = useLocale();
+  const available = fmtCurrency(envelope.available, currency);
+  const isToday = date === todayISO();
+  const typed = amount.trim() ? parseAmountInput(amount) : Number.NaN;
+  // Both the tax and what's available were worked out for today.
+  const tax =
+    mode.kind === "withdraw" && isToday && typed > 0
+      ? withdrawalTax(typed, envelope.withdrawable)
+      : 0;
 
   function submit(value: number) {
     const { id } = envelope;
@@ -123,7 +132,7 @@ function MoneyForm({
 
   function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
-    const value = amount.trim() ? parseAmountInput(amount) : Number.NaN;
+    const value = typed;
     const nextErrors: typeof errors = {};
     // An envelope can turn out to be worth nothing, but moving nothing
     // isn't a movement.
@@ -132,7 +141,8 @@ function MoneyForm({
     } else if (
       mode.kind === "withdraw" &&
       !everything &&
-      value > envelope.total
+      isToday &&
+      value > envelope.available
     ) {
       nextErrors.amount = t("form.errorTooMuch", { amount: available });
     }
@@ -204,7 +214,9 @@ function MoneyForm({
 
         {mode.kind === "value" && (
           <p className="font-sans text-sm text-muted-foreground">
-            {t("form.valueRecorded", { amount: available })}
+            {t("form.valueRecorded", {
+              amount: fmtCurrency(envelope.total, currency),
+            })}
           </p>
         )}
         {mode.kind === "withdraw" && (
@@ -218,7 +230,7 @@ function MoneyForm({
                 checked={everything}
                 onCheckedChange={(checked) => {
                   setEverything(checked);
-                  if (checked) setAmount(envelope.total.toFixed(2));
+                  if (checked) setAmount(envelope.available.toFixed(2));
                 }}
               />
               {t("form.everything")}
@@ -226,6 +238,18 @@ function MoneyForm({
             {everything && (
               <p className="font-sans text-xs text-muted-foreground">
                 {t("form.everythingHint", { amount: available })}
+              </p>
+            )}
+            {tax > 0 && (
+              <p className="font-sans text-sm text-muted-foreground">
+                {t("form.taxHint", { amount: fmtCurrency(tax, currency) })}
+              </p>
+            )}
+            {envelope.availableFrom && date < envelope.availableFrom && (
+              <p className="font-sans text-sm text-foreground">
+                {t("form.tooEarly", {
+                  date: fmtDate(envelope.availableFrom, locale),
+                })}
               </p>
             )}
           </>

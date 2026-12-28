@@ -137,6 +137,15 @@ export function FriendsCard({ friends, unpaidCounts }: FriendsCardProps) {
               })}
             </p>
           )}
+          {removingFriend.sharedEnvelopes.length > 0 && (
+            <p className="font-sans text-sm text-foreground">
+              {t("removeSharedEnvelopes", {
+                name: removingFriend.user.name,
+                count: removingFriend.sharedEnvelopes.length,
+                envelopes: removingFriend.sharedEnvelopes.join(", "),
+              })}
+            </p>
+          )}
         </ConfirmDialog>
       )}
     </>

@@ -1,9 +1,12 @@
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { prisma } from "../../../lib/prisma.ts";
-import { envelopeTotals } from "../ledger.ts";
+import { loadLedgers, monthlyTotals } from "../load-ledger.ts";
 import { envelopesResponseSchema } from "../schemas.ts";
-import { serializeEnvelope } from "../serialize.ts";
+import { serializeEnvelope, serializeTotals } from "../serialize.ts";
+import { envelopesInView, ledgerOf, viewInclude } from "../shared-view.ts";
+
+const CHART_MONTHS = 12;
 
 /** Every envelope the caller has, for the savings page. Not paginated: people have a handful. */
 export async function listEnvelopes(app: FastifyInstance) {
@@ -20,30 +23,23 @@ export async function listEnvelopes(app: FastifyInstance) {
     },
     async (request, reply) => {
       const userId = request.user.sub;
-      const [envelopes, groups] = await Promise.all([
-        prisma.envelope.findMany({
-          where: { userId },
-          orderBy: { createdAt: "asc" },
-        }),
-        prisma.envelopeEntry.groupBy({
-          by: ["envelopeId", "kind"],
-          where: { envelope: { userId } },
-          _sum: { amount: true },
-        }),
-      ]);
-      const sums = groups.map(({ envelopeId, kind, _sum }) => ({
-        envelopeId,
-        kind,
-        amount: _sum.amount,
-      }));
+      const envelopes = await prisma.envelope.findMany({
+        where: { userId },
+        include: viewInclude,
+        orderBy: { createdAt: "asc" },
+      });
+      const { ledgers, cdi } = await loadLedgers(envelopesInView(envelopes));
 
       return reply.status(200).send({
-        ...envelopeTotals(sums),
+        // Only the caller's own parts: the rest is other people's money.
+        ...serializeTotals(
+          envelopes.map((envelope) => ledgerOf(ledgers, envelope)),
+        ),
         envelopes: envelopes.map((envelope) =>
-          serializeEnvelope(
-            envelope,
-            sums.filter((sum) => sum.envelopeId === envelope.id),
-          ),
+          serializeEnvelope(envelope, ledgers, cdi.annualPercent),
+        ),
+        months: monthlyTotals(envelopes, cdi, CHART_MONTHS).map(
+          ({ month, total }) => ({ month, total: total / 100 }),
         ),
       });
     },

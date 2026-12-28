@@ -6,7 +6,9 @@ import {
   idParamSchema,
 } from "../../../http/schemas/common.ts";
 import { prisma } from "../../../lib/prisma.ts";
+import { dropInvitesBetween } from "../../envelopes/sharing.ts";
 
+/** What they already share, expenses and envelopes, stays. Invitations to share more envelopes don't. */
 export async function deleteFriendship(app: FastifyInstance) {
   app.withTypeProvider<ZodTypeProvider>().delete(
     "/friendships/:id",
@@ -41,7 +43,14 @@ export async function deleteFriendship(app: FastifyInstance) {
         return reply.status(404).send({ message: "friendship not found" });
       }
 
-      await prisma.friendship.delete({ where: { id } });
+      await prisma.$transaction(async (tx) => {
+        await tx.friendship.delete({ where: { id } });
+        await dropInvitesBetween(
+          tx,
+          friendship.requesterId,
+          friendship.addresseeId,
+        );
+      });
 
       return reply.status(204).send();
     },

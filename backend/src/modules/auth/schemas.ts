@@ -96,6 +96,10 @@ export const meResponseSchema = z
       .int()
       .min(0)
       .describe("Number of incoming pending friend requests."),
+    pendingEnvelopeInvites: z
+      .number()
+      .int()
+      .describe("Invitations to shared envelopes waiting for an answer."),
     pendingSharedExpenses: z
       .int()
       .min(0)

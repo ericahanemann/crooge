@@ -83,7 +83,7 @@ export async function updateMe(app: FastifyInstance) {
           ),
           404: errorResponseSchema,
           409: errorResponseSchema.describe(
-            "A user with this email already exists, or `currency` can't change while there are unpaid shared expenses on either side (`open_shared_expenses`).",
+            "A user with this email already exists, or `currency` can't change while there are unpaid shared expenses on either side (`open_shared_expenses`) or envelopes that follow the CDI (`cdi_envelopes`) or are shared (`shared_envelopes`).",
           ),
           422: errorResponseSchema.describe(
             "`email` was present, the account has a password, and `currentPassword` was missing. Whether this applies depends on `hasPassword` (`GET /me`), not just on the request body, so it can't be a static schema check.",
@@ -141,6 +141,32 @@ export async function updateMe(app: FastifyInstance) {
           return reply.status(409).send({
             message: "can't change currency with unpaid shared expenses",
             code: "open_shared_expenses",
+          });
+        }
+      }
+
+      // The CDI only makes sense in reais. An archived one doesn't count: it's
+      // empty, and reopening it checks the currency again.
+      if (fields.currency && fields.currency !== "BRL") {
+        const cdiEnvelopes = await prisma.envelope.count({
+          where: { userId, cdiPercent: { not: null }, archivedAt: null },
+        });
+        if (cdiEnvelopes > 0) {
+          return reply.status(409).send({
+            message: "can't change currency with envelopes that follow the CDI",
+            code: "cdi_envelopes",
+          });
+        }
+      }
+
+      if (fields.currency && fields.currency !== existing.currency) {
+        const sharedEnvelopes = await prisma.envelope.count({
+          where: { userId, sharedEnvelopeId: { not: null } },
+        });
+        if (sharedEnvelopes > 0) {
+          return reply.status(409).send({
+            message: "can't change currency while sharing envelopes",
+            code: "shared_envelopes",
           });
         }
       }

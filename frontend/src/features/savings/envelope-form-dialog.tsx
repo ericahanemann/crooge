@@ -11,26 +11,34 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { useAuth } from "@/features/auth/auth-provider";
 import { useRouter } from "@/i18n/navigation";
 import { attempt } from "@/lib/attempt";
 import { todayISO } from "@/lib/format";
-import { MAX_LABEL_LENGTH } from "@/lib/limits";
-import type { Envelope } from "@/lib/types";
+import { MAX_CDI_PERCENT, MAX_LABEL_LENGTH } from "@/lib/limits";
+import type { Envelope, EnvelopeInvestment, EnvelopeInvite } from "@/lib/types";
 import { parseAmountInput } from "@/lib/utils";
-import { createEnvelopeAction, updateEnvelopeAction } from "./actions";
+import {
+  acceptInviteAction,
+  createEnvelopeAction,
+  updateEnvelopeAction,
+} from "./actions";
 import { type EnvelopeErrorCode, FAILED_REQUEST } from "./errors";
 import { FormField } from "./form-field";
 
 interface EnvelopeFormDialogProps {
   /** The one to edit. Leave out to create one. */
   envelope?: Envelope;
+  /** To join a shared one: asks for the user's own part, and what they'd be showing the others. */
+  invite?: EnvelopeInvite;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
 export function EnvelopeFormDialog({
   envelope,
+  invite,
   open,
   onOpenChange,
 }: EnvelopeFormDialogProps) {
@@ -38,8 +46,16 @@ export function EnvelopeFormDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
-        <DialogTitle>{t(envelope ? "editTitle" : "createTitle")}</DialogTitle>
-        <EnvelopeForm envelope={envelope} onClose={() => onOpenChange(false)} />
+        <DialogTitle>
+          {invite
+            ? t("joinTitle", { name: invite.name })
+            : t(envelope ? "editTitle" : "createTitle")}
+        </DialogTitle>
+        <EnvelopeForm
+          envelope={envelope}
+          invite={invite}
+          onClose={() => onOpenChange(false)}
+        />
       </DialogContent>
     </Dialog>
   );
@@ -50,6 +66,7 @@ interface FormErrors {
   startingAmount?: string;
   startingDate?: string;
   goalAmount?: string;
+  cdiPercent?: string;
 }
 
 /** Undefined when left empty, NaN when it isn't a valid amount. */
@@ -62,9 +79,11 @@ function optionalAmount(value: string): number | undefined {
 /** Mounted only while the dialog is open, which is what resets it. */
 function EnvelopeForm({
   envelope,
+  invite,
   onClose,
 }: {
   envelope?: Envelope;
+  invite?: EnvelopeInvite;
   onClose: () => void;
 }) {
   const t = useTranslations("savings");
@@ -73,6 +92,9 @@ function EnvelopeForm({
   const currency = user?.currency ?? "BRL";
   const router = useRouter();
 
+  // A shared one's name and goal are everyone's, and up to its manager.
+  const ownsName = !invite && (envelope?.shared?.isManager ?? true);
+
   const [name, setName] = useState(envelope?.name ?? "");
   const [startingAmount, setStartingAmount] = useState("");
   const [startingDate, setStartingDate] = useState(todayISO);
@@ -80,6 +102,20 @@ function EnvelopeForm({
     envelope?.goal?.amount.toFixed(2) ?? "",
   );
   const [goalDate, setGoalDate] = useState(envelope?.goal?.date ?? "");
+  // Following the CDI is what most savings do, so it's where a new one starts.
+  const canYield = currency === "BRL";
+  const [yields, setYields] = useState<"cdi" | "nothing">(
+    canYield && (!envelope || envelope.yield) ? "cdi" : "nothing",
+  );
+  const [cdiPercent, setCdiPercent] = useState(
+    String(envelope?.yield?.cdiPercent ?? 100),
+  );
+  const [investment, setInvestment] = useState<EnvelopeInvestment>(
+    envelope?.yield?.investment ?? "cdb",
+  );
+  const [availableFrom, setAvailableFrom] = useState(
+    envelope?.availableFrom ?? "",
+  );
   const [errors, setErrors] = useState<FormErrors>({});
   const [submitError, setSubmitError] = useState<EnvelopeErrorCode | null>(
     null,
@@ -92,7 +128,7 @@ function EnvelopeForm({
     const goal = optionalAmount(goalAmount);
 
     const nextErrors: FormErrors = {};
-    if (!name.trim()) nextErrors.name = tc("errorRequired");
+    if (ownsName && !name.trim()) nextErrors.name = tc("errorRequired");
     if (Number.isNaN(starting)) {
       nextErrors.startingAmount = t("form.errorAmount");
     }
@@ -107,6 +143,11 @@ function EnvelopeForm({
     else if (goal === undefined && goalDate) {
       nextErrors.goalAmount = t("form.errorGoalAmount");
     }
+    const percent = parseAmountInput(cdiPercent);
+    const followsCdi = yields === "cdi";
+    if (followsCdi && !(percent >= 0.01 && percent <= MAX_CDI_PERCENT)) {
+      nextErrors.cdiPercent = t("form.errorPercent", { max: MAX_CDI_PERCENT });
+    }
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
@@ -114,20 +155,49 @@ function EnvelopeForm({
       goal === undefined
         ? undefined
         : { amount: goal, date: goalDate || undefined };
+    const newYield = followsCdi
+      ? { cdiPercent: percent, investment }
+      : undefined;
+    const newAvailableFrom = (followsCdi && availableFrom) || undefined;
 
     startSubmitting(async () => {
       setSubmitError(null);
+      const newPart = {
+        starting:
+          starting === undefined
+            ? undefined
+            : { amount: starting, date: startingDate },
+        yield: newYield,
+        availableFrom: newAvailableFrom,
+      };
+      if (invite) {
+        const joined = await attempt(
+          acceptInviteAction(invite.id, newPart),
+          FAILED_REQUEST,
+        );
+        startSubmitting(() => {
+          if (!joined.ok) {
+            setSubmitError(joined.code);
+            return;
+          }
+          onClose();
+          router.push({
+            pathname: "/savings",
+            query: { envelope: joined.envelopeId },
+          });
+          // The menu's badge counted this invitation.
+          router.refresh();
+        });
+        return;
+      }
       const result = await attempt(
         envelope
-          ? updateEnvelopeAction(envelope.id, { name, goal: newGoal ?? null })
-          : createEnvelopeAction({
-              name,
-              starting:
-                starting === undefined
-                  ? undefined
-                  : { amount: starting, date: startingDate },
-              goal: newGoal,
-            }),
+          ? updateEnvelopeAction(envelope.id, {
+              ...(ownsName && { name, goal: newGoal ?? null }),
+              yield: newYield ?? null,
+              availableFrom: newAvailableFrom ?? null,
+            })
+          : createEnvelopeAction({ name, goal: newGoal, ...newPart }),
         FAILED_REQUEST,
       );
       // In one transition, so the dialog closes once the page is up to date.
@@ -145,19 +215,26 @@ function EnvelopeForm({
   return (
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
       <div className="flex flex-col gap-3.5">
-        <FormField
-          id="envelope-name"
-          label={t("form.name")}
-          error={errors.name}
-        >
-          <Input
+        {invite && (
+          <p className="font-sans text-sm text-muted-foreground">
+            {t("form.joinDescription")}
+          </p>
+        )}
+        {ownsName && (
+          <FormField
             id="envelope-name"
-            maxLength={MAX_LABEL_LENGTH}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder={t("form.namePlaceholder")}
-          />
-        </FormField>
+            label={t("form.name")}
+            error={errors.name}
+          >
+            <Input
+              id="envelope-name"
+              maxLength={MAX_LABEL_LENGTH}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder={t("form.namePlaceholder")}
+            />
+          </FormField>
+        )}
 
         {!envelope && (
           <div className="flex flex-col gap-1.5">
@@ -193,33 +270,110 @@ function EnvelopeForm({
           </div>
         )}
 
-        <div className="flex flex-col gap-1.5">
-          <div className="grid grid-cols-2 gap-3">
-            <FormField
-              id="envelope-goal-amount"
-              label={t("form.goalAmount")}
-              error={errors.goalAmount}
-            >
-              <MoneyInput
+        {ownsName && (
+          <div className="flex flex-col gap-1.5">
+            <div className="grid grid-cols-2 gap-3">
+              <FormField
                 id="envelope-goal-amount"
-                value={goalAmount}
-                onChange={(e) => setGoalAmount(e.target.value)}
-                currency={currency}
-              />
-            </FormField>
-            <FormField id="envelope-goal-date" label={t("form.goalDate")}>
-              <Input
-                id="envelope-goal-date"
-                type="date"
-                value={goalDate}
-                onChange={(e) => setGoalDate(e.target.value)}
-              />
-            </FormField>
+                label={t("form.goalAmount")}
+                error={errors.goalAmount}
+              >
+                <MoneyInput
+                  id="envelope-goal-amount"
+                  value={goalAmount}
+                  onChange={(e) => setGoalAmount(e.target.value)}
+                  currency={currency}
+                />
+              </FormField>
+              <FormField id="envelope-goal-date" label={t("form.goalDate")}>
+                <Input
+                  id="envelope-goal-date"
+                  type="date"
+                  value={goalDate}
+                  onChange={(e) => setGoalDate(e.target.value)}
+                />
+              </FormField>
+            </div>
+            <p className="font-sans text-xs text-muted-foreground">
+              {t("form.goalHint")}
+            </p>
           </div>
-          <p className="font-sans text-xs text-muted-foreground">
-            {t("form.goalHint")}
-          </p>
-        </div>
+        )}
+
+        {canYield && (
+          <fieldset className="flex flex-col gap-3.5">
+            <legend className="mb-1.5 font-sans text-sm text-muted-foreground uppercase">
+              {t("form.yields")}
+            </legend>
+            <SegmentedControl
+              options={[
+                { value: "cdi", label: t("form.yieldsCdi") },
+                { value: "nothing", label: t("form.yieldsNothing") },
+              ]}
+              value={yields}
+              onChange={setYields}
+            />
+            {yields === "cdi" && (
+              <>
+                <div className="flex flex-col gap-1.5">
+                  <div className="grid grid-cols-2 gap-3">
+                    <FormField
+                      id="envelope-cdi-percent"
+                      label={t("form.cdiPercent")}
+                      error={errors.cdiPercent}
+                    >
+                      <Input
+                        id="envelope-cdi-percent"
+                        inputMode="decimal"
+                        value={cdiPercent}
+                        onChange={(e) => setCdiPercent(e.target.value)}
+                      />
+                    </FormField>
+                    <FormField
+                      id="envelope-available-from"
+                      label={t("form.availableFrom")}
+                    >
+                      <Input
+                        id="envelope-available-from"
+                        type="date"
+                        value={availableFrom}
+                        onChange={(e) => setAvailableFrom(e.target.value)}
+                      />
+                    </FormField>
+                  </div>
+                  <p className="font-sans text-xs text-muted-foreground">
+                    {t("form.availableFromHint")}
+                  </p>
+                </div>
+                <fieldset className="flex flex-col gap-1.5">
+                  <legend className="mb-1.5 font-sans text-sm text-muted-foreground uppercase">
+                    {t("form.investment")}
+                  </legend>
+                  <SegmentedControl
+                    options={[
+                      { value: "cdb", label: t("form.investmentCdb") },
+                      { value: "lci_lca", label: t("form.investmentLci") },
+                    ]}
+                    value={investment}
+                    onChange={setInvestment}
+                  />
+                  <p className="font-sans text-xs text-muted-foreground">
+                    {t(
+                      investment === "cdb"
+                        ? "form.investmentCdbHint"
+                        : "form.investmentLciHint",
+                    )}
+                  </p>
+                </fieldset>
+              </>
+            )}
+            {envelope && (
+              <p className="font-sans text-xs text-muted-foreground">
+                {t("form.yieldFromToday")}
+              </p>
+            )}
+          </fieldset>
+        )}
       </div>
 
       {submitError && (
@@ -233,7 +387,7 @@ function EnvelopeForm({
           {tc("cancel")}
         </DialogSecondaryButton>
         <DialogPrimaryButton type="submit" disabled={submitting}>
-          {envelope ? tc("save") : t("form.create")}
+          {envelope ? tc("save") : t(invite ? "form.join" : "form.create")}
         </DialogPrimaryButton>
       </div>
     </form>

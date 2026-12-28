@@ -3,6 +3,7 @@ import {
   cardSchedules,
   getCycleForDate,
 } from "../../src/modules/credit-cards/billing-cycle.ts";
+import { businessDays } from "../../src/modules/envelopes/calendar.ts";
 import { prisma } from "./test-db.ts";
 
 /**
@@ -380,4 +381,54 @@ export async function createTestEnvelope(
     },
     include: { entries: true },
   });
+}
+
+/** The same CDI for every business day from `from` up to `until`, not included. */
+export async function createTestCdiRates(
+  from: string,
+  until: string,
+  rate = 0.05,
+) {
+  await prisma.cdiRate.createMany({
+    data: businessDays(from, until).map((date) => ({
+      date: new Date(date),
+      rate,
+    })),
+  });
+}
+
+/** Two friends with a "Trip" envelope between them: Olga started it, and Bia joined. */
+export async function createTestSharedEnvelope(
+  overrides: {
+    olga?: Parameters<typeof createTestEnvelope>[1];
+    bia?: Parameters<typeof createTestEnvelope>[1];
+    /** The day both of them joined. */
+    since?: string;
+  } = {},
+) {
+  const since = new Date(`${overrides.since ?? "2026-03-01"}T12:00:00Z`);
+  const olga = await createTestUser({ name: "Olga" });
+  const bia = await createTestUser({ name: "Bia" });
+  await createTestFriendship(olga.id, bia.id, { status: "ACCEPTED" });
+  const shared = await prisma.sharedEnvelope.create({
+    data: { name: "Trip", managerId: olga.id, createdAt: since },
+  });
+  const join = async (
+    user: typeof olga,
+    part: Parameters<typeof createTestEnvelope>[1],
+    joinedAt: Date,
+  ) => {
+    const { id } = await createTestEnvelope(user.id, part);
+    return prisma.envelope.update({
+      where: { id },
+      data: { sharedEnvelopeId: shared.id, joinedAt },
+    });
+  };
+  return {
+    olga,
+    bia,
+    shared,
+    olgaPart: await join(olga, overrides.olga, since),
+    biaPart: await join(bia, overrides.bia, new Date(since.getTime() + 60_000)),
+  };
 }

@@ -19,6 +19,7 @@ async function toApiError(response: Response) {
     response.status,
     body?.message ?? "request failed",
     body?.issues,
+    body?.code,
   );
 }
 
