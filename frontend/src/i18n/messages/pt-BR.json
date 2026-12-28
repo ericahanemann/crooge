@@ -348,7 +348,7 @@
     "nothingToReceive": "Nada a receber no momento",
     "ofTotal": "de {total}",
     "installment": "PARCELA {current}/{total}",
-    "declinedBy": "{name} recusou",
+    "declined": "RECUSADA",
     "paidOn": "Pago em {date}",
     "suggestExpense": "{name} marcou como recebido. Adicionar aos seus gastos?",
     "upcoming": "FUTURAS ({count})",

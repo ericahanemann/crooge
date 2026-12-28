@@ -196,8 +196,9 @@ function TransactionRow({
         <Icon size={16} className="text-highlight" strokeWidth={1.5} />
       </div>
       <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2 min-w-0">
-          <p className="font-karantina text-xl sm:text-2xl tracking-wide text-foreground uppercase truncate">
+        {/* Wraps, so that on a phone the badges go below the name rather than leaving no room for it. */}
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
+          <p className="max-w-full font-karantina text-xl sm:text-2xl tracking-wide text-foreground uppercase truncate">
             {item.categoryLabel}
           </p>
           {item.badge && (
@@ -217,9 +218,9 @@ function TransactionRow({
               role="img"
               aria-label={item.sharedLabel}
               title={item.sharedLabel}
-              className="shrink-0 text-highlight"
+              className="inline-flex h-5 shrink-0 items-center rounded-full bg-highlight/10 px-2 text-highlight"
             >
-              <Users size={14} strokeWidth={1.5} />
+              <Users size={12} strokeWidth={2} />
             </span>
           )}
         </div>

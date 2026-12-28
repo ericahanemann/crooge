@@ -53,7 +53,7 @@ export function ShareFields({ form, currency, note }: ShareFieldsProps) {
           <span className="min-w-0 flex-1">
             <span
               className={cn(
-                "block font-karantina text-2xl tracking-wide uppercase",
+                "block font-karantina text-xl tracking-wide uppercase",
                 isShared ? "text-foreground" : "text-muted-foreground",
               )}
             >
