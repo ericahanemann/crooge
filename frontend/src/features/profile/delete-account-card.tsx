@@ -42,7 +42,7 @@ export function DeleteAccountCard() {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="px-5 py-2 rounded-lg bg-destructive text-white font-karantina text-2xl tracking-wide uppercase hover:brightness-110 transition-[filter] cursor-pointer"
+          className="px-5 py-2 rounded-lg bg-destructive-fill text-white font-karantina text-2xl tracking-wide uppercase hover:brightness-110 transition-[filter] cursor-pointer"
         >
           {t("deleteButton")}
         </button>
