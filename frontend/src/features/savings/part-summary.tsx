@@ -48,7 +48,7 @@ export function PartSummary({
             {fmtCurrency(available, currency)}
           </InfoLine>
           {cdiYield && (
-            <InfoLine label={t("yieldLabel")}>
+            <InfoLine label={t("yieldLabel")} highlight>
               {cdiYield.annualPercent
                 ? t("cdiAnnual", {
                     percent: fmtPercent(cdiYield.cdiPercent, locale),
