@@ -5,7 +5,11 @@ import { todayISO } from "@/lib/format";
 import type { EnvelopeDetail } from "@/lib/types";
 import { fireEvent, render } from "../../../tests/setup/test-utils";
 import * as actions from "./actions";
-import { EnvelopeMenu, EnvelopeMoneyActions } from "./envelope-actions";
+import {
+  EnvelopeMenu,
+  EnvelopeMoneyActions,
+  UpdateValueButton,
+} from "./envelope-actions";
 
 const router = { refresh: vi.fn(), replace: vi.fn() };
 
@@ -62,13 +66,14 @@ describe("EnvelopeMoneyActions", () => {
     renderActions();
     expect(
       screen.getAllByRole("button").map((button) => button.textContent),
-    ).toEqual(["UPDATE VALUE", "TAKE OUT", "ADD MONEY"]);
+    ).toEqual(["TAKE OUT", "ADD MONEY"]);
   });
 
   it("adds money, dated today unless changed", async () => {
     const user = renderActions();
 
     await user.click(screen.getByRole("button", { name: "ADD MONEY" }));
+    await screen.findByRole("dialog");
     await user.type(amountField(), "250,50");
     await user.click(save());
 
@@ -86,6 +91,7 @@ describe("EnvelopeMoneyActions", () => {
     const user = renderActions();
 
     await user.click(screen.getByRole("button", { name: "ADD MONEY" }));
+    await screen.findByRole("dialog");
     await user.type(amountField(), "10");
     fireEvent.change(screen.getByLabelText("DATE"), {
       target: { value: "2999-01-01" },
@@ -100,6 +106,7 @@ describe("EnvelopeMoneyActions", () => {
     const user = renderActions();
 
     await user.click(screen.getByRole("button", { name: "TAKE OUT" }));
+    await screen.findByRole("dialog");
     await user.type(amountField(), "100.01");
     await user.click(save());
 
@@ -111,6 +118,7 @@ describe("EnvelopeMoneyActions", () => {
     const user = renderActions();
 
     await user.click(screen.getByRole("button", { name: "TAKE OUT" }));
+    await screen.findByRole("dialog");
     await user.click(
       screen.getByRole("checkbox", { name: "Take everything out" }),
     );
@@ -139,6 +147,7 @@ describe("EnvelopeMoneyActions", () => {
     });
 
     await user.click(screen.getByRole("button", { name: "TAKE OUT" }));
+    await screen.findByRole("dialog");
     expect(screen.getByText("Available: R$107,00")).toBeInTheDocument();
     await user.type(amountField(), "25");
     expect(
@@ -156,6 +165,7 @@ describe("EnvelopeMoneyActions", () => {
     const user = renderActions({ availableFrom: "2999-01-15" });
 
     await user.click(screen.getByRole("button", { name: "TAKE OUT" }));
+    await screen.findByRole("dialog");
     expect(
       screen.getByText(/only allows this from Jan 15, 2999/),
     ).toBeInTheDocument();
@@ -166,9 +176,11 @@ describe("EnvelopeMoneyActions", () => {
   });
 
   it("corrects the value, even down to zero", async () => {
-    const user = renderActions();
+    const user = userEvent.setup();
+    render(<UpdateValueButton envelope={envelope} />);
 
     await user.click(screen.getByRole("button", { name: "UPDATE VALUE" }));
+    await screen.findByRole("dialog");
     expect(screen.queryByLabelText("DATE")).not.toBeInTheDocument();
     await user.type(screen.getByLabelText("HOW MUCH IS THERE NOW?"), "0");
     await user.click(save());
@@ -179,6 +191,11 @@ describe("EnvelopeMoneyActions", () => {
     });
   });
 
+  it("has no value to correct once archived", () => {
+    render(<UpdateValueButton envelope={{ ...empty, archived: true }} />);
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
   it("stays open and explains it when the backend refuses", async () => {
     vi.mocked(actions.withdrawAction).mockResolvedValue({
       ok: false,
@@ -187,6 +204,7 @@ describe("EnvelopeMoneyActions", () => {
     const user = renderActions();
 
     await user.click(screen.getByRole("button", { name: "TAKE OUT" }));
+    await screen.findByRole("dialog");
     await user.type(amountField(), "50");
     await user.click(save());
 
@@ -237,7 +255,7 @@ describe("EnvelopeMenu", () => {
     render(<EnvelopeMenu envelope={envelope} />);
 
     await user.click(screen.getByRole("button", { name: "Delete envelope" }));
-    const dialog = screen.getByRole("dialog");
+    const dialog = await screen.findByRole("dialog");
     expect(dialog).toHaveTextContent("their balances will change");
     await user.click(within(dialog).getByRole("button", { name: "DELETE" }));
 

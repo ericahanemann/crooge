@@ -1,4 +1,5 @@
 import "server-only";
+import { getProfile } from "@/features/auth/queries";
 import type {
   EnvelopeDetail,
   EnvelopeInvite,
@@ -10,7 +11,13 @@ export async function getEnvelopes(): Promise<EnvelopesOverview> {
   return backendFetchJson<EnvelopesOverview>("/envelopes");
 }
 
+/**
+ * The profile already says how many there are, and every page loads it, so
+ * most visits don't need the request.
+ */
 export async function getEnvelopeInvites(): Promise<EnvelopeInvite[]> {
+  const { pendingEnvelopeInvites } = await getProfile();
+  if (pendingEnvelopeInvites === 0) return [];
   return backendFetchJson<EnvelopeInvite[]>("/envelope-invites");
 }
 

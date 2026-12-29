@@ -2,14 +2,15 @@
 
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
+import { useLazyDialog } from "@/components/use-lazy-dialog";
 import { FriendAvatar } from "@/features/friends/friend-avatar";
 import { ShareAction } from "@/features/shared-expenses/shared-expense-row";
 import { useRouter } from "@/i18n/navigation";
 import { attempt } from "@/lib/attempt";
 import type { EnvelopeInvite } from "@/lib/types";
 import { dropInviteAction } from "./actions";
-import { EnvelopeFormDialog } from "./envelope-form-dialog";
 import { type EnvelopeErrorCode, FAILED_REQUEST } from "./errors";
+import { loadEnvelopeForm } from "./lazy-dialogs";
 
 /** Invitations to save together. On the Friends page, where the menu's badge leads, and on the savings page, where they'd look for it. */
 export function EnvelopeInvitesCard({
@@ -36,7 +37,8 @@ export function EnvelopeInvitesCard({
 function InviteRow({ invite }: { invite: EnvelopeInvite }) {
   const t = useTranslations("savings");
   const router = useRouter();
-  const [joining, setJoining] = useState(false);
+  const { Dialog, dialogProps, show, preload, loading } =
+    useLazyDialog(loadEnvelopeForm);
   const [error, setError] = useState<EnvelopeErrorCode | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -63,7 +65,13 @@ function InviteRow({ invite }: { invite: EnvelopeInvite }) {
           {t("invites.from", { name: invite.invitedBy.name })}
         </p>
         <div className="mt-1 flex flex-wrap gap-x-4">
-          <ShareAction primary onClick={() => setJoining(true)}>
+          <ShareAction
+            primary
+            disabled={loading}
+            onClick={show}
+            onPointerEnter={preload}
+            onFocus={preload}
+          >
             {t("invites.accept")}
           </ShareAction>
           <ShareAction disabled={pending} onClick={decline}>
@@ -76,11 +84,7 @@ function InviteRow({ invite }: { invite: EnvelopeInvite }) {
           </p>
         )}
       </div>
-      <EnvelopeFormDialog
-        invite={invite}
-        open={joining}
-        onOpenChange={setJoining}
-      />
+      {Dialog && <Dialog invite={invite} {...dialogProps} />}
     </li>
   );
 }
