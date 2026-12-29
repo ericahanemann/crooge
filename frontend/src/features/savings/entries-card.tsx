@@ -14,8 +14,9 @@ import {
   UserPlus,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
-import { ConfirmDialog } from "@/components/confirm-dialog";
+import { useState, useTransition } from "react";
+import { loadConfirmDialog } from "@/components/load-confirm-dialog";
+import { useLazyDialog } from "@/components/use-lazy-dialog";
 import { useAuth } from "@/features/auth/auth-provider";
 import { useRouter } from "@/i18n/navigation";
 import { fmtCurrency, parseLocalDate, toIntlLocale } from "@/lib/format";
@@ -25,7 +26,7 @@ import type {
   EnvelopeEntryKind,
 } from "@/lib/types";
 import { deleteEntryAction } from "./actions";
-import { MoneyDialog } from "./money-dialog";
+import { loadMoneyDialog } from "./lazy-dialogs";
 import { ENTRIES_STEP, MAX_ENTRIES } from "./pagination";
 
 const ICONS: Record<EnvelopeEntryKind, LucideIcon> = {
@@ -56,28 +57,51 @@ export function EntriesCard({ envelope }: { envelope: EnvelopeDetail }) {
   // Both outlive their `open`, so the dialogs keep their content while their
   // close animation plays.
   const [editing, setEditing] = useState<EnvelopeEntry | null>(null);
-  const [editOpen, setEditOpen] = useState(false);
+  const edit = useLazyDialog(loadMoneyDialog);
   const [deleting, setDeleting] = useState<EnvelopeEntry | null>(null);
-  const [deleteOpen, setDeleteOpen] = useState(false);
+  const confirm = useLazyDialog(loadConfirmDialog, { whenIdle: true });
+  const [loadingMore, startLoadingMore] = useTransition();
   const { items, total } = envelope.entries;
 
-  // The year only when it isn't this one: the full date doesn't fit on one
-  // line on a phone.
-  const formatDate = (iso: string) => {
+  // One formatter for every row: creating them is the slow part.
+  const intlLocale = toIntlLocale(locale);
+  const shortDate = new Intl.DateTimeFormat(intlLocale, {
+    day: "numeric",
+    month: "short",
+  });
+  const fullDate = new Intl.DateTimeFormat(intlLocale, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+  const month = new Intl.DateTimeFormat(intlLocale, {
+    month: "long",
+    year: "numeric",
+  });
+  const thisYear = new Date().getFullYear();
+  const formatDate = ({ kind, date: iso }: EnvelopeEntry) => {
     const date = parseLocalDate(iso);
-    return date.toLocaleDateString(toIntlLocale(locale), {
-      day: "numeric",
-      month: "short",
-      year:
-        date.getFullYear() === new Date().getFullYear() ? undefined : "numeric",
-    });
+    if (kind === "yield") return month.format(date);
+    // The year only when it isn't this one: the full date doesn't fit on one
+    // line on a phone.
+    const isThisYear = date.getFullYear() === thisYear;
+    return (isThisYear ? shortDate : fullDate).format(date);
   };
 
-  const formatMonth = (iso: string) =>
-    parseLocalDate(iso).toLocaleDateString(toIntlLocale(locale), {
-      month: "long",
-      year: "numeric",
-    });
+  function loadMore() {
+    startLoadingMore(() =>
+      router.replace(
+        {
+          pathname: "/savings",
+          query: {
+            envelope: envelope.id,
+            entries: Math.min(items.length + ENTRIES_STEP, MAX_ENTRIES),
+          },
+        },
+        { scroll: false },
+      ),
+    );
+  }
 
   return (
     <section className="rounded-xl border border-border bg-card p-5">
@@ -94,6 +118,7 @@ export function EntriesCard({ envelope }: { envelope: EnvelopeDetail }) {
           {items.map((entry) => {
             const Icon = ICONS[entry.kind];
             const isMine = entry.person === undefined;
+            const id = `entry-${entry.id}`;
             return (
               <li
                 key={entry.id}
@@ -106,7 +131,7 @@ export function EntriesCard({ envelope }: { envelope: EnvelopeDetail }) {
                     className="text-highlight"
                   />
                 </span>
-                <div className="min-w-0 flex-1">
+                <div id={id} className="min-w-0 flex-1">
                   <p className="truncate font-karantina text-xl sm:text-2xl tracking-wide uppercase">
                     {t(`kinds.${entry.kind}`)}
                   </p>
@@ -119,9 +144,7 @@ export function EntriesCard({ envelope }: { envelope: EnvelopeDetail }) {
                         {" · "}
                       </>
                     )}
-                    {entry.kind === "yield"
-                      ? formatMonth(entry.date)
-                      : formatDate(entry.date)}
+                    {formatDate(entry)}
                   </p>
                 </div>
                 {entry.amount !== 0 && (
@@ -137,11 +160,16 @@ export function EntriesCard({ envelope }: { envelope: EnvelopeDetail }) {
                       {EDITABLE.includes(entry.kind) && (
                         <button
                           type="button"
+                          id={`${id}-edit`}
                           aria-label={t("editEntry")}
+                          // "Edit SAVED Dec 5": which one, not just what.
+                          aria-labelledby={`${id}-edit ${id}`}
                           onClick={() => {
                             setEditing(entry);
-                            setEditOpen(true);
+                            edit.show();
                           }}
+                          onPointerEnter={edit.preload}
+                          onFocus={edit.preload}
                           className="flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
                         >
                           <Pencil size={13} strokeWidth={1.5} />
@@ -149,11 +177,15 @@ export function EntriesCard({ envelope }: { envelope: EnvelopeDetail }) {
                       )}
                       <button
                         type="button"
+                        id={`${id}-delete`}
                         aria-label={t("deleteEntry")}
+                        aria-labelledby={`${id}-delete ${id}`}
                         onClick={() => {
                           setDeleting(entry);
-                          setDeleteOpen(true);
+                          confirm.show();
                         }}
+                        onPointerEnter={confirm.preload}
+                        onFocus={confirm.preload}
                         className="flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-destructive cursor-pointer"
                       >
                         <Trash2 size={13} strokeWidth={1.5} />
@@ -170,55 +202,45 @@ export function EntriesCard({ envelope }: { envelope: EnvelopeDetail }) {
         <div className="mt-4 flex justify-center">
           <button
             type="button"
-            onClick={() =>
-              router.replace(
-                {
-                  pathname: "/savings",
-                  query: {
-                    envelope: envelope.id,
-                    entries: Math.min(items.length + ENTRIES_STEP, MAX_ENTRIES),
-                  },
-                },
-                { scroll: false },
-              )
-            }
-            className="px-4 py-1.5 rounded-lg border border-border font-karantina text-xl tracking-wide uppercase text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+            disabled={loadingMore}
+            onClick={loadMore}
+            className="px-4 py-1.5 rounded-lg border border-border font-karantina text-xl tracking-wide uppercase text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer disabled:pointer-events-none disabled:opacity-50 disabled:animate-pulse"
           >
             {t("loadMore")}
           </button>
         </div>
       )}
 
-      {editing && (
-        <MoneyDialog
+      {editing && edit.Dialog && (
+        <edit.Dialog
           mode={{ kind: "edit", entry: editing }}
           envelope={envelope}
-          open={editOpen}
-          onOpenChange={setEditOpen}
+          {...edit.dialogProps}
         />
       )}
-      <ConfirmDialog
-        open={deleteOpen}
-        onOpenChange={setDeleteOpen}
-        title={t("deleteEntryTitle")}
-        description={t(
-          deleting?.kind === "deposit" || deleting?.kind === "withdrawal"
-            ? "deleteEntryDescription"
-            : "deleteEntryOutsideDescription",
-          { name: envelope.name },
-        )}
-        confirmLabel={tc("delete")}
-        cancelLabel={tc("cancel")}
-        onConfirm={async () => {
-          if (!deleting) return { ok: true };
-          const result = await deleteEntryAction(envelope.id, deleting.id);
-          if (!result.ok) {
-            return { ok: false, message: t(`errors.${result.code}`) };
-          }
-          router.refresh();
-          return { ok: true };
-        }}
-      />
+      {confirm.Dialog && (
+        <confirm.Dialog
+          {...confirm.dialogProps}
+          title={t("deleteEntryTitle")}
+          description={t(
+            deleting?.kind === "deposit" || deleting?.kind === "withdrawal"
+              ? "deleteEntryDescription"
+              : "deleteEntryOutsideDescription",
+            { name: envelope.name },
+          )}
+          confirmLabel={tc("delete")}
+          cancelLabel={tc("cancel")}
+          onConfirm={async () => {
+            if (!deleting) return { ok: true };
+            const result = await deleteEntryAction(envelope.id, deleting.id);
+            if (!result.ok) {
+              return { ok: false, message: t(`errors.${result.code}`) };
+            }
+            router.refresh();
+            return { ok: true };
+          }}
+        />
+      )}
     </section>
   );
 }

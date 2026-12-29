@@ -27,6 +27,7 @@
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
+  --color-destructive-fill: var(--destructive-fill);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -40,6 +41,9 @@
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
   --color-highlight: var(--highlight);
+  --color-highlight-foreground: var(--highlight-foreground);
+  /* What `text-highlight` uses, instead of --color-highlight. */
+  --text-color-highlight: var(--highlight-text);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -61,10 +65,14 @@
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
   --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
+  /* The lightest gray with a contrast of 4.5 on --muted, not just on white. */
+  --muted-foreground: oklch(0.54 0 0);
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.577 0.245 27.325);
+  /* Behind white text, in both modes: the dark mode's --destructive is a light
+     red, made to be read on a dark background. */
+  --destructive-fill: oklch(0.577 0.245 27.325);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   --ring: oklch(0.708 0 0);
@@ -83,6 +91,12 @@
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
   --highlight: oklch(77.034% 0.14569 1.964);
+  /* On top of a --highlight fill. Dark in both modes: the accents are all light. */
+  --highlight-foreground: oklch(0.205 0 0);
+  /* The accents are too light to read on white, so in light mode text gets a
+     darker shade of the same hue: the lightest one with a contrast of 4.5 on
+     a bg-highlight/15 tint. Each theme below has its own. */
+  --highlight-text: oklch(0.56 0.19 1.964);
   --scrollbar-thumb: oklch(0.87 0 0);
   --scrollbar-thumb-hover: oklch(0.78 0 0);
   color-scheme: light;
@@ -127,15 +141,23 @@
 
 [data-color-theme="violet"] {
   --highlight: oklch(0.67 0.22 293);
+  --highlight-text: oklch(0.55 0.22 293);
 }
 [data-color-theme="emerald"] {
   --highlight: oklch(0.71 0.17 163);
+  --highlight-text: oklch(0.515 0.11 163);
 }
 [data-color-theme="amber"] {
   --highlight: oklch(0.77 0.17 70);
+  --highlight-text: oklch(0.54 0.116 70);
 }
 [data-color-theme="sky"] {
   --highlight: oklch(0.7 0.14 232);
+  --highlight-text: oklch(0.525 0.106 232);
+}
+/* After the themes, which are just as specific and would win otherwise. */
+.dark {
+  --highlight-text: var(--highlight);
 }
 
 @layer base {

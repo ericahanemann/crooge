@@ -1,7 +1,8 @@
 import { useLocale, useTranslations } from "next-intl";
 import { fmtCurrency, fmtDate, fmtPercent } from "@/lib/format";
-import type { Envelope } from "@/lib/types";
+import type { EnvelopeDetail } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { UpdateValueButton } from "./envelope-actions";
 import { InfoLine } from "./info-line";
 import { TotalsBreakdown } from "./totals-breakdown";
 
@@ -11,7 +12,7 @@ export function PartSummary({
   currency,
   isPart,
 }: {
-  envelope: Envelope;
+  envelope: EnvelopeDetail;
   currency: string;
   /** Of a shared envelope: the big number is everyone's then, so this one is smaller. */
   isPart?: boolean;
@@ -23,14 +24,17 @@ export function PartSummary({
   return (
     <>
       <div className="font-sans">
-        <p
-          className={cn(
-            "font-bold",
-            isPart ? "text-3xl" : "text-5xl text-highlight",
-          )}
-        >
-          {fmtCurrency(total, currency)}
-        </p>
+        <div className="flex items-center gap-2">
+          <p
+            className={cn(
+              "font-bold",
+              isPart ? "text-3xl" : "text-5xl text-highlight",
+            )}
+          >
+            {fmtCurrency(total, currency)}
+          </p>
+          <UpdateValueButton envelope={envelope} />
+        </div>
         {cdiYield && (
           <p className="mt-1 text-sm text-muted-foreground">
             {t("beforeTaxes")}

@@ -61,7 +61,8 @@
     "fromSavings": "FROM SAVINGS",
     "rowSaved": "SAVED",
     "rowFromSavings": "FROM SAVINGS",
-    "badgeSavings": "MATTRESS"
+    "badgeSavings": "MATTRESS",
+    "categoryFilter": "Category"
   },
   "dialogs": {
     "common": {
@@ -132,7 +133,9 @@
       "deleteTitle": "DELETE TRANSACTION",
       "deleteDescription": "Are you sure you want to delete this transaction? This can't be undone.",
       "deleteSeriesDescription": "This is part of an installment or recurring series. Deleting it cancels this occurrence and every one after it. Earlier occurrences stay in your history. This can't be undone.",
-      "deleteSharedNote": "What friends still owe you for this will be removed too."
+      "deleteSharedNote": "What friends still owe you for this will be removed too.",
+      "edit": "Edit",
+      "delete": "Delete"
     }
   },
   "creditCards": {
@@ -309,7 +312,7 @@
     },
     "dangerZone": {
       "heading": "DELETE ACCOUNT",
-      "description": "Permanently deletes your account and everything in it — transactions, credit cards, bills, categories, recurring series. This can't be undone.",
+      "description": "Permanently deletes your account and everything in it — transactions, credit cards, bills, categories, recurring series, savings envelopes. This can't be undone.",
       "deleteButton": "DELETE ACCOUNT",
       "confirmTitle": "DELETE ACCOUNT",
       "confirmDescription": "Are you absolutely sure? This permanently deletes your account and all of its data. This can't be undone.",
@@ -329,7 +332,7 @@
     "friendsCount": "FRIENDS ({count})",
     "addFriend": "+ ADD FRIEND",
     "searchPlaceholder": "Search friends...",
-    "removeFriend": "Remove friend",
+    "removeFriend": "Remove {name}",
     "removeTitle": "REMOVE FRIEND",
     "removeDescription": "Are you sure you want to remove {name} from your friends? You can send a new request later.",
     "removeUnpaid": "You still have {count, plural, one {# unpaid shared expense} other {# unpaid shared expenses}} with {name}. {count, plural, one {It stays} other {They stay}} open, but you can't create new ones until you're friends again.",
@@ -590,6 +593,13 @@
       "title": "LAST 12 MONTHS",
       "description": "What you had at the end of each month, before taxes"
     }
+  },
+  "colorThemes": {
+    "pink": "PINK",
+    "violet": "VIOLET",
+    "emerald": "EMERALD",
+    "amber": "AMBER",
+    "sky": "SKY"
   },
   "metadata": {
     "description": "Track your monthly income and expenses, organize categories and stay ahead of your credit card bills.",

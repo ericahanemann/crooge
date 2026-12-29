@@ -10,7 +10,7 @@ test("money put into an envelope leaves the balance without being spent, and com
   await page.goto("/monthly");
   await page.getByRole("button", { name: "+ ADD INCOME" }).click();
   await page.getByLabel("NAME").fill("Paycheck");
-  await page.getByLabel("AMOUNT").fill("1000");
+  await page.getByLabel("AMOUNT", { exact: true }).fill("1000");
   await page.getByRole("combobox").click();
   await page.getByText("SALARY").click();
   await page.getByRole("button", { name: "ADD", exact: true }).click();
@@ -29,11 +29,11 @@ test("money put into an envelope leaves the balance without being spent, and com
 
   // Save 300, and take 100 back.
   await page.getByRole("button", { name: "ADD MONEY" }).click();
-  await page.getByLabel("AMOUNT").fill("300");
+  await page.getByLabel("AMOUNT", { exact: true }).fill("300");
   await page.getByRole("button", { name: "SAVE" }).click();
   await expect(page.getByText("40% of the goal")).toBeVisible();
   await page.getByRole("button", { name: "TAKE OUT" }).click();
-  await page.getByLabel("AMOUNT").fill("100");
+  await page.getByLabel("AMOUNT", { exact: true }).fill("100");
   await page.getByRole("button", { name: "SAVE" }).click();
   await expect(page.getByText("35% of the goal")).toBeVisible();
 
@@ -90,7 +90,7 @@ test("an envelope that follows the CDI grows by itself, and pays its tax on the 
   await expect(page.getByText("YIELD", { exact: true }).first()).toBeVisible();
 
   await page.getByRole("button", { name: "TAKE OUT" }).click();
-  await page.getByLabel("AMOUNT").fill("1000");
+  await page.getByLabel("AMOUNT", { exact: true }).fill("1000");
   await expect(page.getByText(/more goes to taxes/)).toBeVisible();
   await page.getByRole("button", { name: "SAVE" }).click();
 

@@ -35,7 +35,8 @@ async function openRemove(
       unpaidCounts={unpaidCounts}
     />,
   );
-  await userEvent.click(screen.getByRole("button", { name: "Remove friend" }));
+  await userEvent.click(screen.getByRole("button", { name: "Remove Ana" }));
+  await screen.findByRole("dialog");
 }
 
 describe("FriendsCard", () => {

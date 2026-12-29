@@ -3,7 +3,8 @@
 import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { ConfirmDialog } from "@/components/confirm-dialog";
+import { loadConfirmDialog } from "@/components/load-confirm-dialog";
+import { useLazyDialog } from "@/components/use-lazy-dialog";
 import { useAuth } from "@/features/auth/auth-provider";
 import { FriendAvatar } from "@/features/friends/friend-avatar";
 import { useRouter } from "@/i18n/navigation";
@@ -38,7 +39,10 @@ export function MembersList({
   // Outlives `open`, so the dialog keeps its content while its close
   // animation plays.
   const [removal, setRemoval] = useState<Removal | null>(null);
-  const [open, setOpen] = useState(false);
+  const { Dialog, dialogProps, show, preload } = useLazyDialog(
+    loadConfirmDialog,
+    { whenIdle: true },
+  );
 
   const removeButton = (next: Removal) => (
     <button
@@ -49,8 +53,10 @@ export function MembersList({
       )}
       onClick={() => {
         setRemoval(next);
-        setOpen(true);
+        show();
       }}
+      onPointerEnter={preload}
+      onFocus={preload}
       className="flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-destructive cursor-pointer"
     >
       <X size={14} strokeWidth={1.5} />
@@ -110,10 +116,9 @@ export function MembersList({
         ))}
       </ul>
 
-      {removal && (
-        <ConfirmDialog
-          open={open}
-          onOpenChange={setOpen}
+      {removal && Dialog && (
+        <Dialog
+          {...dialogProps}
           title={t(
             removal.kind === "member"
               ? "share.removeTitle"

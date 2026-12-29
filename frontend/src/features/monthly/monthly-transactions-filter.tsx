@@ -2,7 +2,8 @@
 
 import { Search } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
+import { useCallback, useEffect, useState, useTransition } from "react";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -63,7 +64,9 @@ export function MonthlyTransactionsFilter({
   emptyLabel,
   loadMoreLabel,
 }: MonthlyTransactionsFilterProps) {
+  const t = useTranslations("monthly");
   const router = useRouter();
+  const [updating, startUpdating] = useTransition();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [searchInput, setSearchInput] = useState(search ?? "");
@@ -84,7 +87,9 @@ export function MonthlyTransactionsFilter({
         if (value === undefined || value === "") params.delete(key);
         else params.set(key, String(value));
       }
-      router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+      startUpdating(() =>
+        router.replace(`${pathname}?${params.toString()}`, { scroll: false }),
+      );
     },
     [searchParams, pathname, router],
   );
@@ -141,7 +146,10 @@ export function MonthlyTransactionsFilter({
             })
           }
         >
-          <SelectTrigger className="w-auto min-w-[100px]">
+          <SelectTrigger
+            aria-label={t("categoryFilter")}
+            className="w-auto min-w-[100px]"
+          >
             <span className="font-karantina text-2xl tracking-wide uppercase">
               {selectedLabel}
             </span>
@@ -169,10 +177,11 @@ export function MonthlyTransactionsFilter({
         <div className="mt-4 flex justify-center">
           <button
             type="button"
+            disabled={updating}
             onClick={() =>
               updateParams({ pageSize: pageSize + TRANSACTIONS_PAGE_SIZE_STEP })
             }
-            className="px-4 py-1.5 rounded-lg border border-border font-karantina text-xl tracking-wide uppercase text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+            className="px-4 py-1.5 rounded-lg border border-border font-karantina text-xl tracking-wide uppercase text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer disabled:pointer-events-none disabled:opacity-50 disabled:animate-pulse"
           >
             {loadMoreLabel}
           </button>

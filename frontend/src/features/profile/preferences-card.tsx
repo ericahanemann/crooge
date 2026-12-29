@@ -43,6 +43,7 @@ const CURRENCY_OPTIONS: { key: Currency; label: string }[] = [
  */
 export function PreferencesCard() {
   const t = useTranslations("profile.preferencesCard");
+  const tColor = useTranslations("colorThemes");
   const { user, updateProfile } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
@@ -209,10 +210,7 @@ export function PreferencesCard() {
                   )?.hex,
                 }}
               />
-              {
-                COLOR_THEME_OPTIONS.find((o) => o.key === user.colorTheme)
-                  ?.label
-              }
+              {tColor(user.colorTheme)}
             </SelectValue>
           </SelectTrigger>
           <SelectContent>
@@ -222,7 +220,7 @@ export function PreferencesCard() {
                   className="size-3 rounded-full shrink-0"
                   style={{ backgroundColor: opt.hex }}
                 />
-                {opt.label}
+                {tColor(opt.key)}
               </SelectItem>
             ))}
           </SelectContent>

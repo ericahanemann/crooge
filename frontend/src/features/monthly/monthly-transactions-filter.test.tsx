@@ -109,7 +109,7 @@ describe("MonthlyTransactionsFilter", () => {
     const user = userEvent.setup();
     render(<MonthlyTransactionsFilter {...defaultProps} pageSize={40} />);
 
-    await user.click(screen.getByRole("combobox"));
+    await user.click(screen.getByRole("combobox", { name: "Category" }));
     await user.click(await screen.findByRole("option", { name: "Food" }));
 
     expect(mockReplace).toHaveBeenCalledWith(

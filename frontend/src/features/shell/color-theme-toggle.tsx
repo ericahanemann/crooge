@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils";
  */
 export function ColorThemeToggle() {
   const t = useTranslations("nav");
+  const tColor = useTranslations("colorThemes");
   const { updateProfile } = useAuth();
   const [colorTheme, setColorTheme] = useState<ColorThemeKey | null>(null);
 
@@ -74,7 +75,7 @@ export function ColorThemeToggle() {
                   className="size-3 rounded-full shrink-0"
                   style={{ backgroundColor: opt.hex }}
                 />
-                {opt.label}
+                {tColor(opt.key)}
               </Menu.Item>
             ))}
           </Menu.Popup>

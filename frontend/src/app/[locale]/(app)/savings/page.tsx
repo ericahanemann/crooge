@@ -3,7 +3,10 @@ import { Suspense } from "react";
 import { EnvelopeDetails } from "@/features/savings/envelope-details";
 import { parseEntriesPageSize } from "@/features/savings/pagination";
 import { SavingsOverview } from "@/features/savings/savings-overview";
-import { SavingsSkeleton } from "@/features/savings/savings-skeleton";
+import {
+  EnvelopeSkeleton,
+  SavingsSkeleton,
+} from "@/features/savings/savings-skeleton";
 import { PageHeader } from "@/features/shell/page-header";
 import { pageMetadata } from "@/lib/metadata";
 
@@ -25,7 +28,10 @@ export default async function SavingsPage({ searchParams }: SavingsPageProps) {
       <PageHeader title={t("title")} />
       <div className="flex-1 overflow-auto p-4 sm:p-7">
         {/* Keyed, so that going from one view to the other shows the skeleton instead of the old view. */}
-        <Suspense key={envelope ?? "all"} fallback={<SavingsSkeleton />}>
+        <Suspense
+          key={envelope ?? "all"}
+          fallback={envelope ? <EnvelopeSkeleton /> : <SavingsSkeleton />}
+        >
           {envelope ? (
             <EnvelopeDetails
               id={envelope}

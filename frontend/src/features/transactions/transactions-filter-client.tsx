@@ -1,6 +1,7 @@
 "use client";
 
 import { Search } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { Input } from "@/components/ui/input";
 import {
@@ -62,6 +63,7 @@ export function TransactionsFilterClient({
   emptyLabel,
   fixedCreditCardId,
 }: TransactionsFilterClientProps) {
+  const t = useTranslations("monthly");
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
 
@@ -119,7 +121,10 @@ export function TransactionsFilterClient({
           value={selectedCategory}
           onValueChange={(v) => setSelectedCategory(v ?? "all")}
         >
-          <SelectTrigger className="w-auto min-w-[100px]">
+          <SelectTrigger
+            aria-label={t("categoryFilter")}
+            className="w-auto min-w-[100px]"
+          >
             <span className="font-karantina text-2xl tracking-wide uppercase">
               {selectedLabel}
             </span>

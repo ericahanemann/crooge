@@ -59,7 +59,10 @@ describe("EntriesCard", () => {
     const user = renderCard();
 
     expect(row("TAKEN OUT").getByText("-R$40,00")).toBeInTheDocument();
-    await user.click(row("TAKEN OUT").getByRole("button", { name: "Edit" }));
+    await user.click(
+      row("TAKEN OUT").getByRole("button", { name: /^Edit TAKEN OUT Mar 2/ }),
+    );
+    await screen.findByRole("dialog");
     const amount = screen.getByLabelText("AMOUNT");
     expect(amount).toHaveValue("40.00");
     await user.clear(amount);
@@ -77,10 +80,10 @@ describe("EntriesCard", () => {
 
     const adjustment = row("ADJUSTMENT");
     expect(
-      adjustment.queryByRole("button", { name: "Edit" }),
+      adjustment.queryByRole("button", { name: /^Edit/ }),
     ).not.toBeInTheDocument();
-    await user.click(adjustment.getByRole("button", { name: "Delete" }));
-    const dialog = screen.getByRole("dialog");
+    await user.click(adjustment.getByRole("button", { name: /^Delete/ }));
+    const dialog = await screen.findByRole("dialog");
     expect(dialog).toHaveTextContent("Your months don't change");
     await user.click(within(dialog).getByRole("button", { name: "DELETE" }));
 

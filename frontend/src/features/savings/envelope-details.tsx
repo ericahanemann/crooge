@@ -11,9 +11,12 @@ import { PartSummary } from "./part-summary";
 import { getEnvelope } from "./queries";
 import { SavingsOverview } from "./savings-overview";
 
-/** One envelope: what's in it, what can be done with it, and its history. A shared one
- * keeps what's everyone's and the user's own part in separate cards, since
- * the buttons only ever change the latter. An id that doesn't lead anywhere shows every envelope instead. */
+/**
+ * One envelope: what's in it, what can be done with it, and its history. A
+ * shared one keeps what's everyone's and the user's own part in separate
+ * cards, since the buttons only ever change the latter. An id that doesn't
+ * lead anywhere shows every envelope instead.
+ */
 export async function EnvelopeDetails({
   id,
   entriesPageSize,
@@ -43,6 +46,44 @@ export async function EnvelopeDetails({
     </div>
   );
 
+  const main = (
+    <section className="flex flex-col gap-3.5 rounded-xl border border-highlight/20 bg-card p-5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="font-karantina text-3xl tracking-wide uppercase wrap-break-word">
+            {envelope.name}
+          </h2>
+          {envelope.archived && (
+            <span className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 font-sans text-xs text-muted-foreground">
+              {t("archivedBadge")}
+            </span>
+          )}
+        </div>
+        <EnvelopeMenu envelope={envelope} />
+      </div>
+      {shared ? (
+        <>
+          <div className="font-sans">
+            <p className="text-5xl font-bold text-highlight">
+              {fmtCurrency(shared.total, currency)}
+            </p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {t("share.together")}
+            </p>
+          </div>
+          {goal}
+          <MembersList envelopeId={envelope.id} shared={shared} />
+        </>
+      ) : (
+        <>
+          <PartSummary envelope={envelope} currency={currency} />
+          {goal}
+          {actions}
+        </>
+      )}
+    </section>
+  );
+
   return (
     <div className="space-y-5">
       <Link
@@ -53,53 +94,22 @@ export async function EnvelopeDetails({
         {t("back")}
       </Link>
 
-      <section className="flex flex-col gap-3.5 rounded-xl border border-highlight/20 bg-card p-5">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h2 className="font-karantina text-3xl tracking-wide uppercase wrap-break-word">
-              {envelope.name}
-            </h2>
-            {envelope.archived && (
-              <span className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 font-sans text-xs text-muted-foreground">
-                {t("archivedBadge")}
-              </span>
-            )}
-          </div>
-          <EnvelopeMenu envelope={envelope} />
-        </div>
+      {shared && main}
+      {/* Neither needs the whole width. Not stretched to the same height: a long history would leave the other card mostly empty. */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 items-start gap-5">
         {shared ? (
-          <>
-            <div className="font-sans">
-              <p className="text-5xl font-bold text-highlight">
-                {fmtCurrency(shared.total, currency)}
-              </p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {t("share.together")}
-              </p>
-            </div>
-            {goal}
-            <MembersList envelopeId={envelope.id} shared={shared} />
-          </>
-        ) : (
-          <>
-            <PartSummary envelope={envelope} currency={currency} />
-            {goal}
+          <section className="flex flex-col gap-3.5 rounded-xl border border-border bg-card p-5">
+            <h2 className="font-karantina text-2xl tracking-wide uppercase">
+              {t("share.yourPart")}
+            </h2>
+            <PartSummary envelope={envelope} currency={currency} isPart />
             {actions}
-          </>
+          </section>
+        ) : (
+          main
         )}
-      </section>
-
-      {shared && (
-        <section className="flex flex-col gap-3.5 rounded-xl border border-border bg-card p-5">
-          <h2 className="font-karantina text-2xl tracking-wide uppercase">
-            {t("share.yourPart")}
-          </h2>
-          <PartSummary envelope={envelope} currency={currency} isPart />
-          {actions}
-        </section>
-      )}
-
-      <EntriesCard envelope={envelope} />
+        <EntriesCard envelope={envelope} />
+      </div>
     </div>
   );
 }

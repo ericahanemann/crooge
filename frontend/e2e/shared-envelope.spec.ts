@@ -42,7 +42,7 @@ test("two friends save together, each with their own part, until one leaves", as
   await expect(bia.getByText("All of you together")).toBeVisible();
   await expect(bia.getByText("R$400,00")).toBeVisible();
   await bia.getByRole("button", { name: "ADD MONEY" }).click();
-  await bia.getByLabel("AMOUNT").fill("100");
+  await bia.getByLabel("AMOUNT", { exact: true }).fill("100");
   await bia.getByRole("button", { name: "SAVE", exact: true }).click();
   await expect(bia.getByText("50% of the goal")).toBeVisible();
 

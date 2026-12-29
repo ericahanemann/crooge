@@ -61,7 +61,8 @@
     "fromSavings": "TIRADO DO COLCHÃO",
     "rowSaved": "GUARDADO",
     "rowFromSavings": "RETIRADO",
-    "badgeSavings": "COLCHÃO"
+    "badgeSavings": "COLCHÃO",
+    "categoryFilter": "Categoria"
   },
   "dialogs": {
     "common": {
@@ -132,7 +133,9 @@
       "deleteTitle": "EXCLUIR TRANSAÇÃO",
       "deleteDescription": "Tem certeza que deseja excluir esta transação? Essa ação não pode ser desfeita.",
       "deleteSeriesDescription": "Esta transação faz parte de uma série parcelada ou recorrente. Excluí-la cancela esta ocorrência e todas as seguintes. As ocorrências anteriores permanecem no seu histórico. Essa ação não pode ser desfeita.",
-      "deleteSharedNote": "O que seus amigos ainda devem por este gasto também será removido."
+      "deleteSharedNote": "O que seus amigos ainda devem por este gasto também será removido.",
+      "edit": "Editar",
+      "delete": "Excluir"
     }
   },
   "creditCards": {
@@ -309,7 +312,7 @@
     },
     "dangerZone": {
       "heading": "EXCLUIR CONTA",
-      "description": "Exclui permanentemente sua conta e tudo nela — transações, cartões de crédito, faturas, categorias, séries recorrentes. Isso não pode ser desfeito.",
+      "description": "Exclui permanentemente sua conta e tudo nela — transações, cartões de crédito, faturas, categorias, séries recorrentes, envelopes do Colchão. Isso não pode ser desfeito.",
       "deleteButton": "EXCLUIR CONTA",
       "confirmTitle": "EXCLUIR CONTA",
       "confirmDescription": "Tem certeza absoluta? Isso exclui permanentemente sua conta e todos os seus dados. Isso não pode ser desfeito.",
@@ -329,7 +332,7 @@
     "friendsCount": "AMIGOS ({count})",
     "addFriend": "+ ADICIONAR AMIGO",
     "searchPlaceholder": "Buscar amigos...",
-    "removeFriend": "Remover amigo",
+    "removeFriend": "Remover {name}",
     "removeTitle": "REMOVER AMIGO",
     "removeDescription": "Tem certeza que deseja remover {name} dos seus amigos? Você pode enviar uma nova solicitação depois.",
     "removeUnpaid": "Você ainda tem {count, plural, one {# despesa compartilhada não paga} other {# despesas compartilhadas não pagas}} com {name}. {count, plural, one {Ela continua} other {Elas continuam}} em aberto, mas não será possível criar novas até vocês serem amigos de novo.",
@@ -590,6 +593,13 @@
       "title": "ÚLTIMOS 12 MESES",
       "description": "Quanto você tinha no fim de cada mês, antes dos impostos"
     }
+  },
+  "colorThemes": {
+    "pink": "ROSA",
+    "violet": "VIOLETA",
+    "emerald": "ESMERALDA",
+    "amber": "ÂMBAR",
+    "sky": "AZUL"
   },
   "metadata": {
     "description": "Acompanhe sua renda e seus gastos do mês, organize categorias e fique de olho nas faturas do cartão.",

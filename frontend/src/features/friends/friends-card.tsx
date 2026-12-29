@@ -3,13 +3,16 @@
 import { Search, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
-import { ConfirmDialog } from "@/components/confirm-dialog";
+import { loadConfirmDialog } from "@/components/load-confirm-dialog";
 import { Input } from "@/components/ui/input";
+import { useLazyDialog } from "@/components/use-lazy-dialog";
 import { useRouter } from "@/i18n/navigation";
 import type { Friendship } from "@/lib/types";
 import { deleteFriendshipAction } from "./actions";
-import { AddFriendDialog } from "./add-friend-dialog";
 import { FriendRow } from "./friend-row";
+
+const loadAddFriendDialog = () =>
+  import("./add-friend-dialog").then((module) => module.AddFriendDialog);
 
 /**
  * @prop unpaidCounts - unpaid shared expenses with each person, by user id.
@@ -24,11 +27,11 @@ export function FriendsCard({ friends, unpaidCounts }: FriendsCardProps) {
   const t = useTranslations("friends");
   const router = useRouter();
   const [search, setSearch] = useState("");
-  const [addOpen, setAddOpen] = useState(false);
-  // Outlives `removeOpen`, so the dialog keeps its content while its close
+  const add = useLazyDialog(loadAddFriendDialog, { whenIdle: true });
+  const remove = useLazyDialog(loadConfirmDialog, { whenIdle: true });
+  // Outlives the dialog being open, so it keeps its content while its close
   // animation plays.
   const [removingFriend, setRemovingFriend] = useState<Friendship | null>(null);
-  const [removeOpen, setRemoveOpen] = useState(false);
 
   const removingUnpaid = removingFriend
     ? (unpaidCounts[removingFriend.user.id] ?? 0)
@@ -64,7 +67,9 @@ export function FriendsCard({ friends, unpaidCounts }: FriendsCardProps) {
           </h2>
           <button
             type="button"
-            onClick={() => setAddOpen(true)}
+            onClick={add.show}
+            onPointerEnter={add.preload}
+            onFocus={add.preload}
             className="font-karantina text-2xl tracking-wide uppercase text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
           >
             {t("addFriend")}
@@ -80,6 +85,7 @@ export function FriendsCard({ friends, unpaidCounts }: FriendsCardProps) {
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
+              aria-label={t("searchPlaceholder")}
               placeholder={t("searchPlaceholder")}
               className="pl-9"
             />
@@ -102,9 +108,11 @@ export function FriendsCard({ friends, unpaidCounts }: FriendsCardProps) {
                   type="button"
                   onClick={() => {
                     setRemovingFriend(f);
-                    setRemoveOpen(true);
+                    remove.show();
                   }}
-                  aria-label={t("removeFriend")}
+                  onPointerEnter={remove.preload}
+                  onFocus={remove.preload}
+                  aria-label={t("removeFriend", { name: f.user.name })}
                   className="p-1.5 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer"
                 >
                   <Trash2 size={16} strokeWidth={1.5} />
@@ -115,12 +123,11 @@ export function FriendsCard({ friends, unpaidCounts }: FriendsCardProps) {
         )}
       </div>
 
-      <AddFriendDialog open={addOpen} onOpenChange={setAddOpen} />
+      {add.Dialog && <add.Dialog {...add.dialogProps} />}
 
-      {removingFriend && (
-        <ConfirmDialog
-          open={removeOpen}
-          onOpenChange={setRemoveOpen}
+      {removingFriend && remove.Dialog && (
+        <remove.Dialog
+          {...remove.dialogProps}
           title={t("removeTitle")}
           description={t("removeDescription", {
             name: removingFriend.user.name,
@@ -146,7 +153,7 @@ export function FriendsCard({ friends, unpaidCounts }: FriendsCardProps) {
               })}
             </p>
           )}
-        </ConfirmDialog>
+        </remove.Dialog>
       )}
     </>
   );

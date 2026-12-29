@@ -1,5 +1,6 @@
 import { Mail, Users } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { LinkPending } from "@/components/link-pending";
 import { Link } from "@/i18n/navigation";
 import { fmtCurrency, fmtPercent } from "@/lib/format";
 import type { Envelope } from "@/lib/types";
@@ -25,7 +26,7 @@ export function EnvelopeCard({
   return (
     <Link
       href={{ pathname: "/savings", query: { envelope: id } }}
-      className="flex flex-col gap-3.5 rounded-xl border border-border bg-card p-5 outline-none transition-colors hover:border-highlight/50 focus-visible:ring-3 focus-visible:ring-highlight/50 cursor-pointer"
+      className="relative flex flex-col gap-3.5 rounded-xl border border-border bg-card p-5 outline-none transition-colors hover:border-highlight/50 focus-visible:ring-3 focus-visible:ring-highlight/50 cursor-pointer"
     >
       <div className="flex items-center gap-3 min-w-0">
         <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-highlight/10">
@@ -68,6 +69,7 @@ export function EnvelopeCard({
           <GoalBar available={available} goal={goal} currency={currency} />
         </div>
       )}
+      <LinkPending />
     </Link>
   );
 }

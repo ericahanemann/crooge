@@ -2,8 +2,8 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useState, useTransition } from "react";
-import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Disclosure } from "@/components/disclosure";
+import { useLazyDialog } from "@/components/use-lazy-dialog";
 import { useAuth } from "@/features/auth/auth-provider";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { attempt } from "@/lib/attempt";
@@ -15,24 +15,21 @@ import type {
   SharedExpenseSide,
 } from "@/lib/types";
 import {
-  declineShareAction,
   dismissShareExpenseAction,
-  dropShareAction,
   removeShareExpenseAction,
   type ShareActionResult,
-  undoPaymentAction,
 } from "./actions";
 import { FAILED_REQUEST, needsRefresh, type ShareErrorCode } from "./errors";
 import { MAX_PAGE_SIZE, PAID_PAGE_STEP } from "./pagination";
-import { ResendShareDialog } from "./resend-share-dialog";
-import { type SettleMode, SettleShareDialog } from "./settle-share-dialog";
+import type { DialogKind } from "./share-dialog";
 import {
   formatDate,
   ShareAction,
   SharedExpenseRow,
 } from "./shared-expense-row";
 
-type DialogKind = SettleMode | "decline" | "resend" | "drop" | "undo";
+const loadShareDialog = () =>
+  import("./share-dialog").then((module) => module.ShareDialog);
 
 /**
  * @prop balances - totals per person; only those with something due in this
@@ -61,18 +58,22 @@ export function SharedExpensesCard({
   const currency = user?.currency ?? "BRL";
   const router = useRouter();
   const pathname = usePathname();
-  // Outlives `dialogOpen`, so the dialog keeps its content while its close
+  // Outlives the dialog being open, so it keeps its content while its close
   // animation plays.
   const [dialog, setDialog] = useState<{
     kind: DialogKind;
     share: SharedExpense;
   } | null>(null);
-  const [dialogOpen, setDialogOpen] = useState(false);
+  const { Dialog, dialogProps, show, preload } = useLazyDialog(
+    loadShareDialog,
+    { whenIdle: true },
+  );
   const [rowError, setRowError] = useState<{
     id: string;
     code: ShareErrorCode;
   } | null>(null);
   const [pending, startTransition] = useTransition();
+  const [loadingMore, startLoadingMore] = useTransition();
 
   const owedByMe = direction === "owedByMe";
   const people = balances
@@ -83,11 +84,16 @@ export function SharedExpensesCard({
     .filter((person) => person.amount > 0);
   const total = people.reduce((sum, person) => sum + person.amount, 0);
 
-  const open = (kind: DialogKind, share: SharedExpense) => () => {
-    setRowError(null);
-    setDialog({ kind, share });
-    setDialogOpen(true);
-  };
+  /** For a button that opens a dialog. */
+  const opens = (kind: DialogKind, share: SharedExpense) => ({
+    onClick: () => {
+      setRowError(null);
+      setDialog({ kind, share });
+      show();
+    },
+    onPointerEnter: preload,
+    onFocus: preload,
+  });
 
   /** For the actions that go through without a dialog. */
   const run =
@@ -160,12 +166,10 @@ export function SharedExpensesCard({
         <ul className="mt-1">
           {declined?.items.map((share) => (
             <SharedExpenseRow key={share.id} share={share}>
-              <ShareAction primary onClick={open("resend", share)}>
+              <ShareAction primary {...opens("resend", share)}>
                 {t("resend")}
               </ShareAction>
-              <ShareAction onClick={open("drop", share)}>
-                {t("drop")}
-              </ShareAction>
+              <ShareAction {...opens("drop", share)}>{t("drop")}</ShareAction>
             </SharedExpenseRow>
           ))}
           {due.items.map((share) =>
@@ -175,7 +179,7 @@ export function SharedExpensesCard({
                 share={share}
                 note={t("suggestExpense", { name: share.user.name })}
               >
-                <ShareAction primary onClick={open("expense", share)}>
+                <ShareAction primary {...opens("expense", share)}>
                   {t("addExpense")}
                 </ShareAction>
                 <ShareAction
@@ -190,12 +194,12 @@ export function SharedExpensesCard({
               <SharedExpenseRow key={share.id} share={share}>
                 <ShareAction
                   primary
-                  onClick={open(owedByMe ? "pay" : "receive", share)}
+                  {...opens(owedByMe ? "pay" : "receive", share)}
                 >
                   {t(owedByMe ? "markPaid" : "markReceived")}
                 </ShareAction>
                 {owedByMe && (
-                  <ShareAction onClick={open("decline", share)}>
+                  <ShareAction {...opens("decline", share)}>
                     {t("decline")}
                   </ShareAction>
                 )}
@@ -212,7 +216,7 @@ export function SharedExpensesCard({
             {upcoming.items.map((share) => (
               <SharedExpenseRow key={share.id} share={share}>
                 {owedByMe && (
-                  <ShareAction onClick={open("decline", share)}>
+                  <ShareAction {...opens("decline", share)}>
                     {t("decline")}
                   </ShareAction>
                 )}
@@ -236,7 +240,7 @@ export function SharedExpensesCard({
                 }
               >
                 {share.canUndo && (
-                  <ShareAction onClick={open("undo", share)}>
+                  <ShareAction {...opens("undo", share)}>
                     {t("undo")}
                   </ShareAction>
                 )}
@@ -249,7 +253,7 @@ export function SharedExpensesCard({
                   </ShareAction>
                 )}
                 {share.friendExpense && share.friendExpense !== "added" && (
-                  <ShareAction onClick={open("expense", share)}>
+                  <ShareAction {...opens("expense", share)}>
                     {t("addExpense")}
                   </ShareAction>
                 )}
@@ -259,13 +263,16 @@ export function SharedExpensesCard({
           </ul>
           {paid.items.length < Math.min(paid.total, MAX_PAGE_SIZE) && (
             <ShareAction
+              disabled={loadingMore}
               onClick={() =>
-                router.replace(
-                  {
-                    pathname,
-                    query: { paid: paid.items.length + PAID_PAGE_STEP },
-                  },
-                  { scroll: false },
+                startLoadingMore(() =>
+                  router.replace(
+                    {
+                      pathname,
+                      query: { paid: paid.items.length + PAID_PAGE_STEP },
+                    },
+                    { scroll: false },
+                  ),
                 )
               }
             >
@@ -275,16 +282,15 @@ export function SharedExpensesCard({
         </FoldedList>
       )}
 
-      {dialog && dialogShare && dialogValues && (
-        <ShareDialog
+      {Dialog && dialog && dialogShare && dialogValues && (
+        <Dialog
           // A new one each time, even if the last is still fading out.
           key={`${dialog.kind}-${dialog.share.id}`}
           kind={dialog.kind}
           share={dialogShare}
           values={dialogValues}
           owedByMe={owedByMe}
-          open={dialogOpen}
-          onOpenChange={setDialogOpen}
+          {...dialogProps}
         />
       )}
     </section>
@@ -307,75 +313,6 @@ function FoldedList({
     >
       {children}
     </Disclosure>
-  );
-}
-
-function ShareDialog({
-  kind,
-  share,
-  values,
-  owedByMe,
-  open,
-  onOpenChange,
-}: {
-  kind: DialogKind;
-  share: SharedExpense;
-  /** What the texts mention. */
-  values: { name: string; description: string; amount: string };
-  owedByMe: boolean;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}) {
-  const t = useTranslations("sharedExpenses");
-  const router = useRouter();
-  const dialog = { open, onOpenChange };
-
-  if (kind === "pay" || kind === "receive" || kind === "expense") {
-    return <SettleShareDialog mode={kind} share={share} {...dialog} />;
-  }
-  if (kind === "resend") return <ResendShareDialog share={share} {...dialog} />;
-
-  const isInstallment = share.installmentTotal !== undefined;
-  const { title, description, confirm, action } = {
-    decline: {
-      title: "declineTitle",
-      description: isInstallment
-        ? "declineInstallmentDescription"
-        : "declineDescription",
-      confirm: "decline",
-      action: declineShareAction,
-    },
-    drop: {
-      title: "dropTitle",
-      description: isInstallment
-        ? "dropInstallmentDescription"
-        : "dropDescription",
-      confirm: "drop",
-      action: dropShareAction,
-    },
-    undo: {
-      title: "undoTitle",
-      description: owedByMe ? "undoFriendDescription" : "undoOwnerDescription",
-      confirm: "undo",
-      action: undoPaymentAction,
-    },
-  }[kind];
-
-  return (
-    <ConfirmDialog
-      {...dialog}
-      title={t(title)}
-      description={t(description, values)}
-      confirmLabel={t(confirm)}
-      cancelLabel={t("cancel")}
-      onConfirm={async () => {
-        const result = await action(share.id);
-        if (needsRefresh(result)) router.refresh();
-        return result.ok
-          ? { ok: true }
-          : { ok: false, message: t(`errors.${result.code}`) };
-      }}
-    />
   );
 }
 

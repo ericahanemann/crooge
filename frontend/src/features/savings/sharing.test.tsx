@@ -88,7 +88,7 @@ describe("inviting friends", () => {
     render(<EnvelopeMenu envelope={envelope({ shared: shared(true) })} />);
 
     await user.click(screen.getByRole("button", { name: "Save together" }));
-    const dialog = screen.getByRole("dialog");
+    const dialog = await screen.findByRole("dialog");
     expect(dialog).toHaveTextContent(/will see how much you have here/);
     expect(
       await screen.findByRole("checkbox", { name: "Bia" }),
@@ -127,7 +127,7 @@ describe("EnvelopeMenu of a shared envelope", () => {
     await user.click(
       screen.getByRole("button", { name: "Leave shared envelope" }),
     );
-    const dialog = screen.getByRole("dialog");
+    const dialog = await screen.findByRole("dialog");
     expect(dialog).toHaveTextContent(/becomes an envelope of your own/);
     await user.click(within(dialog).getByRole("button", { name: "LEAVE" }));
 
@@ -184,7 +184,7 @@ describe("EnvelopeInvitesCard", () => {
 
     await user.click(screen.getByRole("button", { name: "JOIN" }));
     expect(
-      screen.getByRole("dialog", { name: "JOIN Japan" }),
+      await screen.findByRole("dialog", { name: "JOIN Japan" }),
     ).toBeInTheDocument();
   });
 });

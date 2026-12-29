@@ -1,6 +1,8 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { NextIntlClientProvider } from "next-intl";
 import { describe, expect, it, vi } from "vitest";
+import ptMessages from "@/i18n/messages/pt-BR.json" with { type: "json" };
 import { ApiError } from "@/lib/api-error";
 import type { AuthUser } from "@/lib/types";
 import { render } from "../../../tests/setup/test-utils";
@@ -60,6 +62,17 @@ describe("PreferencesCard", () => {
     expect(input).toHaveAccessibleDescription(
       /Percent of income to set aside before spending/,
     );
+  });
+
+  it("shows the accent color by its translated name", () => {
+    render(
+      <NextIntlClientProvider locale="pt-BR" messages={ptMessages}>
+        <PreferencesCard />
+      </NextIntlClientProvider>,
+    );
+    expect(
+      screen.getByRole("combobox", { name: "COR DE DESTAQUE" }),
+    ).toHaveTextContent("ROSA");
   });
 
   it("groups the theme buttons under the THEME label", () => {
