@@ -1,8 +1,8 @@
 import {
+  BedDouble,
   CalendarDays,
   CreditCard,
   LayoutDashboard,
-  PiggyBank,
   Users,
 } from "lucide-react";
 import { getTranslations } from "next-intl/server";
@@ -36,17 +36,6 @@ export async function AppSidebar() {
         label={t("monthly")}
         icon={<CalendarDays size={17} strokeWidth={1.5} />}
       />
-      <NavLink
-        href="/savings"
-        label={t("savings")}
-        icon={<PiggyBank size={17} strokeWidth={1.5} />}
-      />
-      <NavLink
-        href="/friends"
-        label={t("friends")}
-        icon={<Users size={17} strokeWidth={1.5} />}
-        badge={<FriendsBadge />}
-      />
       <NavGroup
         icon={<CreditCard size={17} strokeWidth={1.5} />}
         label={t("creditCards")}
@@ -60,6 +49,17 @@ export async function AppSidebar() {
             label: t("statementSummary"),
           },
         ]}
+      />
+      <NavLink
+        href="/savings"
+        label={t("savings")}
+        icon={<BedDouble size={17} strokeWidth={1.5} />}
+      />
+      <NavLink
+        href="/friends"
+        label={t("friends")}
+        icon={<Users size={17} strokeWidth={1.5} />}
+        badge={<FriendsBadge />}
       />
     </SidebarShell>
   );

@@ -1,10 +1,10 @@
 "use client";
 
 import {
+  BedDouble,
   CalendarDays,
   CreditCard,
   LayoutDashboard,
-  PiggyBank,
   Users,
   X,
 } from "lucide-react";
@@ -229,19 +229,6 @@ export function MobileMenu() {
           icon={<CalendarDays size={20} strokeWidth={1.5} />}
           onClose={closeMobile}
         />
-        <MobileNavLink
-          href="/savings"
-          label={t("savings")}
-          icon={<PiggyBank size={20} strokeWidth={1.5} />}
-          onClose={closeMobile}
-        />
-        <MobileNavLink
-          href="/friends"
-          label={t("friends")}
-          icon={<Users size={20} strokeWidth={1.5} />}
-          badge={<FriendsBadge />}
-          onClose={closeMobile}
-        />
         <MobileNavGroup
           icon={<CreditCard size={20} strokeWidth={1.5} />}
           label={t("creditCards")}
@@ -255,6 +242,19 @@ export function MobileMenu() {
               label: t("statementSummary"),
             },
           ]}
+          onClose={closeMobile}
+        />
+        <MobileNavLink
+          href="/savings"
+          label={t("savings")}
+          icon={<BedDouble size={20} strokeWidth={1.5} />}
+          onClose={closeMobile}
+        />
+        <MobileNavLink
+          href="/friends"
+          label={t("friends")}
+          icon={<Users size={20} strokeWidth={1.5} />}
+          badge={<FriendsBadge />}
           onClose={closeMobile}
         />
       </nav>
