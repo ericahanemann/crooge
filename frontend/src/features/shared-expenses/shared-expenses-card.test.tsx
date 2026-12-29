@@ -71,11 +71,12 @@ function renderCard(props: Partial<Props>) {
 }
 
 async function pickCategory(user: ReturnType<typeof userEvent.setup>) {
+  await dialog();
   await user.click(screen.getByRole("combobox"));
   await user.click(await screen.findByText("Food"));
 }
 
-const dialog = () => within(screen.getByRole("dialog"));
+const dialog = async () => within(await screen.findByRole("dialog"));
 
 describe("SharedExpensesCard", () => {
   beforeEach(() => {
@@ -183,7 +184,7 @@ describe("SharedExpensesCard", () => {
 
       // What `router.refresh()` brings back.
       rerender(card({ due: list(share({ amount: 120 })) }));
-      expect(dialog().getByText(/R\$120,00/)).toBeInTheDocument();
+      expect((await dialog()).getByText(/R\$120,00/)).toBeInTheDocument();
       await user.click(screen.getByRole("button", { name: "CONFIRM" }));
 
       expect(actions.payShareAction).toHaveBeenLastCalledWith(
@@ -203,17 +204,19 @@ describe("SharedExpensesCard", () => {
     const { user } = renderCard({ due: list(share()) });
 
     await user.click(screen.getByRole("button", { name: "MARK AS PAID" }));
+
+    await dialog();
     await pickCategory(user);
     await user.click(screen.getByRole("button", { name: "CONFIRM" }));
-    expect(await dialog().findByRole("alert")).toHaveTextContent(
+    expect(await (await dialog()).findByRole("alert")).toHaveTextContent(
       "Something went wrong",
     );
     await user.click(screen.getByRole("button", { name: "CANCEL" }));
 
     await user.click(screen.getByRole("button", { name: "DECLINE" }));
-    await user.click(dialog().getByRole("button", { name: "DECLINE" }));
+    await user.click((await dialog()).getByRole("button", { name: "DECLINE" }));
     expect(
-      await dialog().findByText(/Something went wrong/),
+      await (await dialog()).findByText(/Something went wrong/),
     ).toBeInTheDocument();
     expect(router.refresh).not.toHaveBeenCalled();
   });
@@ -228,6 +231,8 @@ describe("SharedExpensesCard", () => {
     ).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "MARK AS RECEIVED" }));
+
+    await dialog();
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "CONFIRM" }));
 
@@ -243,8 +248,10 @@ describe("SharedExpensesCard", () => {
     });
 
     await user.click(screen.getByRole("button", { name: "DECLINE" }));
-    expect(dialog().getByText(/later installments/)).toBeInTheDocument();
-    await user.click(dialog().getByRole("button", { name: "DECLINE" }));
+    expect(
+      (await dialog()).getByText(/later installments/),
+    ).toBeInTheDocument();
+    await user.click((await dialog()).getByRole("button", { name: "DECLINE" }));
 
     expect(actions.declineShareAction).toHaveBeenCalledWith("share-1");
     await waitFor(() =>
@@ -262,6 +269,8 @@ describe("SharedExpensesCard", () => {
       ).toBeInTheDocument();
 
       await user.click(screen.getByRole("button", { name: "ADD EXPENSE" }));
+
+      await dialog();
       await pickCategory(user);
       await user.click(screen.getByRole("button", { name: "CONFIRM" }));
 
@@ -299,12 +308,16 @@ describe("SharedExpensesCard", () => {
       expect(amount).toHaveValue("100.00");
       await user.clear(amount);
       await user.type(amount, "0");
-      await user.click(dialog().getByRole("button", { name: "RESEND" }));
+      await user.click(
+        (await dialog()).getByRole("button", { name: "RESEND" }),
+      );
       expect(screen.getByText("Must be a positive number")).toBeInTheDocument();
 
       await user.clear(amount);
       await user.type(amount, "80,50");
-      await user.click(dialog().getByRole("button", { name: "RESEND" }));
+      await user.click(
+        (await dialog()).getByRole("button", { name: "RESEND" }),
+      );
       expect(actions.resendShareAction).toHaveBeenCalledWith("share-1", 80.5);
     });
 
@@ -316,9 +329,11 @@ describe("SharedExpensesCard", () => {
       const { user } = renderCard({ direction: "owedToMe", declined });
 
       await user.click(screen.getByRole("button", { name: "RESEND" }));
-      await user.click(dialog().getByRole("button", { name: "RESEND" }));
+      await user.click(
+        (await dialog()).getByRole("button", { name: "RESEND" }),
+      );
 
-      expect(await dialog().findByRole("alert")).toHaveTextContent(
+      expect(await (await dialog()).findByRole("alert")).toHaveTextContent(
         "add up to more than the expense",
       );
     });
@@ -326,7 +341,9 @@ describe("SharedExpensesCard", () => {
     it("can be removed", async () => {
       const { user } = renderCard({ direction: "owedToMe", declined });
       await user.click(screen.getByRole("button", { name: "REMOVE" }));
-      await user.click(dialog().getByRole("button", { name: "REMOVE" }));
+      await user.click(
+        (await dialog()).getByRole("button", { name: "REMOVE" }),
+      );
       expect(actions.dropShareAction).toHaveBeenCalledWith("share-1");
     });
   });
@@ -349,7 +366,7 @@ describe("SharedExpensesCard", () => {
       await user.click(toggle);
       expect(screen.getByText(/^Paid on May 19/)).toBeInTheDocument();
       await user.click(screen.getByRole("button", { name: "UNDO" }));
-      await user.click(dialog().getByRole("button", { name: "UNDO" }));
+      await user.click((await dialog()).getByRole("button", { name: "UNDO" }));
 
       expect(actions.undoPaymentAction).toHaveBeenCalledWith("share-1");
     });

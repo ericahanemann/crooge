@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import type { ReactNode } from "react";
+import { type ReactNode, useId } from "react";
 import { useAuth } from "@/features/auth/auth-provider";
 import { FriendAvatar } from "@/features/friends/friend-avatar";
 import { fmtCurrency, parseLocalDate, toIntlLocale } from "@/lib/format";
@@ -31,6 +31,7 @@ export function SharedExpenseRow({
   const locale = useLocale();
   const { user } = useAuth();
   const currency = user?.currency ?? "BRL";
+  const titleId = useId();
 
   return (
     <li className="flex gap-3 py-2.5">
@@ -40,7 +41,10 @@ export function SharedExpenseRow({
           <div className="flex-1 min-w-0">
             {/* Wraps, so that on a phone the badges go below the name rather than leaving no room for it. */}
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
-              <p className="max-w-full font-karantina text-2xl leading-tight tracking-wide uppercase truncate">
+              <p
+                id={titleId}
+                className="max-w-full font-karantina text-2xl leading-tight tracking-wide uppercase truncate"
+              >
                 {share.description}
               </p>
               {share.installmentTotal && (
@@ -76,7 +80,13 @@ export function SharedExpenseRow({
         </div>
         {note && <p className="font-sans text-sm text-foreground">{note}</p>}
         {children && (
-          <div className="flex flex-wrap items-center gap-x-5">{children}</div>
+          // Names the expense, so "Mark as paid" says which one.
+          <fieldset
+            aria-labelledby={titleId}
+            className="flex flex-wrap items-center gap-x-5"
+          >
+            {children}
+          </fieldset>
         )}
       </div>
     </li>
