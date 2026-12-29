@@ -25,6 +25,7 @@ import type {
   EnvelopeEntry,
   EnvelopeEntryKind,
 } from "@/lib/types";
+import { cn } from "@/lib/utils";
 import { deleteEntryAction } from "./actions";
 import { loadMoneyDialog } from "./lazy-dialogs";
 import { ENTRIES_STEP, MAX_ENTRIES } from "./pagination";
@@ -42,6 +43,9 @@ const ICONS: Record<EnvelopeEntryKind, LucideIcon> = {
 
 /** An adjustment is the difference to a value typed in the past: updating the value again is the way to correct it. */
 const EDITABLE: EnvelopeEntryKind[] = ["starting", "deposit", "withdrawal"];
+
+/** Money put in, shown in the accent like income on the month. */
+const SAVED: EnvelopeEntryKind[] = ["starting", "deposit"];
 
 /** The yield and the taxes aren't recorded, they follow from the rest. */
 const DELETABLE: EnvelopeEntryKind[] = [...EDITABLE, "adjustment"];
@@ -148,7 +152,12 @@ export function EntriesCard({ envelope }: { envelope: EnvelopeDetail }) {
                   </p>
                 </div>
                 {entry.amount !== 0 && (
-                  <p className="shrink-0 font-sans text-sm font-semibold">
+                  <p
+                    className={cn(
+                      "shrink-0 font-sans text-sm font-semibold",
+                      SAVED.includes(entry.kind) && "text-highlight",
+                    )}
+                  >
                     {entry.amount < 0 ? "-" : "+"}
                     {fmtCurrency(entry.amount, currency)}
                   </p>
