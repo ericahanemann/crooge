@@ -9,8 +9,12 @@ import {
   vi,
 } from "vitest";
 import { app } from "../../../src/app.ts";
+import { Sentry } from "../../../src/lib/sentry.ts";
 import { forgetCdiAttempts } from "../../../src/modules/envelopes/cdi-rates.ts";
-import { fetchCdiRates } from "../../../src/modules/envelopes/cdi-source.ts";
+import {
+  CdiUnavailableError,
+  fetchCdiRates,
+} from "../../../src/modules/envelopes/cdi-source.ts";
 import {
   createTestCdiRates,
   createTestEnvelope,
@@ -19,8 +23,16 @@ import {
 import { prisma, resetDatabase } from "../../setup/test-db.ts";
 
 // The one thing here that isn't ours: the Central Bank's API.
-vi.mock("../../../src/modules/envelopes/cdi-source.ts", () => ({
+vi.mock("../../../src/modules/envelopes/cdi-source.ts", async (original) => ({
+  ...(await original<
+    typeof import("../../../src/modules/envelopes/cdi-source.ts")
+  >()),
   fetchCdiRates: vi.fn(),
+}));
+
+// What gets reported, without a Sentry project.
+vi.mock("../../../src/lib/sentry.ts", () => ({
+  Sentry: { captureException: vi.fn(), flush: vi.fn() },
 }));
 
 function as(userId: string) {
@@ -355,6 +367,43 @@ describe("envelopes that follow the CDI", () => {
       expect(fetchCdiRates).toHaveBeenCalledTimes(1);
       expect(await prisma.cdiRate.count({ where: { rate: 0.05 } })).toBe(
         await prisma.cdiRate.count(),
+      );
+    });
+
+    it("wait hours after a block, and keep quiet while only a day is missing", async () => {
+      const blocked = new CdiUnavailableError("answered 403", true);
+      vi.mocked(fetchCdiRates).mockRejectedValue(blocked);
+      vi.mocked(Sentry.captureException).mockClear();
+      goTo("2026-03-10");
+      const request = as((await createTestUser()).id);
+      const id = await newEnvelope(request);
+      const at = (time: string) => vi.setSystemTime(new Date(time));
+
+      await detail(request, id);
+      at("2026-03-10T16:00:00Z");
+      await detail(request, id);
+      expect(fetchCdiRates).toHaveBeenCalledTimes(1);
+      at("2026-03-10T21:30:00Z");
+      await detail(request, id);
+
+      expect(fetchCdiRates).toHaveBeenCalledTimes(2);
+      expect(Sentry.captureException).not.toHaveBeenCalled();
+    });
+
+    it("tell someone once the missing days pile up", async () => {
+      vi.mocked(fetchCdiRates).mockRejectedValue(
+        new CdiUnavailableError("answered 403", true),
+      );
+      vi.mocked(Sentry.captureException).mockClear();
+      // Monday the 9th to Thursday the 12th.
+      goTo("2026-03-13");
+      const request = as((await createTestUser()).id);
+
+      await detail(request, await newEnvelope(request));
+
+      expect(Sentry.captureException).toHaveBeenCalledExactlyOnceWith(
+        expect.any(CdiUnavailableError),
+        expect.objectContaining({ tags: { cdiMissingDays: 4 } }),
       );
     });
 
