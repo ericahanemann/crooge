@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fetchCdiRates } from "../../../src/modules/envelopes/cdi-source.ts";
+import {
+  CdiUnavailableError,
+  fetchCdiRates,
+} from "../../../src/modules/envelopes/cdi-source.ts";
 
 function answer(status: number, body: unknown) {
   const fetchMock = vi.fn(async (_url: string) =>
@@ -49,6 +52,32 @@ describe("fetchCdiRates", () => {
     const second = new URL(fetchMock.mock.calls[1]?.[0]);
     expect(second.searchParams.get("dataInicial")).toBe("23/12/2026");
   });
+
+  it.each([
+    ["a 403", 403, "Forbidden", true],
+    [
+      "the firewall's page with a 200",
+      200,
+      "<html><head><title>Request Rejected</title></head></html>",
+      true,
+    ],
+    ["a server error", 500, "oops", false],
+  ])(
+    "tells a block apart from any other failure: %s",
+    async (_case, status, body, blocked) => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => new Response(body, { status })),
+      );
+
+      const error = await fetchCdiRates("2026-12-24", "2026-12-27").catch(
+        (e) => e,
+      );
+
+      expect(error).toBeInstanceOf(CdiUnavailableError);
+      expect(error.blocked).toBe(blocked);
+    },
+  );
 
   it.each([
     ["an error", 500, {}],

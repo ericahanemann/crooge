@@ -1,10 +1,25 @@
 import { prisma } from "../../lib/prisma.ts";
 import { Sentry } from "../../lib/sentry.ts";
 import { addDays, businessDays, isBusinessDay, isoDate } from "./calendar.ts";
-import { fetchCdiRates, type PublishedRate } from "./cdi-source.ts";
+import {
+  CdiUnavailableError,
+  fetchCdiRates,
+  type PublishedRate,
+} from "./cdi-source.ts";
 
 /** Between two requests to the API. Yesterday's rate comes out at some point today, and an API that's down shouldn't slow every page down. */
 const RETRY_MS = 10 * 60_000;
+
+/** After the API's firewall refused us. Asking every few minutes changes nothing, and each refusal used to reach Sentry. */
+const BLOCKED_RETRY_MS = 6 * 60 * 60_000;
+
+/**
+ * How many published days can be missing before it's worth telling someone.
+ * One is normal (yesterday's comes out during the day), and until then the
+ * last known rate is a close guess: the rate only changes when the Central
+ * Bank's committee meets.
+ */
+const STALE_BUSINESS_DAYS = 3;
 
 /** Always covered, so that there's a current rate to show even when nothing has yielded yet. Longer than any run of holidays. */
 const RECENT_DAYS = 14;
@@ -95,6 +110,18 @@ async function copyRates(from: string, until: string): Promise<void> {
       skipDuplicates: true,
     });
   } catch (error) {
-    Sentry.captureException(error);
+    if (error instanceof CdiUnavailableError && error.blocked) {
+      retryAt = now + BLOCKED_RETRY_MS;
+    }
+    const missing = businessDays(from, until).length;
+    if (missing <= STALE_BUSINESS_DAYS) {
+      console.warn(`CDI rates not copied, ${missing} day(s) behind:`, error);
+      return;
+    }
+    Sentry.captureException(error, {
+      // One issue however the message varies, so it can be muted or followed.
+      fingerprint: ["cdi-rates-unavailable"],
+      tags: { cdiMissingDays: missing },
+    });
   }
 }

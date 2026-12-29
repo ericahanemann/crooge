@@ -7,6 +7,22 @@ const URL_BASE = "https://api.bcb.gov.br/dados/serie/bcdata.sgs.12/dados";
 /** A page is waiting for this, and has the last known rate to fall back on. */
 const TIMEOUT_MS = 4000;
 
+/**
+ * The API didn't give the rates. `blocked` when its firewall refused the
+ * request, which it has done to some cloud networks since December 2026:
+ * with a 403, or with a "Request Rejected" page and a 200. Asking again
+ * minutes later won't help then.
+ */
+export class CdiUnavailableError extends Error {
+  readonly blocked: boolean;
+
+  constructor(message: string, blocked: boolean) {
+    super(message);
+    this.name = "CdiUnavailableError";
+    this.blocked = blocked;
+  }
+}
+
 export interface PublishedRate {
   date: string;
   rate: number;
@@ -37,10 +53,25 @@ export async function fetchCdiRates(
   // How it says that nothing was published in the range.
   if (response.status === 404) return [];
   if (!response.ok) {
-    throw new Error(`Central Bank API answered ${response.status}`);
+    // What their support asks for to look a request up.
+    const ref = response.headers.get("x-azure-ref");
+    throw new CdiUnavailableError(
+      `Central Bank API answered ${response.status}${ref ? ` (x-azure-ref ${ref})` : ""}`,
+      response.status === 403,
+    );
+  }
+  const body = await response.text();
+  let json: unknown;
+  try {
+    json = JSON.parse(body);
+  } catch {
+    throw new CdiUnavailableError(
+      `Central Bank API answered a page instead of data: ${body.slice(0, 80)}`,
+      body.includes("Request Rejected"),
+    );
   }
   return responseSchema
-    .parse(await response.json())
+    .parse(json)
     .map(({ data, valor }) => ({ date: fromBrazilian(data), rate: valor }))
     .filter(({ date }) => date >= from);
 }
