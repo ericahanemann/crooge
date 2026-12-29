@@ -189,6 +189,8 @@ function TransactionRow({
   onEdit: () => void;
   onDelete: () => void;
 }) {
+  const t = useTranslations("dialogs.editTransaction");
+  const id = `transaction-${item.id}`;
   const Icon = CATEGORY_ICONS[item.categoryIcon] ?? Tag;
   return (
     <div className="flex items-center gap-3 py-1.5 sm:py-2.5 px-2 rounded-lg hover:bg-muted/50 transition-colors">
@@ -224,7 +226,7 @@ function TransactionRow({
             </span>
           )}
         </div>
-        <p className="font-sans text-sm text-muted-foreground truncate">
+        <p id={id} className="font-sans text-sm text-muted-foreground truncate">
           {item.description}
         </p>
       </div>
@@ -242,6 +244,10 @@ function TransactionRow({
             <button
               type="button"
               onClick={onEdit}
+              id={`${id}-edit`}
+              aria-label={t("edit")}
+              // "Edit Groceries": which one, not just what.
+              aria-labelledby={`${id}-edit ${id}`}
               className="flex items-center justify-center size-6 rounded text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
             >
               <Pencil size={13} strokeWidth={1.5} />
@@ -249,6 +255,9 @@ function TransactionRow({
             <button
               type="button"
               onClick={onDelete}
+              id={`${id}-delete`}
+              aria-label={t("delete")}
+              aria-labelledby={`${id}-delete ${id}`}
               className="flex items-center justify-center size-6 rounded text-muted-foreground hover:text-destructive hover:bg-muted cursor-pointer"
             >
               <Trash2 size={13} strokeWidth={1.5} />

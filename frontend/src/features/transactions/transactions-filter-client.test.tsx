@@ -175,7 +175,7 @@ describe("TransactionsFilterClient", () => {
     const user = userEvent.setup();
     render(<TransactionsFilterClient {...defaultProps} groups={groups} />);
 
-    await user.click(screen.getByRole("combobox"));
+    await user.click(screen.getByRole("combobox", { name: "Category" }));
     await user.click(await screen.findByRole("option", { name: "Travel" }));
 
     expect(screen.getByText("Flight")).toBeInTheDocument();
@@ -193,12 +193,12 @@ describe("TransactionsFilterClient", () => {
     const user = userEvent.setup();
     render(<TransactionsFilterClient {...defaultProps} groups={groups} />);
 
-    await user.click(within(getRow("Groceries")).getAllByRole("button")[0]);
+    await user.click(screen.getByRole("button", { name: "Edit Groceries" }));
     expect(await screen.findByLabelText("NAME")).toHaveValue("Groceries");
     expect(screen.getAllByRole("dialog")).toHaveLength(1);
 
     await user.click(screen.getByRole("button", { name: "CANCEL" }));
-    await user.click(within(getRow("Flight")).getAllByRole("button")[0]);
+    await user.click(screen.getByRole("button", { name: "Edit Flight" }));
 
     expect(await screen.findByLabelText("NAME")).toHaveValue("Flight");
     expect(screen.getAllByRole("dialog")).toHaveLength(1);
@@ -208,7 +208,7 @@ describe("TransactionsFilterClient", () => {
     const user = userEvent.setup();
     render(<TransactionsFilterClient {...defaultProps} groups={groups} />);
 
-    await user.click(within(getRow("Flight")).getAllByRole("button")[1]);
+    await user.click(screen.getByRole("button", { name: "Delete Flight" }));
     expect(
       await screen.findByText(
         /cancels this occurrence and every one after it/i,
@@ -216,7 +216,7 @@ describe("TransactionsFilterClient", () => {
     ).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "CANCEL" }));
 
-    await user.click(within(getRow("Groceries")).getAllByRole("button")[1]);
+    await user.click(screen.getByRole("button", { name: "Delete Groceries" }));
     expect(
       await screen.findByText(
         "Are you sure you want to delete this transaction? This can't be undone.",
@@ -228,7 +228,7 @@ describe("TransactionsFilterClient", () => {
     const user = userEvent.setup();
     render(<TransactionsFilterClient {...defaultProps} groups={groups} />);
 
-    await user.click(within(getRow("Groceries")).getAllByRole("button")[1]);
+    await user.click(screen.getByRole("button", { name: "Delete Groceries" }));
     await user.click(screen.getByRole("button", { name: "DELETE" }));
 
     expect(deleteTransactionAction).toHaveBeenCalledWith("t1");
@@ -243,7 +243,7 @@ describe("TransactionsFilterClient", () => {
     const user = userEvent.setup();
     render(<TransactionsFilterClient {...defaultProps} groups={groups} />);
 
-    await user.click(within(getRow("Groceries")).getAllByRole("button")[1]);
+    await user.click(screen.getByRole("button", { name: "Delete Groceries" }));
     await user.click(screen.getByRole("button", { name: "DELETE" }));
 
     expect(
