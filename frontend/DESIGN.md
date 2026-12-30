@@ -188,13 +188,13 @@ Using shadcn's CSS variable system (neutral base). All in oklch.
 
 Two primary brand colors: **pink** (highlight) and **white** (neutral/foreground). The brand mascot is a cow — lean into light, pastel pinks.
 
-A `--highlight` CSS variable drives all accent/branding color. Defined in `:root` (default: pink-400) and overridden by `[data-color-theme]` attribute selectors on `<html>`. In Tailwind: `text-highlight`, `bg-highlight`, `bg-highlight/10` etc.
+A `--highlight` CSS variable drives all accent/branding color. Defined in `:root` (default: a light pink of our own, lighter than Tailwind's pink-400) and overridden by `[data-color-theme]` attribute selectors on `<html>`. In Tailwind: `text-highlight`, `bg-highlight`, `bg-highlight/10` etc.
 
 Color theme options (user-selectable via the Palette toggle in the header):
 
 | Key | Color | oklch |
 |-----|-------|-------|
-| `pink` (default) | pink-400 | `oklch(0.72 0.17 3.0)` |
+| `pink` (default) | light pink (custom) | `oklch(77.034% 0.14569 1.964)` |
 | `violet` | violet-500 | `oklch(0.67 0.22 293)` |
 | `emerald` | emerald-400 | `oklch(0.71 0.17 163)` |
 | `amber` | amber-400 | `oklch(0.77 0.17 70)` |
@@ -202,7 +202,7 @@ Color theme options (user-selectable via the Palette toggle in the header):
 
 Theme preference persisted via `color-theme` cookie. Server reads it and sets `data-color-theme` on `<html>` before render — no flash.
 
-**Uses `--highlight`:** category icon color (`text-highlight`) + icon bubble bg (`bg-highlight/10 rounded-lg`), the balance figure and income-this-month figure on the Balance card, income transaction amounts, Balance card's accent wash/border (see Monthly page layout), text selection background.
+**Uses `--highlight`:** category icon color (`text-highlight`) + icon bubble bg (`bg-highlight/10 rounded-lg`), the balance figure and income-this-month figure on the Balance card, income transaction amounts, Balance card's accent border (see Monthly page layout), every control's focus ring (see Focus), text selection background.
 **In light mode, `text-highlight` is a darker shade** of the accent (`--highlight-text`), because the accents themselves have a contrast of 2.1 to 3.4 on white, too little to read. Fills, borders, bars and tints keep the real accent, and dark mode uses it for text too. Nothing to do at the call site: the class picks the right one. A new accent needs both values: take the lightest shade of the same hue with a contrast of 4.5 on `bg-highlight/15` over white. Text **on** a `bg-highlight` fill is `text-highlight-foreground` (near black in both modes), never `text-primary-foreground`, which turns white in light mode.
 **Expense amounts:** `text-foreground` (neutral — no red).
 
@@ -236,7 +236,7 @@ Hover on both solid variants uses `brightness` (not `opacity`) — buttons shoul
 ```
 w-full py-3 rounded-lg bg-primary text-primary-foreground font-karantina text-2xl tracking-wide uppercase hover:brightness-110 transition-[filter] outline-none focus-visible:ring-3 focus-visible:ring-highlight/50
 ```
-The focus ring uses `--highlight`, not the shadcn default `--ring` token — `--ring` is grayscale (chroma 0) and nearly invisible against this button's own white/near-white background. Every raw-string Primary button (there's no shared component for this style — it's copy-pasted per call site, same as the rest of this section) needs the same `outline-none focus-visible:ring-3 focus-visible:ring-highlight/50` suffix; `Button`'s `default` variant and `DialogPrimaryButton` get the equivalent override in their own component files instead, since those two *do* go through shared components.
+The `outline-none focus-visible:ring-3 focus-visible:ring-highlight/50` at the end draws the same ring every control gets from `globals.css` (see Focus below). The existing Primary call sites keep it; a new one doesn't need it.
 
 **Secondary** — same treatment as the sidebar's active nav link (`bg-muted text-foreground`), plus a border since it stands alone rather than inside a nav list. Theme-aware automatically (`--muted` swaps light/dark). Used for the card that should feel secondary (e.g. Spending card's "+ ADD EXPENSE"). Its bg is darker/more saturated than Primary's, so it needs a stronger brightness bump (`125` vs `110`) to read as "lighter" on hover:
 ```
@@ -247,6 +247,14 @@ Ghost/inline text button (used for lighter-weight actions like "VIEW DETAILS" in
 ```
 flex items-center gap-1.5 font-karantina text-2xl tracking-wide uppercase text-muted-foreground hover:text-foreground transition-colors
 ```
+
+### Focus
+
+Every control shows keyboard focus the same way: a 3px ring in `--highlight` at 50%. `globals.css` draws it as the `:focus-visible` outline of every element, so a new button, link or option card gets it with no classes. It reads on the white Primary, on `--muted` and on the red Destructive alike, where shadcn's grey `--ring` almost disappeared.
+
+- **Never put `outline-none` on a control** without drawing the same ring in its place (`focus-visible:ring-3 focus-visible:ring-highlight/50`, as the Primary buttons do). `Button` and `Checkbox` in `src/components/ui/` use this ring instead of shadcn's grey one: our change to the vendored primitives.
+- **Menu items** (`Menu.Item`) show focus as their highlighted row (`data-highlighted:bg-muted`), not a ring: the arrow keys move one highlight through the list.
+- **Fields keep shadcn's grey border and ring** (`Input`, the `Select` trigger, the savings-rate input), so a form's fields look alike. A text field takes focus on every click, not only from the keyboard, and an accent ring there would be loud.
 
 ## Components & Icons
 
@@ -363,7 +371,7 @@ Four stacked sections inside a scrollable `p-7 space-y-5` container:
 0. **Month navigator** (`MonthNav` — client component) — `[< ChevronLeft]  MONTH YEAR  [ChevronRight >]`. Clicking prev/next updates `?month=YYYY-MM` search param via `router.push`, causing the page to re-render with the selected month's name in `PageHeader`. Validation: only `YYYY-MM` patterns matching months 01–12 are accepted; invalid values fall back to the current month.
 
 1. **`grid grid-cols-1 sm:grid-cols-2 gap-5`** — Balance card (left) + Spending card (right), stacked on mobile, side-by-side from `sm` (640px) up.
-   - Balance card: this month's net — income minus expenses, **resets every month** (not a carried-forward running total; there's no separate Account model) — large, `text-5xl text-highlight`, + income this month (secondary, `text-xl`) + "+ ADD INCOME" **Primary** button (`bg-primary`, white-on-dark). Uses a subtle `--highlight` accent to stand apart from the Spending card: `bg-linear-to-br from-highlight/10 via-card to-card` wash + `border-highlight/20` border.
+   - Balance card: this month's net — income minus expenses, **resets every month** (not a carried-forward running total; there's no separate Account model) — large, `text-5xl text-highlight`, + income this month (secondary, `text-xl`) + "+ ADD INCOME" **Primary** button (`bg-primary`, white-on-dark). Stands apart from the Spending card with a `border-highlight/20` border on the plain `bg-card`. No gradient wash: the accent figure and border already set it apart.
    - **Money in and out of envelopes** gets its own line under income on the Balance card, SAVED and FROM SAVINGS, only in months when there was some. Underlined labels, in `text-foreground` (it's not income), and the whole line links to the savings page. It never counts as income or spent.
    - Spending card: spent this month (large, `text-5xl`) + DAILY LIMIT (remaining budget ÷ days left in month, as a `/ DAY` figure, `text-xl`) + "+ ADD EXPENSE" **Secondary** button (`bg-muted text-foreground border border-border`, same treatment as the sidebar's active nav link). Card itself stays neutral (`bg-card`, no highlight wash) — reads as the "cost" counterpart to Balance's "asset" framing. Budget defaults to all of income (`User.savingsRate` defaults to `0`) but can be less — see the profile page's savings-rate field; when it's non-zero, a small `text-xs text-muted-foreground` line ("Saving X% of income") appears below DAILY LIMIT so the lower number doesn't look unexplained.
 
@@ -380,7 +388,7 @@ Four stacked sections inside a scrollable `p-7 space-y-5` container:
 3. **Transactions list** — full-width; the server component (`transactions-list.tsx`) resolves translations/formatting and fetches one page of `GET /api/v1/transactions`, then hands the result to `MonthlyTransactionsFilter` (client component). `GET /transactions` excludes credit card purchases (same `creditCardId: null` convention as the Balance/Spending cards' summary endpoint, see "Monthly page layout" above) — a card purchase belongs to the card's own bill, not the account's month, until the bill materializes into its own non-card row; card purchases are only ever shown on the credit card's own page. Search/category/pagination are **server-side** here (`?q=`/`?category=`/`?pageSize=` search params, same idiom `MonthNav`'s `?month=` already uses) — not client-side filtering over the whole month — because a month's worth of transactions needed real pagination once search moved server-side; the credit-card page's own transaction list (`CreditCardTransactionsList` → `TransactionsFilterClient`) stays client-side filtered, since one billing cycle's transaction count has the same natural ceiling that made the account-wide list's old client-side approach safe in the first place. Both share row rendering/edit-delete dialogs via `TransactionRowList` (`src/features/transactions/transaction-row-list.tsx`) so that markup/wiring only exists once. Layout:
    - **Filter bar:** search input (Search icon + `Input`, debounced ~300ms before updating the URL) + category `Select` (applies immediately). Shows the current filter's total count in the section header.
    - **Load more:** a button below the list, shown only while fewer items are loaded than `total` — bumps `?pageSize=` by a fixed step (+20) rather than accumulating separately-fetched pages client-side. Changing the search text or category resets `pageSize` back to the default (20). Switching months via `MonthNav` drops `q`/`category`/`pageSize` entirely — a filter from one month shouldn't silently carry into the next.
-   - **Transaction row:** `flex items-center gap-3` — `size-9` icon bubble (shrink-0) + middle div (`flex-1 min-w-0`). Middle div has two rows: (1) `flex justify-between` — category label (`text-2xl truncate`) + amount (`text-sm shrink-0`); (2) `flex items-center gap-2` — description (`text-sm truncate`) + badge (`shrink-0`). Amount and badge are on separate rows to prevent overflow on narrow screens. Row uses `items-center` (not `items-start`) so the amount + edit/delete icons on the trailing edge sit vertically centered against the full two-line row height, not pinned to the top.
+   - **Transaction row:** `flex items-center gap-3`: the `size-9` icon bubble, the middle (`flex-1 min-w-0`), and a trailing group (`shrink-0`) with the amount (`text-sm font-semibold`) and the edit/delete buttons. The middle has two lines: (1) the category label (Karantina `text-xl sm:text-2xl`, truncates) followed by its badges, in a `flex flex-wrap gap-x-2 gap-y-1` row, so on a phone the badges go below the name instead of leaving it no room; (2) the description (`text-sm text-muted-foreground truncate`). The row uses `items-center` (not `items-start`) so the amount and the buttons sit vertically centred against both lines, not pinned to the top.
    - **Edit/delete:** trailing `Pencil`/`Trash2` icon buttons sit next to the amount, **always visible** (not hover-revealed — this app has to work on touch/mobile devices, which have no hover state), and open `EditTransactionDialog`/`ConfirmDialog` respectively — a single dialog pair shared across the whole list, driven by the clicked row's id rather than one dialog instance per row. Hidden entirely on a `readOnly` row (a credit card bill materialized into the account balance — see `backend/src/modules/credit-cards/materialize-bill-transaction.ts` — or the payment of a shared expense): it's a side effect, not something the user filed directly, so there's nothing to edit or delete. Unlike `CategorySelect`'s row actions (which stay hover-revealed since that's a mouse-driven dropdown context, not a primary mobile surface), transaction rows are a main page surface and need to be usable by touch.
    - **Shared expenses:** a badge of its own after the timing one, same pill and height (`bg-highlight/10 text-highlight`), with just a `Users` icon (on a phone, badges that don't fit wrap below the category name), named "Shared with Ana, Bia" for screen readers and on hover. Who owes what is on the Friends page and in the edit dialog. Deleting one with unpaid shares adds a line to the confirmation.
    - **Shared expense payments** (`readOnlyReason: "shared_expense"`): the income or expense that paying a share created. Also without edit/delete buttons, since they're undone from the Friends page. They get a highlighted SHARED badge instead of ONE-TIME, and the income's system category reads "Shared expense" (`labels.sharedExpenseRepayment`).
