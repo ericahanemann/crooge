@@ -16,6 +16,8 @@ Read the repo-wide guide first: `../AGENTS.md`.
 
 - **Read `DESIGN.md` before you add, edit or remove anything visual.** It is the living source of truth for the design system: typography rules, colors, buttons, dialogs, layouts, and the reasoning behind them.
 - **Update `DESIGN.md` in the same change** whenever you learn or decide something about how the UI should look or behave.
+- **Read the brief, `../DESIGN.md`, before designing a new screen or changing the look.** It says how the product should feel, which references to take from and what to avoid, and lists open design questions. Design work goes through the craft plugin's skills when they're installed, with Penpot as the design tool.
+- **The Penpot guide mirrors this package.** Its tokens use the CSS names in `src/app/globals.css`, and `../design-sync.json` records the values both sides last agreed on. Code stays the source of truth: a change drawn in Penpot reaches the code as a reviewed diff (craft's `craft-sync` export). If you change a token or a drawn component in code, say that the guide needs a sync.
 - **Check the bundled Next.js docs** (`node_modules/next/dist/docs/`) before you rely on a Next.js API from memory. This version differs from older releases. For example, the middleware file is named `proxy.ts`.
 
 ## Stack

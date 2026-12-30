@@ -18,6 +18,8 @@ scripts/    Root helper scripts (e.g. waiting for Postgres before `npm run dev`)
 .agents/skills/   Third-party skills installed with the `skills` CLI, pinned in `skills-lock.json` and linked into `.claude/skills/`. Update them with the CLI, not by hand.
 .husky/     Git hooks (husky). `pre-commit` runs lint-staged with the per-package `.lintstagedrc.json`
 .github/workflows/  CI on every PR and push to main: Biome + typecheck, and tests. E2E is manual (workflow_dispatch)
+DESIGN.md         The design brief: product, audience, mood, references, design decisions and open questions (the system spec is `frontend/DESIGN.md`)
+design-sync.json  What the Penpot guide and the code last agreed on: token values and which components are drawn
 ```
 
 `backend/` and `frontend/` are independent npm packages, each with its own `package.json`, lockfile, `node_modules`, `.nvmrc` and `biome.json` (both extend the root `biome.json`). Run package commands from inside the package folder. The root `package.json` only orchestrates local dev and installs the git hooks (husky + lint-staged).
@@ -31,6 +33,8 @@ scripts/    Root helper scripts (e.g. waiting for Postgres before `npm run dev`)
 | Data model | `backend/prisma/schema.prisma` (comments explain the reasoning behind fields) |
 | Full list of API endpoints | the route registrations in `backend/src/app.ts`; live OpenAPI at `http://localhost:3333/docs` |
 | How the UI should look and behave | `frontend/DESIGN.md` |
+| How the product should feel, design references, open design questions | `DESIGN.md` (the brief) |
+| The design tool's copy of the system | Penpot file "crooge", page "Guide": tokens under the code's CSS names and the drawn components. It mirrors the code; `design-sync.json` records the last sync |
 | How to write tests | `.claude/skills/fastify-prisma-testing/SKILL.md`, `.claude/skills/nextjs-frontend-testing/SKILL.md` |
 | React/Next.js performance patterns | `.claude/skills/vercel-react-best-practices/SKILL.md` |
 | Setup from a fresh clone | `README.md` |
