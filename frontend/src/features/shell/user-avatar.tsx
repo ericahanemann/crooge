@@ -36,8 +36,8 @@ export function UserAvatar({ compact = false }: UserAvatarProps) {
       <Menu.Trigger
         className={
           compact
-            ? "rounded-full cursor-pointer outline-none hover:ring-2 hover:ring-border transition-all"
-            : "flex items-center gap-2.5 border border-border rounded-lg px-3 py-1.5 hover:bg-muted transition-colors outline-none cursor-pointer"
+            ? "rounded-full cursor-pointer hover:ring-2 hover:ring-border transition-all"
+            : "flex items-center gap-2.5 border border-border rounded-lg px-3 py-1.5 hover:bg-muted transition-colors cursor-pointer"
         }
       >
         <div className="relative size-8 rounded-full bg-highlight/15 flex items-center justify-center overflow-hidden shrink-0">
@@ -72,7 +72,7 @@ export function UserAvatar({ compact = false }: UserAvatarProps) {
               render={
                 <Link
                   href="/profile"
-                  className="block w-full px-4 py-2.5 text-left text-sm text-foreground hover:bg-muted cursor-default transition-colors outline-none"
+                  className="block w-full px-4 py-2.5 text-left text-sm text-foreground hover:bg-muted data-highlighted:bg-muted cursor-default transition-colors outline-none"
                 />
               }
             >
@@ -81,7 +81,7 @@ export function UserAvatar({ compact = false }: UserAvatarProps) {
             <Menu.Separator className="my-1 h-px bg-border" />
             <Menu.Item
               onClick={handleSignOut}
-              className="block w-full px-4 py-2.5 text-left text-sm text-foreground hover:bg-muted cursor-default transition-colors outline-none"
+              className="block w-full px-4 py-2.5 text-left text-sm text-foreground hover:bg-muted data-highlighted:bg-muted cursor-default transition-colors outline-none"
             >
               {t("signOut")}
             </Menu.Item>

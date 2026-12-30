@@ -162,7 +162,14 @@
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-highlight/50;
+  }
+  /* One focus look for every control: the 3px accent ring that ring-3 ring-highlight/50 draws.
+     As an outline it reaches every element the browser already outlines on keyboard focus,
+     with no class per button. --ring is grey and vanishes on --muted and on the white Primary. */
+  :focus-visible {
+    outline-style: solid;
+    outline-width: 3px;
   }
   body {
     @apply bg-background text-foreground;
