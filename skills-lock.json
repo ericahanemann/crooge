@@ -1,5 +1,61 @@
 {
   "skills": {
+    "craft": {
+      "commit": "a61231f83f6c299663858a25369681643aa14a6e",
+      "computedHash": "addba810aecd5f30b81f550dcfda49114582b498ff2740506c40a861372a822d",
+      "skillPath": "skills/craft/SKILL.md",
+      "source": "diego3g/craft",
+      "sourceType": "github"
+    },
+    "craft-critique": {
+      "commit": "a61231f83f6c299663858a25369681643aa14a6e",
+      "computedHash": "82e534da90a670dd06d6e14dd8a36f28ecabfec4a1feaa25048fc4f40e5d1763",
+      "skillPath": "skills/craft-critique/SKILL.md",
+      "source": "diego3g/craft",
+      "sourceType": "github"
+    },
+    "craft-explore": {
+      "commit": "a61231f83f6c299663858a25369681643aa14a6e",
+      "computedHash": "f1239b39763de87e047a79414e4d45bbd3654ef581c0f04a6ff10da0b6810a2e",
+      "skillPath": "skills/craft-explore/SKILL.md",
+      "source": "diego3g/craft",
+      "sourceType": "github"
+    },
+    "craft-setup": {
+      "commit": "a61231f83f6c299663858a25369681643aa14a6e",
+      "computedHash": "132a8da99b519cc57f9c41326871805a604af11d532e1ce78fa306df237a28af",
+      "skillPath": "skills/craft-setup/SKILL.md",
+      "source": "diego3g/craft",
+      "sourceType": "github"
+    },
+    "craft-states": {
+      "commit": "a61231f83f6c299663858a25369681643aa14a6e",
+      "computedHash": "adc8c602c977959e3b7e374dca50644270a26aac33c900e4850a4664e420aeb7",
+      "skillPath": "skills/craft-states/SKILL.md",
+      "source": "diego3g/craft",
+      "sourceType": "github"
+    },
+    "craft-sync": {
+      "commit": "a61231f83f6c299663858a25369681643aa14a6e",
+      "computedHash": "7825785ff9907a8fe79c0c15134f10a73657fc48da519275edcfa04c2c9d53ec",
+      "skillPath": "skills/craft-sync/SKILL.md",
+      "source": "diego3g/craft",
+      "sourceType": "github"
+    },
+    "craft-system": {
+      "commit": "a61231f83f6c299663858a25369681643aa14a6e",
+      "computedHash": "4d7aca90552891c39a5ea600bdb2b9eae1807f87f5bc0333cebece379cb98ce6",
+      "skillPath": "skills/craft-system/SKILL.md",
+      "source": "diego3g/craft",
+      "sourceType": "github"
+    },
+    "using-craft": {
+      "commit": "a61231f83f6c299663858a25369681643aa14a6e",
+      "computedHash": "d7814b33b62dcdd52a3416deb6b8c584a3e29afc0dbc51c1986ba5480695044e",
+      "skillPath": "skills/using-craft/SKILL.md",
+      "source": "diego3g/craft",
+      "sourceType": "github"
+    },
     "vercel-react-best-practices": {
       "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
       "computedHash": "5b2570ca07db182833ba721f0f2c4482370a91a2d4b494050c3388fb8efe6a05",
