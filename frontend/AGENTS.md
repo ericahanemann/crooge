@@ -16,8 +16,9 @@ Read the repo-wide guide first: `../AGENTS.md`.
 
 - **Read `DESIGN.md` before you add, edit or remove anything visual.** It is the living source of truth for the design system: typography rules, colors, buttons, dialogs, layouts, and the reasoning behind them.
 - **Update `DESIGN.md` in the same change** whenever you learn or decide something about how the UI should look or behave.
-- **Read the brief, `../DESIGN.md`, before designing a new screen or changing the look.** It says how the product should feel, which references to take from and what to avoid, and lists open design questions. Design work goes through the craft plugin's skills when they're installed, with Penpot as the design tool.
+- **Read the brief, `../DESIGN.md`, before designing a new screen or changing the look.** It says how the product should feel, which references to take from and what to avoid, and lists open design questions. Design work goes through the craft skills, vendored in the repo (the routing table is in `../AGENTS.md`), with Penpot as the design tool.
 - **The Penpot guide mirrors this package.** Its tokens use the CSS names in `src/app/globals.css`, and `../design-sync.json` records the values both sides last agreed on. Code stays the source of truth: a change drawn in Penpot reaches the code as a reviewed diff (craft's `craft-sync` export). If you change a token or a drawn component in code, say that the guide needs a sync.
+- **Build it with `../.claude/skills/frontend-implementation/SKILL.md`.** It says which Vercel React rules to read for the code you touch, where this repo overrides them, and how the Lighthouse gate works.
 - **Check the bundled Next.js docs** (`node_modules/next/dist/docs/`) before you rely on a Next.js API from memory. This version differs from older releases. For example, the middleware file is named `proxy.ts`.
 
 ## Stack
@@ -38,9 +39,10 @@ npm test           # vitest run (component/unit tests)
 npx vitest run src/features/<feature>/<file>.test.tsx   # one file
 npm run test:e2e   # playwright: builds the app and boots a real backend + disposable Postgres (needs Docker; slow)
 npm run typecheck  # tsc --noEmit (`next build` also typechecks)
+npm run lighthouse # budgets in lighthouse/budgets.cjs, mobile and desktop. CI runs it on PRs; locally it needs a production build and the test backend (see the skill)
 ```
 
-Before you call a change done: `npm run lint && npm run typecheck && npm test`. Run the Playwright specs too when you change a user journey they cover.
+Before you call a change done: `npm run lint && npm run typecheck && npm test`. Run the Playwright specs too when you change a user journey they cover. Then the Lighthouse workflow has to pass on the pull request: until it does, the change is "implemented, Lighthouse pending". Never lower a budget in `lighthouse/budgets.cjs` to make it pass; that's the user's call.
 
 ## Layout
 

@@ -14,10 +14,10 @@ backend/    Fastify 5 + Prisma 7 + Zod 4 API (Node 24, ESM, TypeScript run nativ
 frontend/   Next.js (App Router, React 19, Tailwind 4, next-intl, shadcn/Base UI)
 docs/       Product docs: requirements and business rules, TODO/roadmap
 scripts/    Root helper scripts (e.g. waiting for Postgres before `npm run dev`)
-.claude/skills/   Agent skills: testing playbooks (backend and frontend) and React/Next.js performance rules. Plain Markdown, so any agent can read them.
-.agents/skills/   Third-party skills installed with the `skills` CLI, pinned in `skills-lock.json` and linked into `.claude/skills/`. Update them with the CLI, not by hand.
+.claude/skills/   Agent skills: testing playbooks (backend and frontend), how to implement a frontend change (`frontend-implementation`), and links to the skills below. Plain Markdown, so any agent can read them.
+.agents/skills/   Third-party skills installed with the `skills` CLI: React/Next.js performance rules and the craft design skills. Pinned in `skills-lock.json` and linked into `.claude/skills/`. Update them with the CLI, not by hand.
 .husky/     Git hooks (husky). `pre-commit` runs lint-staged with the per-package `.lintstagedrc.json`
-.github/workflows/  CI on every PR and push to main: Biome + typecheck, and tests. E2E is manual (workflow_dispatch)
+.github/workflows/  CI on every PR and push to main: Biome + typecheck, and tests. Lighthouse budgets on PRs that touch the frontend or the backend's code. E2E is manual (workflow_dispatch)
 DESIGN.md         The design brief: product, audience, mood, references, design decisions and open questions (the system spec is `frontend/DESIGN.md`)
 design-sync.json  What the Penpot guide and the code last agreed on: token values and which components are drawn
 ```
@@ -37,6 +37,8 @@ design-sync.json  What the Penpot guide and the code last agreed on: token value
 | The design tool's copy of the system | Penpot file "crooge", page "Guide": tokens under the code's CSS names and the drawn components. It mirrors the code; `design-sync.json` records the last sync |
 | How to write tests | `.claude/skills/fastify-prisma-testing/SKILL.md`, `.claude/skills/nextjs-frontend-testing/SKILL.md` |
 | React/Next.js performance patterns | `.claude/skills/vercel-react-best-practices/SKILL.md` |
+| How to implement a UI change, and when it counts as done | `.claude/skills/frontend-implementation/SKILL.md` |
+| Performance and accessibility budgets per page | `frontend/lighthouse/budgets.cjs` (checked by `.github/workflows/lighthouse.yml`) |
 | Setup from a fresh clone | `README.md` |
 
 When these sources disagree with your assumptions, the sources win. When they disagree with the code, the code is what runs: fix the doc or ask.
@@ -88,6 +90,25 @@ These hold across both packages. Breaking one of them is a bug even when the tes
 - **Error shape.** Errors are `{ message }`. Validation errors are `400 { message, issues }`. When one status code can mean several things (e.g. 422), the response carries an explicit `code` so the frontend can tell the cases apart.
 - **Users see two languages.** Every user-facing string exists in English and Brazilian Portuguese (see `frontend/AGENTS.md`). Code, comments, commits and docs are in English.
 
+## Design and UI work
+
+UI work runs through skills in `.claude/skills/`, which any agent can read. Claude Code loads them by name. Pick by the situation:
+
+| The situation | Skill |
+|---|---|
+| Design, create, mock up or redesign a page, screen, flow or element | `craft` |
+| Set up the design, or define the style, brand or guidelines | `craft-setup` (the brief, `DESIGN.md`, already exists: use `craft` for screens) |
+| Options, alternatives, other directions, "I don't like it", "rethink this" | `craft-explore` |
+| Review, refine, polish, "feels off", or you're about to show your own design | `craft-critique` |
+| Tokens, the style guide, a new or changed component, "make consistent", "audit" | `craft-system` |
+| Bring the design system into Penpot, or apply the guide's changes to the code | `craft-sync` |
+| "What states are missing?", "is this ready for dev?" | `craft-states` |
+| Build a design in code, or any change under `frontend/` | `frontend-implementation` |
+
+`using-craft` explains how the craft skills fit together. Follow each skill's stops for the user's approval: ask and wait, never decide for them. A change the user described exactly (one value, one label, one colour) needs no skill: make it where it's defined and say what it affects.
+
+A frontend change is done only when the Lighthouse workflow passes for it. It runs on the pull request, after the user pushes, so until then report the work as "implemented, Lighthouse pending". `frontend-implementation` says how to read the run.
+
 ## How to work in this repo
 
 - **Never create branches, commit, push or open PRs.** Edit files only. When the work is done, give the user a short git guide to run themselves. Read-only git (`status`, `diff`, `log`) is fine.
@@ -97,7 +118,7 @@ These hold across both packages. Breaking one of them is a bug even when the tes
   - **Staging:** `git add` only the files this change touched, never `git add .`/`-A`, so unrelated uncommitted work stays out.
   - **Commit messages are a single line** in Conventional Commits format with a scope: `feat(backend): …`, `fix(frontend): …`, `test(backend): …`, `docs: …`. No body, and no trailers: no `Co-Authored-By`, no "Generated with" lines. Split unrelated changes into separate commits, one line each.
 - **Don't run destructive commands on the dev database.** Never run `docker compose down -v`, drop or reset the database, or run `prisma migrate reset` against the local Postgres (`backend/docker-compose.yml`) unless the user asks for it. The user keeps real local data there. Automated tests never need it: they start their own disposable Postgres through Testcontainers.
-- **Verify before you say it's done.** Run the checks for every package you touched (listed in each package's guide): Biome lint and format, typecheck, and tests. CI runs `npm run lint:ci` (`biome ci`), `npm run typecheck` and `npm test` in each package. The pre-commit hook only covers Biome on staged files, so it doesn't replace these checks.
+- **Verify before you say it's done.** Run the checks for every package you touched (listed in each package's guide): Biome lint and format, typecheck, and tests. CI runs `npm run lint:ci` (`biome ci`), `npm run typecheck` and `npm test` in each package. The pre-commit hook only covers Biome on staged files, so it doesn't replace these checks. A frontend change also needs a passing Lighthouse run (see Design and UI work).
 - **Add tests with behavior changes.** Every bug fix or feature gets a test that fails without it. Follow the testing skills linked above.
 - **Comments explain *why*.** The codebase uses comments for decisions, trade-offs and non-obvious constraints, not to restate code. Keep that style, and update a comment when its reasoning changes.
 - **Match the existing patterns.** Before you add something new, find the closest existing example (a route, a dialog, a server action) and follow its shape.
