@@ -179,6 +179,9 @@
     "tryAgain": "TENTAR NOVAMENTE",
     "goHome": "IR PARA O INÍCIO"
   },
+  "loading": {
+    "title": "CARREGANDO..."
+  },
   "auth": {
     "signin": {
       "title": "STAY CROOOOOGY",

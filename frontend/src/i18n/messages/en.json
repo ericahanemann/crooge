@@ -179,6 +179,9 @@
     "tryAgain": "TRY AGAIN",
     "goHome": "GO HOME"
   },
+  "loading": {
+    "title": "LOADING..."
+  },
   "auth": {
     "signin": {
       "title": "STAY CROOOOOGY",
