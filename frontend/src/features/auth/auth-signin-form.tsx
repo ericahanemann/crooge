@@ -153,7 +153,7 @@ export function AuthSigninForm() {
         {t("noAccount")}{" "}
         <Link
           href="/signup"
-          className="text-foreground underline-offset-4 hover:underline hover:text-highlight transition-colors"
+          className="text-foreground underline underline-offset-4 hover:text-highlight transition-colors"
         >
           {t("signUp")}
         </Link>

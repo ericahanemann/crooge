@@ -261,7 +261,8 @@ Every control shows keyboard focus the same way: a 3px ring in `--highlight` at 
 - All UI primitives: shadcn (style: `base-nova`, Base UI under the hood)
 - Icons: Lucide (`lucide-react`)
 - No emoji in UI
-- **Every control needs an accessible name.** Icon-only buttons get a translated `aria-label` (the header's theme/language/accent toggles, the burger). A `Select` trigger renders `<button role="combobox">`, and a combobox does *not* take its name from its visible text, so a dropdown that only shows its current value reads as an unnamed button: point the trigger's `aria-labelledby` at its visible label (`PreferencesCard`'s `Field` does this), or give it a translated `aria-label` when there's no visible label.
+- **Every control needs an accessible name.** Icon-only buttons get a translated `aria-label` (the header's theme/language/accent toggles, the burger). A `Select` trigger renders `<button role="combobox">`, and a combobox does *not* take its name from its visible text, so a dropdown that only shows its current value reads as an unnamed button: point the trigger's `aria-labelledby` at its visible label (`PreferencesCard`'s `Field` does this), or give it a translated `aria-label` when there's no visible label (`CardSelector`, whose value is the card's name).
+- **Links inside a sentence are always underlined** (`underline underline-offset-4`), not only on hover: the link's colour alone doesn't tell it apart from the text around it for someone who can't see the difference. The auth pages' "Don't have an account? Sign up" is the example. Links that stand on their own (nav, buttons, a card that is a link) don't need it.
 
 ## Dialogs
 
@@ -333,9 +334,11 @@ Login and signup live in a `(auth)` route group inside `[locale]` — same level
 
 Two-column split (desktop only, `hidden lg:flex` on left):
 - **Left (w-1/2):** `AuthBrandCard` — `bg-card rounded-xl overflow-hidden border border-border`, fills the full column height via `flex flex-col p-7 > flex-1`. Contains the cow pattern image absolutely positioned, and the title/subtitle absolutely positioned at `bottom-7 left-7`.
-- **Right (flex-1):** Vertically centered `max-w-sm` column: logo on top → intro paragraph → form fields → primary submit → OR divider → Google button → cross-link.
+- **Right (flex-1):** Vertically centered `max-w-sm` column: logo on top → intro paragraph → form fields → primary submit → OR divider → Google button → cross-link (underlined, see Components & Icons).
 
 On mobile the left card is hidden; the right form fills the full viewport.
+
+The `(auth)` layout's wrapper is the page's `<main>`, as in `(app)`: these pages have no header or nav, so both columns are the main content.
 
 The page's `<h1>` ("Sign in to Crooge", `auth.<page>.heading`) is `sr-only`, at the top of the right column. The brand card's slogan can't be the heading: it's a joke, not a description of the page, and it's hidden below `lg`. The logo already tells sighted users where they are, so the heading stays invisible.
 

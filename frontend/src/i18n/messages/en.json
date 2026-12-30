@@ -159,6 +159,7 @@
     "dialogExpenseTitle": "ADD TO CARD",
     "dialogAnteciparTitle": "ANTICIPATE PAYMENT",
     "selectStatements": "SELECT STATEMENTS",
+    "cardSelector": "Credit card",
     "confirm": "CONFIRM",
     "noCards": "NO CARDS YET",
     "editCard": "EDIT CARD",

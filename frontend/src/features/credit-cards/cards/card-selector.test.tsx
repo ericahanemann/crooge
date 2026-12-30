@@ -23,6 +23,14 @@ describe("CardSelector", () => {
     expect(screen.getByText("Nubank")).toBeInTheDocument();
   });
 
+  it("has a name of its own, since a combobox isn't named by its value", () => {
+    render(<CardSelector cards={cards} selectedCard="card-1" />);
+
+    expect(
+      screen.getByRole("combobox", { name: "Credit card" }),
+    ).toBeInTheDocument();
+  });
+
   it("pushes ?card=<id> when a different card is selected", async () => {
     const user = userEvent.setup();
     render(<CardSelector cards={cards} selectedCard="card-1" />);
