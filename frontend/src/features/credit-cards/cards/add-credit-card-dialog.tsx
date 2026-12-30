@@ -199,9 +199,12 @@ function CreditCardForm({
 
         <div className="grid grid-cols-2 gap-3">
           <div className="flex flex-col gap-1.5">
-            <span className="font-sans text-sm text-muted-foreground uppercase">
+            <label
+              htmlFor="card-brand"
+              className="font-sans text-sm text-muted-foreground uppercase"
+            >
               {td("brand")}
-            </span>
+            </label>
             <Select value={brand} onValueChange={(v) => setBrand(v as Brand)}>
               <SelectTrigger id="card-brand">
                 <span className="font-karantina text-2xl tracking-wide uppercase">

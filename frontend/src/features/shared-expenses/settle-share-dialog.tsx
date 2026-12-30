@@ -165,10 +165,13 @@ function SettleShareForm({
 
         {needsCategory && (
           <div className="flex flex-col gap-1.5">
-            <span className="font-sans text-sm text-muted-foreground uppercase">
+            <label
+              htmlFor="settle-share-category"
+              className="font-sans text-sm text-muted-foreground uppercase"
+            >
               {t("category")}
-            </span>
-            <CategorySelect {...picker} />
+            </label>
+            <CategorySelect id="settle-share-category" {...picker} />
             {errors.category && (
               <p className="text-xs text-destructive">{errors.category}</p>
             )}

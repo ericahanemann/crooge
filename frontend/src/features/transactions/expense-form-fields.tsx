@@ -156,10 +156,13 @@ export function ExpenseFormFields({
 
   const categoryField = (
     <div className="flex flex-col gap-1.5">
-      <span className="font-sans text-sm text-muted-foreground uppercase">
+      <label
+        htmlFor={`${idPrefix}-category`}
+        className="font-sans text-sm text-muted-foreground uppercase"
+      >
         {t("dialogs.common.category")}
-      </span>
-      <CategorySelect {...category} />
+      </label>
+      <CategorySelect id={`${idPrefix}-category`} {...category} />
       {errors.category && (
         <p className="text-xs text-destructive">{errors.category}</p>
       )}

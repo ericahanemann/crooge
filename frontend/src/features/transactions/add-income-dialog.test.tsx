@@ -56,7 +56,7 @@ describe("AddIncomeDialog", () => {
 
     expect(listCategoriesAction).toHaveBeenCalledWith("income");
 
-    await user.click(screen.getByRole("combobox"));
+    await user.click(screen.getByRole("combobox", { name: "CATEGORY" }));
     expect(await screen.findByText("Salary")).toBeInTheDocument();
   });
 

@@ -22,6 +22,7 @@ import {
 } from "./category-icons";
 
 /**
+ * @prop id - goes on the trigger, so the caller's `<label htmlFor>` names it: a combobox isn't named by the value it shows
  * @prop value - selected category id, or `null` if none chosen yet. Controlled — state lives in the parent dialog.
  * @prop categories - the caller's full category list, pre-scoped to the relevant kind (every category is a real per-user row — seeded starters and user-created ones alike, no built-in/custom split).
  * @prop onAdd - called with a trimmed label + icon key when the user confirms a new category; resolves to the created category, or to why it failed — the parent owns the actual create request and its own `categories` state.
@@ -29,6 +30,7 @@ import {
  * @prop onDelete - called with the category `id` when the user deletes it. The parent removes it from its own state (and clears `value` if it was selected).
  */
 interface CategorySelectProps {
+  id: string;
   value: string | null;
   onChange: (id: string) => void;
   categories: Category[];
@@ -54,6 +56,7 @@ interface CategorySelectProps {
  * fighting the nested inputs.
  */
 export function CategorySelect({
+  id,
   value,
   onChange,
   categories,
@@ -211,7 +214,7 @@ export function CategorySelect({
         value={value ?? ""}
         onValueChange={(v) => onChange(v as string)}
       >
-        <SelectTrigger className="flex-1">
+        <SelectTrigger id={id} className="flex-1">
           {selected && SelectedIcon ? (
             <span className="flex min-w-0 items-center gap-2">
               <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-highlight/10">
