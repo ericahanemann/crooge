@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { listCategoriesAction } from "@/features/categories/actions";
 import { todayISO } from "@/lib/format";
 import type { SharedExpense, SharedExpenseList } from "@/lib/types";
@@ -79,6 +79,12 @@ async function pickCategory(user: ReturnType<typeof userEvent.setup>) {
 const dialog = async () => within(await screen.findByRole("dialog"));
 
 describe("SharedExpensesCard", () => {
+  // The card loads it on demand, and the first time can take longer than
+  // `findByRole` waits on a busy machine.
+  beforeAll(async () => {
+    await import("./share-dialog");
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(listCategoriesAction).mockResolvedValue([
@@ -96,7 +102,7 @@ describe("SharedExpensesCard", () => {
     }
   });
 
-  it("totals what is due, per person, and says when there's nothing", () => {
+  it("totals what is due, without listing it per person, and says when there's nothing", () => {
     const { rerender } = renderCard({
       balances: [
         { user: ana, owedByMe: 100, owedToMe: 0, unpaidCount: 1 },
@@ -106,7 +112,7 @@ describe("SharedExpensesCard", () => {
     });
 
     expect(screen.getByText("R$120,50")).toBeInTheDocument();
-    expect(screen.getByText("R$20,50")).toBeInTheDocument();
+    expect(screen.queryByText("R$20,50")).not.toBeInTheDocument();
     expect(screen.queryByText(/999/)).not.toBeInTheDocument();
 
     rerender(card({}));
@@ -137,6 +143,7 @@ describe("SharedExpensesCard", () => {
       await view.user.click(
         screen.getByRole("button", { name: "MARK AS PAID" }),
       );
+      await dialog();
       return view;
     }
 
@@ -304,7 +311,7 @@ describe("SharedExpensesCard", () => {
       expect(screen.getByText("DECLINED")).toBeInTheDocument();
 
       await user.click(screen.getByRole("button", { name: "RESEND" }));
-      const amount = screen.getByLabelText("AMOUNT");
+      const amount = await screen.findByLabelText("AMOUNT");
       expect(amount).toHaveValue("100.00");
       await user.clear(amount);
       await user.type(amount, "0");

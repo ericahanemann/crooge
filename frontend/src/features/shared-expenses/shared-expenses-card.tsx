@@ -32,8 +32,7 @@ const loadShareDialog = () =>
   import("./share-dialog").then((module) => module.ShareDialog);
 
 /**
- * @prop balances - totals per person; only those with something due in this
- *   direction are shown
+ * @prop balances - totals per person, for this direction's total
  * @prop declined - only passed for `owedToMe`: it's the owner who has to
  *   answer a declined share
  */
@@ -76,13 +75,10 @@ export function SharedExpensesCard({
   const [loadingMore, startLoadingMore] = useTransition();
 
   const owedByMe = direction === "owedByMe";
-  const people = balances
-    .map((b) => ({
-      user: b.user,
-      amount: owedByMe ? b.owedByMe : b.owedToMe,
-    }))
-    .filter((person) => person.amount > 0);
-  const total = people.reduce((sum, person) => sum + person.amount, 0);
+  const total = balances.reduce(
+    (sum, person) => sum + (owedByMe ? person.owedByMe : person.owedToMe),
+    0,
+  );
 
   /** For a button that opens a dialog. */
   const opens = (kind: DialogKind, share: SharedExpense) => ({
@@ -143,19 +139,6 @@ export function SharedExpensesCard({
           {fmtCurrency(total, currency)}
         </p>
       </div>
-      {/* With a single person this would only repeat the total. */}
-      {people.length > 1 && (
-        <ul className="flex flex-wrap gap-x-4 font-sans text-sm text-muted-foreground">
-          {people.map((person) => (
-            <li key={person.user.id}>
-              {person.user.name}{" "}
-              <span className="font-semibold text-foreground">
-                {fmtCurrency(person.amount, currency)}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
 
       {isEmpty ? (
         // Takes the height left when the other card is the taller one.
