@@ -130,8 +130,15 @@ export function MembersList({
               : "share.cancelInviteDescription",
             { name: removal.person.name },
           )}
-          confirmLabel={t("share.removeConfirm")}
-          cancelLabel={tc("cancel")}
+          confirmLabel={t(
+            removal.kind === "member"
+              ? "share.removeConfirm"
+              : "share.cancelInviteConfirm",
+          )}
+          // "Cancel" would read as the invitation being cancelled.
+          cancelLabel={
+            removal.kind === "member" ? tc("cancel") : t("share.keepInvite")
+          }
           onConfirm={async () => {
             const result = await removal.action();
             if (!result.ok) {

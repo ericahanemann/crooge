@@ -153,7 +153,7 @@ describe("MembersList", () => {
     await user.click(
       screen.getByRole("button", { name: "Cancel the invitation to Carla" }),
     );
-    await user.click(screen.getByRole("button", { name: "REMOVE" }));
+    await user.click(screen.getByRole("button", { name: "CANCEL INVITATION" }));
     expect(actions.dropInviteAction).toHaveBeenCalledWith("invite-1");
   });
 

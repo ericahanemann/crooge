@@ -5,6 +5,7 @@ import type { EnvelopeDetail } from "@/lib/types";
 import { UpdateValueButton } from "./envelope-actions";
 import { InfoLine } from "./info-line";
 import { TotalsBreakdown } from "./totals-breakdown";
+import { yearlyYield } from "./yearly-yield";
 
 /** Everything about the user's own money in an envelope: how much, where it came from, what it yields and what's left after taxes. */
 export function PartSummary({
@@ -37,11 +38,6 @@ export function PartSummary({
             <UpdateValueButton envelope={envelope} />
           </BigAmount>
         )}
-        {cdiYield && (
-          <p className="mt-1 text-sm text-muted-foreground">
-            {t("beforeTaxes")}
-          </p>
-        )}
       </div>
       <TotalsBreakdown totals={envelope} currency={currency} />
       {(cdiYield || available !== total) && (
@@ -54,7 +50,10 @@ export function PartSummary({
               {cdiYield.annualPercent
                 ? t("cdiAnnual", {
                     percent: fmtPercent(cdiYield.cdiPercent, locale),
-                    annual: fmtPercent(cdiYield.annualPercent, locale),
+                    annual: fmtPercent(
+                      yearlyYield(cdiYield.cdiPercent, cdiYield.annualPercent),
+                      locale,
+                    ),
                   })
                 : t("cdiPercent", {
                     percent: fmtPercent(cdiYield.cdiPercent, locale),

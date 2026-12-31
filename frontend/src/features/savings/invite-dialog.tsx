@@ -6,6 +6,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
+  DialogFooter,
   DialogPrimaryButton,
   DialogSecondaryButton,
   DialogTitle,
@@ -144,7 +145,7 @@ function InviteForm({
         </p>
       )}
 
-      <div className="flex justify-end gap-3">
+      <DialogFooter>
         <DialogSecondaryButton onClick={onClose}>
           {tc("cancel")}
         </DialogSecondaryButton>
@@ -154,7 +155,7 @@ function InviteForm({
         >
           {t("share.invite")}
         </DialogPrimaryButton>
-      </div>
+      </DialogFooter>
     </form>
   );
 }

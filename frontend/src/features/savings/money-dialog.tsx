@@ -2,11 +2,13 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
+import { fieldErrorProps } from "@/components/field-error";
 import { MoneyInput } from "@/components/money-input";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
+  DialogFooter,
   DialogPrimaryButton,
   DialogSecondaryButton,
   DialogTitle,
@@ -46,7 +48,6 @@ const TITLE = {
 
 const DESCRIPTION = {
   deposit: "form.depositDescription",
-  withdraw: "form.withdrawDescription",
   value: "form.valueDescription",
 } as const;
 
@@ -176,7 +177,7 @@ function MoneyForm({
 
   return (
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
-      {mode.kind !== "edit" && (
+      {(mode.kind === "deposit" || mode.kind === "value") && (
         <p className="font-sans text-sm text-muted-foreground">
           {t(DESCRIPTION[mode.kind])}
         </p>
@@ -191,6 +192,7 @@ function MoneyForm({
           >
             <MoneyInput
               id="money-amount"
+              {...fieldErrorProps("money-amount", errors.amount)}
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
               currency={currency}
@@ -204,6 +206,7 @@ function MoneyForm({
             >
               <Input
                 id="money-date"
+                {...fieldErrorProps("money-date", errors.date)}
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
@@ -221,9 +224,6 @@ function MoneyForm({
         )}
         {mode.kind === "withdraw" && (
           <>
-            <p className="font-sans text-sm text-muted-foreground">
-              {t("form.available", { amount: available })}
-            </p>
             {/* biome-ignore lint/a11y/noLabelWithoutControl: Checkbox renders a native input under the hood */}
             <label className="flex items-center gap-2 font-sans text-sm cursor-pointer">
               <Checkbox
@@ -233,16 +233,13 @@ function MoneyForm({
                   if (checked) setAmount(envelope.available.toFixed(2));
                 }}
               />
-              {t("form.everything")}
+              {t("form.everything", { amount: available })}
             </label>
-            {everything && (
-              <p className="font-sans text-xs text-muted-foreground">
-                {t("form.everythingHint", { amount: available })}
-              </p>
-            )}
-            {tax > 0 && (
+            {(everything || tax > 0) && (
               <p className="font-sans text-sm text-muted-foreground">
-                {t("form.taxHint", { amount: fmtCurrency(tax, currency) })}
+                {everything
+                  ? t("form.everythingHint")
+                  : t("form.taxHint", { amount: fmtCurrency(tax, currency) })}
               </p>
             )}
             {envelope.availableFrom && date < envelope.availableFrom && (
@@ -262,14 +259,14 @@ function MoneyForm({
         </p>
       )}
 
-      <div className="flex justify-end gap-3">
+      <DialogFooter>
         <DialogSecondaryButton onClick={onClose}>
           {tc("cancel")}
         </DialogSecondaryButton>
         <DialogPrimaryButton type="submit" disabled={submitting}>
           {tc("save")}
         </DialogPrimaryButton>
-      </div>
+      </DialogFooter>
     </form>
   );
 }

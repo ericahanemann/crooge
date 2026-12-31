@@ -85,8 +85,7 @@ test("an envelope that follows the CDI grows by itself, and pays its tax on the 
   await expect(page.getByText("LAST 12 MONTHS")).toBeVisible();
   await page.getByRole("link", { name: "Emergency fund" }).click();
 
-  await expect(page.getByText("Estimated, before taxes")).toBeVisible();
-  await expect(page.getByText(/110% of CDI · CDI at .+% a year/)).toBeVisible();
+  await expect(page.getByText(/110% of CDI · [\d.]+% a year/)).toBeVisible();
   await expect(page.getByText("YIELD", { exact: true }).first()).toBeVisible();
 
   await page.getByRole("button", { name: "TAKE OUT" }).click();
