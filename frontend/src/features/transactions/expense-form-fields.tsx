@@ -307,7 +307,9 @@ export function ExpenseFormFields({
             </p>
           )}
 
-          <div className="grid grid-cols-2 gap-3">
+          {/* Stacked on a phone: half the dialog is too narrow for a category's
+          name, and for the icon grid that replaces the select when adding one. */}
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-3">
             {dateField}
             {categoryField}
           </div>

@@ -54,6 +54,23 @@ describe("CategorySelect", () => {
     ).toBeInTheDocument();
   });
 
+  it("lets the trigger shrink, so the + button stays inside a narrow column", () => {
+    render(
+      <CategorySelect
+        id="expense-category"
+        value={travel.id}
+        onChange={vi.fn()}
+        categories={categories}
+        onAdd={vi.fn()}
+        onEdit={vi.fn()}
+        onDelete={vi.fn()}
+      />,
+    );
+
+    // jsdom has no layout, so this checks the class that decides it.
+    expect(screen.getByRole("combobox")).toHaveClass("min-w-0", "flex-1");
+  });
+
   it("opens the listbox and shows every category row", async () => {
     const user = userEvent.setup();
     render(

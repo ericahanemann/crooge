@@ -214,7 +214,10 @@ export function CategorySelect({
         value={value ?? ""}
         onValueChange={(v) => onChange(v as string)}
       >
-        <SelectTrigger id={id} className="flex-1">
+        {/* `min-w-0`: the trigger's text doesn't wrap, so in a half-width
+        column (the installments form on a phone) the trigger would keep its
+        full width and push the + button out of the dialog. */}
+        <SelectTrigger id={id} className="min-w-0 flex-1">
           {selected && SelectedIcon ? (
             <span className="flex min-w-0 items-center gap-2">
               <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-highlight/10">
@@ -229,7 +232,7 @@ export function CategorySelect({
               </span>
             </span>
           ) : (
-            <span className="text-sm text-muted-foreground">
+            <span className="truncate text-sm text-muted-foreground">
               {t("dialogs.common.category")}
             </span>
           )}
