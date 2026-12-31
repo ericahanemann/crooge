@@ -17,9 +17,9 @@ scripts/    Root helper scripts (e.g. waiting for Postgres before `npm run dev`)
 .claude/skills/   Agent skills: testing playbooks (backend and frontend), how to implement a frontend change (`frontend-implementation`), and links to the skills below. Plain Markdown, so any agent can read them.
 .agents/skills/   Third-party skills installed with the `skills` CLI: React/Next.js performance rules and the craft design skills. Pinned in `skills-lock.json` and linked into `.claude/skills/`. Update them with the CLI, not by hand.
 .husky/     Git hooks (husky). `pre-commit` runs lint-staged with the per-package `.lintstagedrc.json`
-.github/workflows/  CI on every PR and push to main: Biome + typecheck, and tests. Lighthouse budgets on PRs that touch the frontend or the backend's code. E2E is manual (workflow_dispatch)
+.github/workflows/  CI on every PR and push to main: Biome + typecheck, and tests. Lighthouse budgets and E2E run by hand (workflow_dispatch)
 DESIGN.md         The design brief: product, audience, mood, references, design decisions and open questions (the system spec is `frontend/DESIGN.md`)
-design-sync.json  What the Penpot guide and the code last agreed on: token values and which components are drawn
+design-sync.json  What Penpot and the code last agreed on: token values, which components are drawn, and each page's boards (route, widths, states)
 ```
 
 `backend/` and `frontend/` are independent npm packages, each with its own `package.json`, lockfile, `node_modules`, `.nvmrc` and `biome.json` (both extend the root `biome.json`). Run package commands from inside the package folder. The root `package.json` only orchestrates local dev and installs the git hooks (husky + lint-staged).
@@ -34,7 +34,7 @@ design-sync.json  What the Penpot guide and the code last agreed on: token value
 | Full list of API endpoints | the route registrations in `backend/src/app.ts`; live OpenAPI at `http://localhost:3333/docs` |
 | How the UI should look and behave | `frontend/DESIGN.md` |
 | How the product should feel, design references, open design questions | `DESIGN.md` (the brief) |
-| The design tool's copy of the system | Penpot file "crooge", page "Guide": tokens under the code's CSS names and the drawn components. It mirrors the code; `design-sync.json` records the last sync |
+| The design tool's copy of the system | Penpot file "crooge": the page "Guide" has the tokens (under the code's CSS names) and the drawn components, and each app page has a Penpot page with its states. It mirrors the code; `design-sync.json` records the last sync |
 | How to write tests | `.claude/skills/fastify-prisma-testing/SKILL.md`, `.claude/skills/nextjs-frontend-testing/SKILL.md` |
 | React/Next.js performance patterns | `.claude/skills/vercel-react-best-practices/SKILL.md` |
 | How to implement a UI change, and when it counts as done | `.claude/skills/frontend-implementation/SKILL.md` |
@@ -107,7 +107,9 @@ UI work runs through skills in `.claude/skills/`, which any agent can read. Clau
 
 `using-craft` explains how the craft skills fit together. Follow each skill's stops for the user's approval: ask and wait, never decide for them. A change the user described exactly (one value, one label, one colour) needs no skill: make it where it's defined and say what it affects.
 
-A frontend change is done only when the Lighthouse workflow passes for it. It runs on the pull request, after the user pushes, so until then report the work as "implemented, Lighthouse pending". `frontend-implementation` says how to read the run.
+**Penpot follows the code in the same piece of work.** A change under `frontend/` that changes how a page looks, or which states it has, also updates that page's boards in Penpot (every width and state it touches) and its entry under `screens` in `design-sync.json`. Token and component changes go through `craft-sync`. If Penpot can't be reached, say in your report that the sync is pending and name the boards; never skip it silently.
+
+A frontend change is done only when the Lighthouse workflow passes for it. The user starts it by hand on the pull request's branch (Actions → Lighthouse → Run workflow) before merging, so until a run passes report the work as "implemented, Lighthouse pending". `frontend-implementation` says how to read the run.
 
 ## How to work in this repo
 

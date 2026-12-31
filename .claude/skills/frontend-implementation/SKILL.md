@@ -40,8 +40,8 @@ The repo's own guides win when they disagree:
 These are the patterns that decide the budgets. Each line names the metric it protects.
 
 - **Server Components by default** (TBT, JS size). `"use client"` goes on the smallest interactive part, which gets pre-rendered `ReactNode`s from the server, never functions.
-- **Stream, don't wait** (LCP). The page renders its header from cheap inputs; each data section fetches inside its own `<Suspense>`. `app/[locale]/(app)/monthly/page.tsx` is the reference. Independent fetches start together; data that several sections need goes through `cache()`.
-- **The largest element arrives in the first HTML** (LCP). Usually it's the page's headline number, a card or the title. It must not wait on client state, an effect or hydration, and it gets no fade-in. If it's an image: `next/image` with `loading="eager"` and `fetchPriority="high"`, or `preload` (`priority` is deprecated in this Next.js).
+- **Stream, don't wait** (LCP). The page renders its header from cheap inputs; each data section fetches inside its own `<Suspense>`, except the one with the largest element (next point). `app/[locale]/(app)/monthly/page.tsx` is the reference. Independent fetches start together; data that several sections need goes through `cache()`.
+- **The largest element arrives in the first HTML** (LCP). Usually it's the page's headline number, a card or the title. It renders outside every `<Suspense>`, a route's `loading.tsx` included: React shows a boundary that resolves after the first paint no sooner than 300 ms later, and Lighthouse then counts every script that loaded meanwhile. It must not wait on client state, an effect or hydration, and it gets no fade-in. If it's an image: `next/image` with `loading="eager"` and `fetchPriority="high"`, or `preload` (`priority` is deprecated in this Next.js).
 - **Nothing moves after it paints** (CLS). A skeleton has the size of what replaces it. Images have dimensions (or `fill` with `sizes`). Fonts come from `next/font`. Nothing is inserted above content that's already on screen.
 - **Little work on the main thread** (TBT, which stands in for INP in the lab). No heavy computation during render or hydration. Non-urgent updates go in a transition. Third-party code loads after hydration. A new dependency needs a reason: check what the platform and the repo already offer first.
 - **Accessible by construction** (the accessibility score must be 100). Every control has a name, a combobox included (see `frontend/DESIGN.md`, Components & Icons). Each page has one `<main>`. Links in running text look like links without relying on colour. Headings are in order, and text meets contrast in both themes and every accent.
@@ -52,12 +52,13 @@ These are the patterns that decide the budgets. Each line names the metric it pr
 
 1. The package checks from `frontend/AGENTS.md` pass (lint, typecheck, tests), and the behaviour has a test (`.claude/skills/nextjs-frontend-testing/SKILL.md`).
 2. Review your own diff against the rules you read in step 1. Name the ones that applied and how the change meets them.
-3. `frontend/DESIGN.md` describes any convention you added or changed. If you changed a token or a component drawn in Penpot, say that the guide needs a sync (`craft-sync`).
-4. **The Lighthouse gate.** It runs in CI (`.github/workflows/lighthouse.yml`) on every pull request that touches `frontend/`, `backend/src/` or `backend/prisma/`. Until a run of this change is green, report the work as **"implemented, Lighthouse pending"**, never as done.
+3. `frontend/DESIGN.md` describes any convention you added or changed.
+4. **Penpot shows the change.** If it changes how a page looks or which states it has, update that page's boards (every width and state it touches, built from the Guide's components) and its `screens` entry in `design-sync.json`. A changed token or component goes through `craft-sync` first, so the boards pick it up from the Guide. If Penpot can't be reached, report the sync as pending and name the boards that are out of date.
+5. **The Lighthouse gate.** It runs in CI (`.github/workflows/lighthouse.yml`), started by hand on the pull request's branch before a change to `frontend/`, `backend/src/` or `backend/prisma/` merges. Until a run of this change is green, report the work as **"implemented, Lighthouse pending"**, never as done.
 
 ### Reading the Lighthouse run
 
-You don't push, so the run starts after the user pushes. Then, with the branch name:
+You don't push or start workflows: the user pushes, then runs it from Actions → Lighthouse → Run workflow, on the branch. Then, with the branch name:
 
 ```bash
 gh run list --workflow=lighthouse.yml --branch <branch> --limit 1   # the run id and status
@@ -66,6 +67,7 @@ gh run view <id> --log-failed                                       # what faile
 gh run download <id> -n lighthouse-reports -D <scratch dir>         # the full reports
 ```
 
+- Without `gh` on the machine, ask the user for the job summary, or for the `lighthouse-reports` artifact unzipped into a folder you can read.
 - The job summary (and the end of the log) has a table: one row per page and form factor, the median of three runs, misses in bold.
 - For a miss, open the page's JSON report from the artifact. A category score lists its failing audits (`score` below 1). For a metric, look at `lcp-breakdown-insight` (which element, and where its time went) and `lcp-discovery-insight` (LCP), `cls-culprits-insight` and `layout-shifts` (CLS), and `long-tasks`, `bootup-time` and `unused-javascript` (TBT).
 - Fix the cause, tell the user what to push, and read the next run.
