@@ -3,6 +3,7 @@
 import { CreditCard, Wallet } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { RefObject } from "react";
+import { FieldError, fieldErrorProps } from "@/components/field-error";
 import { MoneyInput } from "@/components/money-input";
 import { Input } from "@/components/ui/input";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -104,15 +105,17 @@ export function ExpenseFormFields({
       </label>
       <Input
         id={`${idPrefix}-description`}
+        {...fieldErrorProps(`${idPrefix}-description`, errors.description)}
         maxLength={MAX_DESCRIPTION_LENGTH}
         ref={descriptionRef}
         value={description}
         onChange={(e) => onDescriptionChange(e.target.value)}
         placeholder={t("dialogs.common.descriptionPlaceholder")}
       />
-      {errors.description && (
-        <p className="text-xs text-destructive">{errors.description}</p>
-      )}
+      <FieldError
+        fieldId={`${idPrefix}-description`}
+        error={errors.description}
+      />
     </div>
   );
 
@@ -126,13 +129,12 @@ export function ExpenseFormFields({
       </label>
       <MoneyInput
         id={`${idPrefix}-amount`}
+        {...fieldErrorProps(`${idPrefix}-amount`, errors.amount)}
         value={amount}
         onChange={(e) => onAmountChange(e.target.value)}
         currency={currency}
       />
-      {errors.amount && (
-        <p className="text-xs text-destructive">{errors.amount}</p>
-      )}
+      <FieldError fieldId={`${idPrefix}-amount`} error={errors.amount} />
     </div>
   );
 
@@ -146,11 +148,12 @@ export function ExpenseFormFields({
       </label>
       <Input
         id={`${idPrefix}-date`}
+        {...fieldErrorProps(`${idPrefix}-date`, errors.date)}
         type="date"
         value={date}
         onChange={(e) => onDateChange(e.target.value)}
       />
-      {errors.date && <p className="text-xs text-destructive">{errors.date}</p>}
+      <FieldError fieldId={`${idPrefix}-date`} error={errors.date} />
     </div>
   );
 
@@ -162,10 +165,12 @@ export function ExpenseFormFields({
       >
         {t("dialogs.common.category")}
       </label>
-      <CategorySelect id={`${idPrefix}-category`} {...category} />
-      {errors.category && (
-        <p className="text-xs text-destructive">{errors.category}</p>
-      )}
+      <CategorySelect
+        id={`${idPrefix}-category`}
+        {...fieldErrorProps(`${idPrefix}-category`, errors.category)}
+        {...category}
+      />
+      <FieldError fieldId={`${idPrefix}-category`} error={errors.category} />
     </div>
   );
 
@@ -268,13 +273,15 @@ export function ExpenseFormFields({
               </label>
               <MoneyInput
                 id={`${idPrefix}-total-amount`}
+                {...fieldErrorProps(`${idPrefix}-total-amount`, errors.amount)}
                 value={amount}
                 onChange={(e) => onAmountChange(e.target.value)}
                 currency={currency}
               />
-              {errors.amount && (
-                <p className="text-xs text-destructive">{errors.amount}</p>
-              )}
+              <FieldError
+                fieldId={`${idPrefix}-total-amount`}
+                error={errors.amount}
+              />
             </div>
 
             <div className="flex flex-col gap-1.5">
@@ -286,17 +293,20 @@ export function ExpenseFormFields({
               </label>
               <Input
                 id={`${idPrefix}-installments`}
+                {...fieldErrorProps(
+                  `${idPrefix}-installments`,
+                  errors.installments,
+                )}
                 type="number"
                 min={2}
                 max={MAX_INSTALLMENTS}
                 value={installmentCount}
                 onChange={(e) => onInstallmentCountChange(e.target.value)}
               />
-              {errors.installments && (
-                <p className="text-xs text-destructive">
-                  {errors.installments}
-                </p>
-              )}
+              <FieldError
+                fieldId={`${idPrefix}-installments`}
+                error={errors.installments}
+              />
             </div>
           </div>
 

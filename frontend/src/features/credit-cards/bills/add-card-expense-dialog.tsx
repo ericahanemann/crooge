@@ -4,11 +4,13 @@ import { Check, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, useTransition } from "react";
+import { FieldError, fieldErrorProps } from "@/components/field-error";
 import { MoneyInput } from "@/components/money-input";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
+  DialogFooter,
   DialogPrimaryButton,
   DialogSecondaryButton,
   DialogTitle,
@@ -39,7 +41,7 @@ type Mode = "expense" | "pay";
  * @prop cardId - the card this expense/payment applies to
  * @prop billMonth - the bill's `month` key to pay in "pay" mode (always the current bill at both call sites)
  * @prop defaultMode - initial `SegmentedControl` value; user can still switch modes after opening
- * @prop compact - auto-width trigger (used inline in `BillChartCard`'s header) vs. the default full-width card cta
+ * @prop compact - auto-width trigger (used inline in `BillChartCard`'s header, where it loses its icon on a phone so the month fits next to it) vs. the default full-width card cta
  * @prop triggerLabel - overrides the default trigger text (both call sites pass `t("addTransaction")`)
  */
 interface AddCardExpenseDialogProps {
@@ -66,11 +68,15 @@ export function AddCardExpenseDialog({
       <DialogTrigger
         className={cn(
           "rounded-lg bg-muted text-foreground border border-border font-karantina text-2xl tracking-wide uppercase hover:brightness-125 transition-[filter] cursor-pointer",
-          compact ? "px-5 py-2" : "w-full py-3",
+          compact ? "px-4 sm:px-5 py-2" : "w-full py-3",
         )}
       >
         <span className="flex items-center justify-center gap-2">
-          <Plus size={16} strokeWidth={1.5} />
+          <Plus
+            size={16}
+            strokeWidth={1.5}
+            className={cn(compact && "max-sm:hidden")}
+          />
           {triggerLabel ?? t("add")}
         </span>
       </DialogTrigger>
@@ -235,7 +241,7 @@ function CardExpenseForm({
   return (
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
       <DialogTitle>
-        {mode === "expense" ? t("dialogExpenseTitle") : tc("amount")}
+        {t(mode === "expense" ? "dialogExpenseTitle" : "payStatement")}
       </DialogTitle>
 
       <SegmentedControl
@@ -284,13 +290,12 @@ function CardExpenseForm({
               </label>
               <MoneyInput
                 id="card-pay-amount"
+                {...fieldErrorProps("card-pay-amount", errors.amount)}
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 currency={currency}
               />
-              {errors.amount && (
-                <p className="text-xs text-destructive">{errors.amount}</p>
-              )}
+              <FieldError fieldId="card-pay-amount" error={errors.amount} />
             </div>
 
             <div className="flex flex-col gap-1.5">
@@ -302,13 +307,12 @@ function CardExpenseForm({
               </label>
               <Input
                 id="card-pay-date"
+                {...fieldErrorProps("card-pay-date", errors.date)}
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
               />
-              {errors.date && (
-                <p className="text-xs text-destructive">{errors.date}</p>
-              )}
+              <FieldError fieldId="card-pay-date" error={errors.date} />
             </div>
           </div>
         </div>
@@ -323,25 +327,22 @@ function CardExpenseForm({
 
       {submitError && <p className="text-xs text-destructive">{submitError}</p>}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        {mode === "expense" ? (
-          // biome-ignore lint/a11y/noLabelWithoutControl: Checkbox renders a native input under the hood
-          <label className="flex items-center gap-2 font-sans text-sm text-muted-foreground cursor-pointer">
-            <Checkbox checked={keepAdding} onCheckedChange={setKeepAdding} />
-            {tc("keepAdding")}
-          </label>
-        ) : (
-          <div />
-        )}
-        <div className="ml-auto flex gap-3">
-          <DialogSecondaryButton onClick={onClose}>
-            {tc("cancel")}
-          </DialogSecondaryButton>
-          <DialogPrimaryButton type="submit" disabled={submitting}>
-            {tc("add")}
-          </DialogPrimaryButton>
-        </div>
-      </div>
+      {mode === "expense" && (
+        // biome-ignore lint/a11y/noLabelWithoutControl: Checkbox renders a native input under the hood
+        <label className="flex items-center gap-2 font-sans text-sm text-muted-foreground cursor-pointer">
+          <Checkbox checked={keepAdding} onCheckedChange={setKeepAdding} />
+          {tc("keepAdding")}
+        </label>
+      )}
+
+      <DialogFooter>
+        <DialogSecondaryButton onClick={onClose}>
+          {tc("cancel")}
+        </DialogSecondaryButton>
+        <DialogPrimaryButton type="submit" disabled={submitting}>
+          {tc("add")}
+        </DialogPrimaryButton>
+      </DialogFooter>
     </form>
   );
 }

@@ -63,18 +63,31 @@ describe("AddFriendDialog", () => {
           message: "",
         }),
       "No account found with this email.",
+      true,
     ],
     [
       "there's no connection",
       () => Promise.reject(new Error("offline")),
       "Something went wrong. Please try again.",
+      // Nothing wrong with what was typed.
+      false,
     ],
-  ])("keeps the email and says why when %s", async (_, failure, message) => {
-    vi.mocked(sendFriendRequestAction).mockImplementation(failure);
-    await openAndSend();
+  ])(
+    "keeps the email and says why when %s",
+    async (_, failure, message, isAboutTheEmail) => {
+      vi.mocked(sendFriendRequestAction).mockImplementation(failure);
+      await openAndSend();
 
-    expect(await screen.findByText(message)).toBeInTheDocument();
-    expect(screen.getByLabelText("EMAIL")).toHaveValue("ana@example.com");
-    expect(refresh).not.toHaveBeenCalled();
-  });
+      expect(await screen.findByText(message)).toBeInTheDocument();
+      const email = screen.getByLabelText("EMAIL");
+      expect(email).toHaveValue("ana@example.com");
+      if (isAboutTheEmail) {
+        expect(email).toBeInvalid();
+        expect(email).toHaveAccessibleDescription(message);
+      } else {
+        expect(email).toBeValid();
+      }
+      expect(refresh).not.toHaveBeenCalled();
+    },
+  );
 });

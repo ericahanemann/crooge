@@ -2,9 +2,11 @@
 
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
+import { FieldError, fieldErrorProps } from "@/components/field-error";
 import {
   Dialog,
   DialogContent,
+  DialogFooter,
   DialogPrimaryButton,
   DialogSecondaryButton,
   DialogTitle,
@@ -45,7 +47,10 @@ function AddFriendForm({ onClose }: { onClose: () => void }) {
   const t = useTranslations("friends");
   const router = useRouter();
   const [email, setEmail] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<keyof typeof CODE_TO_KEY | null>(null);
+  const message = error && t(CODE_TO_KEY[error]);
+  // Every other error is about the email that was typed.
+  const emailError = error === "unknown" ? null : message;
   const [submitting, startSubmitting] = useTransition();
 
   function handleSubmit(e: React.FormEvent) {
@@ -61,7 +66,7 @@ function AddFriendForm({ onClose }: { onClose: () => void }) {
         message: "",
       });
       if (!result.ok) {
-        setError(t(CODE_TO_KEY[result.code]));
+        setError(result.code);
         return;
       }
       // In one transition, so the dialog closes once the request is listed.
@@ -83,6 +88,7 @@ function AddFriendForm({ onClose }: { onClose: () => void }) {
         </label>
         <Input
           id="add-friend-email"
+          {...fieldErrorProps("add-friend-email", emailError)}
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
@@ -91,8 +97,8 @@ function AddFriendForm({ onClose }: { onClose: () => void }) {
           className="mt-1"
         />
       </div>
-      {error && <p className="text-xs text-destructive">{error}</p>}
-      <div className="flex justify-end gap-3">
+      <FieldError fieldId="add-friend-email" error={message} />
+      <DialogFooter>
         <DialogSecondaryButton onClick={onClose}>
           {t("removeCancel")}
         </DialogSecondaryButton>
@@ -102,7 +108,7 @@ function AddFriendForm({ onClose }: { onClose: () => void }) {
         >
           {submitting ? t("addFriendSubmitting") : t("addFriendSubmit")}
         </DialogPrimaryButton>
-      </div>
+      </DialogFooter>
     </form>
   );
 }

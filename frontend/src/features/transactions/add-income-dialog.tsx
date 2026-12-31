@@ -4,11 +4,13 @@ import { Check } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, useTransition } from "react";
+import { FieldError, fieldErrorProps } from "@/components/field-error";
 import { MoneyInput } from "@/components/money-input";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
+  DialogFooter,
   DialogPrimaryButton,
   DialogSecondaryButton,
   DialogTitle,
@@ -148,15 +150,14 @@ function AddIncomeForm({ onClose }: { onClose: () => void }) {
           </label>
           <Input
             id="income-description"
+            {...fieldErrorProps("income-description", errors.description)}
             maxLength={MAX_DESCRIPTION_LENGTH}
             ref={descriptionRef}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder={t("dialogs.common.descriptionPlaceholder")}
           />
-          {errors.description && (
-            <p className="text-xs text-destructive">{errors.description}</p>
-          )}
+          <FieldError fieldId="income-description" error={errors.description} />
         </div>
 
         <div className="grid grid-cols-2 gap-3">
@@ -169,13 +170,12 @@ function AddIncomeForm({ onClose }: { onClose: () => void }) {
             </label>
             <MoneyInput
               id="income-amount"
+              {...fieldErrorProps("income-amount", errors.amount)}
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
               currency={currency}
             />
-            {errors.amount && (
-              <p className="text-xs text-destructive">{errors.amount}</p>
-            )}
+            <FieldError fieldId="income-amount" error={errors.amount} />
           </div>
 
           <div className="flex flex-col gap-1.5">
@@ -187,13 +187,12 @@ function AddIncomeForm({ onClose }: { onClose: () => void }) {
             </label>
             <Input
               id="income-date"
+              {...fieldErrorProps("income-date", errors.date)}
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
             />
-            {errors.date && (
-              <p className="text-xs text-destructive">{errors.date}</p>
-            )}
+            <FieldError fieldId="income-date" error={errors.date} />
           </div>
         </div>
 
@@ -204,10 +203,12 @@ function AddIncomeForm({ onClose }: { onClose: () => void }) {
           >
             {t("dialogs.common.category")}
           </label>
-          <CategorySelect id="income-category" {...category} />
-          {errors.category && (
-            <p className="text-xs text-destructive">{errors.category}</p>
-          )}
+          <CategorySelect
+            id="income-category"
+            {...fieldErrorProps("income-category", errors.category)}
+            {...category}
+          />
+          <FieldError fieldId="income-category" error={errors.category} />
         </div>
       </div>
 
@@ -220,21 +221,20 @@ function AddIncomeForm({ onClose }: { onClose: () => void }) {
 
       {submitError && <p className="text-xs text-destructive">{submitError}</p>}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        {/* biome-ignore lint/a11y/noLabelWithoutControl: Checkbox renders a native input under the hood */}
-        <label className="flex items-center gap-2 font-sans text-sm text-muted-foreground cursor-pointer">
-          <Checkbox checked={keepAdding} onCheckedChange={setKeepAdding} />
-          {t("dialogs.common.keepAdding")}
-        </label>
-        <div className="ml-auto flex gap-3">
-          <DialogSecondaryButton onClick={onClose}>
-            {t("dialogs.common.cancel")}
-          </DialogSecondaryButton>
-          <DialogPrimaryButton type="submit" disabled={submitting}>
-            {t("dialogs.common.add")}
-          </DialogPrimaryButton>
-        </div>
-      </div>
+      {/* biome-ignore lint/a11y/noLabelWithoutControl: Checkbox renders a native input under the hood */}
+      <label className="flex items-center gap-2 font-sans text-sm text-muted-foreground cursor-pointer">
+        <Checkbox checked={keepAdding} onCheckedChange={setKeepAdding} />
+        {t("dialogs.common.keepAdding")}
+      </label>
+
+      <DialogFooter>
+        <DialogSecondaryButton onClick={onClose}>
+          {t("dialogs.common.cancel")}
+        </DialogSecondaryButton>
+        <DialogPrimaryButton type="submit" disabled={submitting}>
+          {t("dialogs.common.add")}
+        </DialogPrimaryButton>
+      </DialogFooter>
     </form>
   );
 }

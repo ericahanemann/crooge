@@ -91,11 +91,14 @@ describe("AddCardExpenseDialog", () => {
     expect(screen.queryByText("$")).not.toBeInTheDocument();
   });
 
-  it("switching to pay mode hides description/category", async () => {
+  it("switching to pay mode hides description/category and names the payment", async () => {
     const user = await openDialog();
 
     await user.click(screen.getByRole("button", { name: "PAYMENT" }));
 
+    expect(
+      screen.getByRole("dialog", { name: "PAY STATEMENT" }),
+    ).toBeInTheDocument();
     expect(screen.queryByLabelText("NAME")).not.toBeInTheDocument();
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
     expect(

@@ -368,7 +368,10 @@ describe("AddExpenseDialog", () => {
   it("starts empty again after being closed", async () => {
     const user = await openDialog();
     await user.type(screen.getByLabelText("NAME"), "Flight");
-    await user.click(screen.getByRole("button", { name: "CANCEL" }));
+    const cancel = screen.getByRole("button", { name: "CANCEL" });
+    // "Keep adding" has its own line: only the two buttons share this one.
+    expect(cancel.parentElement).toHaveTextContent(/^CANCELADD$/);
+    await user.click(cancel);
     await user.click(screen.getByRole("button", { name: "+ ADD EXPENSE" }));
     expect(screen.getByLabelText("NAME")).toHaveValue("");
   });
