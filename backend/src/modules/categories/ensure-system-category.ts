@@ -1,11 +1,12 @@
-import type { Prisma } from "../../generated/prisma/client.ts";
+import type { Category, Prisma } from "../../generated/prisma/client.ts";
 
 /**
  * Backend-managed, per-user, non-deletable categories (`Category.isSystem`)
- * for transactions the app creates by itself. Lazily find-or-created rather
- * than seeded at signup. The stored label is only a stable key — the
- * frontend shows its own translated label for any `isSystem` category
- * instead (`resolveCategory` in
+ * for transactions the app creates by itself. Lazily created rather than
+ * seeded at signup: by whatever first needs one, or by the first
+ * `GET /categories` (see `withSystemCategories`). The stored label is only a
+ * stable key — the frontend shows its own translated label for any `isSystem`
+ * category instead (`resolveCategory` in
  * `frontend/src/features/categories/categories.ts`), so it follows the
  * user's language. That lookup goes by this label, so a new one has to be
  * added there too.
@@ -64,4 +65,34 @@ export async function ensureSystemCategory(
     select: { id: true },
   });
   return category.id;
+}
+
+/**
+ * The system categories missing from `categories`, a user's own list, are
+ * created, and the complete list comes back. For `GET /categories`: the
+ * Monthly page reads it in parallel with `GET /transactions`, which may be
+ * creating the first of these at that very moment (a card's first bill
+ * falling due), and the row would then name a category the list didn't have
+ * yet ("Unknown category"). A user goes through the insert once.
+ *
+ * `reload` instead of adding the new rows here, because the other request
+ * may have created some of them first.
+ */
+export async function withSystemCategories(
+  client: Prisma.TransactionClient,
+  userId: string,
+  categories: Category[],
+  reload: () => Promise<Category[]>,
+): Promise<Category[]> {
+  const missing = Object.values(SYSTEM_CATEGORIES).filter(
+    ({ kind, label }) =>
+      !categories.some((c) => c.kind === kind && c.label === label),
+  );
+  if (missing.length === 0) return categories;
+
+  await client.category.createMany({
+    data: missing.map((category) => ({ userId, isSystem: true, ...category })),
+    skipDuplicates: true,
+  });
+  return reload();
 }
