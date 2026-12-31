@@ -5,6 +5,7 @@ import { BillChartCard } from "@/features/credit-cards/bills/bill-chart-card";
 import { ChartCardSkeleton } from "@/features/credit-cards/bills/chart-card-skeleton";
 import { CreditCardTransactionsList } from "@/features/credit-cards/bills/credit-card-transactions-list";
 import { CardSelector } from "@/features/credit-cards/cards/card-selector";
+import { NoCards } from "@/features/credit-cards/cards/no-cards";
 import { getCreditCard, getCreditCards } from "@/features/credit-cards/queries";
 import { PageHeader } from "@/features/shell/page-header";
 import { TransactionsSkeleton } from "@/features/transactions/transactions-skeleton";
@@ -64,7 +65,7 @@ export default async function BillsSummaryPage({
  * fallback), then the chart and the transactions stream independently behind
  * their own skeletons
  *
- * renders a "no cards yet" message if the user has no card
+ * renders the "no cards yet" message, with the way to add one, if the user has no card
  */
 async function BillsSummarySections({
   rawCard,
@@ -89,16 +90,7 @@ async function BillsSummarySections({
   const cards = await getCreditCards();
   const matched = cards.find((c) => c.id === rawCard) ?? cards[0];
 
-  if (!matched) {
-    const t = await getTranslations("creditCards");
-    return (
-      <div className="flex-1 overflow-auto p-4 sm:p-7 flex items-center justify-center">
-        <span className="font-karantina text-2xl tracking-wide text-muted-foreground">
-          {t("noCards")}
-        </span>
-      </div>
-    );
-  }
+  if (!matched) return <NoCards />;
 
   const selectedCard = matched.id;
 

@@ -3,9 +3,9 @@ import { Suspense } from "react";
 import { BillCardsSection } from "@/features/credit-cards/bills/bill-cards-section";
 import { BillCardsSkeleton } from "@/features/credit-cards/bills/bill-cards-skeleton";
 import { CreditCardTransactionsList } from "@/features/credit-cards/bills/credit-card-transactions-list";
-import { AddCreditCardDialog } from "@/features/credit-cards/cards/add-credit-card-dialog";
 import { CardHeaderSection } from "@/features/credit-cards/cards/card-header-section";
 import { CardShowcaseSkeleton } from "@/features/credit-cards/cards/card-showcase-skeleton";
+import { NoCards } from "@/features/credit-cards/cards/no-cards";
 import { getCreditCards } from "@/features/credit-cards/queries";
 import { PageHeader } from "@/features/shell/page-header";
 import { TransactionsSkeleton } from "@/features/transactions/transactions-skeleton";
@@ -70,17 +70,7 @@ async function CurrentBillSections({
   const cards = await getCreditCards();
   const matched = cards.find((c) => c.id === rawCard) ?? cards[0];
 
-  if (!matched) {
-    const t = await getTranslations("creditCards");
-    return (
-      <div className="flex-1 overflow-auto p-4 sm:p-7 flex flex-col items-center justify-center gap-5">
-        <span className="font-karantina text-2xl tracking-wide text-muted-foreground">
-          {t("noCards")}
-        </span>
-        <AddCreditCardDialog />
-      </div>
-    );
-  }
+  if (!matched) return <NoCards />;
 
   return (
     <div className={SECTIONS_CLASS}>
