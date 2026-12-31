@@ -112,8 +112,12 @@ export function PreferencesCard() {
 
   function applyLocale(next: Locale) {
     if (next === currentLocale) return;
-    router.replace(pathname, { locale: next });
-    save("locale", { locale: next });
+    // Saved first: switching remounts the page, so an error that came back
+    // after it would never be seen.
+    setFailedField(null);
+    updateProfile({ locale: next })
+      .then(() => router.replace(pathname, { locale: next }))
+      .catch(() => setFailedField("locale"));
   }
 
   function applyTheme(next: Theme) {

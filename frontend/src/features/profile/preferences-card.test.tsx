@@ -26,13 +26,14 @@ const user: AuthUser = {
 };
 
 const updateProfile = vi.hoisted(() => vi.fn());
+const replace = vi.hoisted(() => vi.fn());
 
 vi.mock("@/features/auth/auth-provider", () => ({
   useAuth: () => ({ user, updateProfile }),
 }));
 
 vi.mock("@/i18n/navigation", () => ({
-  useRouter: () => ({ replace: vi.fn() }),
+  useRouter: () => ({ replace }),
   usePathname: () => "/profile",
 }));
 
@@ -96,6 +97,28 @@ describe("PreferencesCard", () => {
       "Something went wrong. Please try again.",
     );
     expect(document.documentElement).toHaveClass("dark");
+  });
+
+  it("only switches the language once it's saved, or the error would be lost with the page", async () => {
+    const user = userEvent.setup();
+    updateProfile.mockRejectedValueOnce(new Error("offline"));
+    updateProfile.mockResolvedValue(undefined);
+    render(<PreferencesCard />);
+    const pickPortuguese = async () => {
+      await user.click(screen.getByRole("combobox", { name: "LANGUAGE" }));
+      await user.click(
+        await screen.findByRole("option", { name: "Português (BR)" }),
+      );
+    };
+
+    await pickPortuguese();
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(replace).not.toHaveBeenCalled();
+
+    await pickPortuguese();
+    await waitFor(() =>
+      expect(replace).toHaveBeenCalledWith("/profile", { locale: "pt-BR" }),
+    );
   });
 
   it("clears the error once the next change is saved", async () => {

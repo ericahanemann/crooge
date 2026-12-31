@@ -3,6 +3,7 @@
 import { Menu } from "@base-ui/react/menu";
 import { Globe } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { useState, useTransition } from "react";
 import { useAuth } from "@/features/auth/auth-provider";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
@@ -24,22 +25,44 @@ export function LanguageToggle() {
   const locale = useLocale();
   const pathname = usePathname();
   const router = useRouter();
-  const { updateProfile } = useAuth();
+  const { status, updateProfile } = useAuth();
+  const [open, setOpen] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [switching, startSwitching] = useTransition();
 
   function switchLocale(next: string) {
-    router.replace(pathname, { locale: next });
-    // Account-scoped sync, best-effort, routed through `useAuth`'s
-    // `updateProfile` (not the raw action) so it also updates
-    // `AuthContext.user.locale` — otherwise `PreferencesCard`'s locale
-    // Select kept showing the old language after switching from here, since
-    // its displayed value reads from `AuthContext`, not from this URL/cookie
-    // locale. Signed-out visitors (auth pages) just navigate, same as
-    // before; `updateProfile` no-ops without a session.
-    updateProfile({ locale: next as Locale }).catch(() => {});
+    if (next === locale) {
+      setOpen(false);
+      return;
+    }
+    startSwitching(async () => {
+      setFailed(false);
+      // Signed-out visitors (auth pages) have no account to save it to.
+      if (status === "authenticated") {
+        try {
+          // Before the switch, which remounts the page: an error that came
+          // back after it would never be seen. Through `useAuth` and not
+          // the raw action, so that `AuthContext.user.locale`, which
+          // `PreferencesCard` shows, changes too.
+          await updateProfile({ locale: next as Locale });
+        } catch {
+          setFailed(true);
+          return;
+        }
+      }
+      setOpen(false);
+      router.replace(pathname, { locale: next });
+    });
   }
 
   return (
-    <Menu.Root>
+    <Menu.Root
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (next) setFailed(false);
+      }}
+    >
       <Menu.Trigger
         aria-label={t("changeLanguage")}
         className="inline-flex size-8 items-center justify-center rounded-lg text-foreground/70 hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
@@ -57,15 +80,26 @@ export function LanguageToggle() {
             {routing.locales.map((l) => (
               <Menu.Item
                 key={l}
+                // Stays open while it saves, to say so if it fails.
+                closeOnClick={false}
+                disabled={switching}
                 onClick={() => switchLocale(l)}
                 className={cn(
-                  "block w-full px-4 py-2.5 text-left font-karantina text-base tracking-wide transition-colors hover:bg-muted data-highlighted:bg-muted cursor-default outline-none",
+                  "block w-full px-4 py-2.5 text-left font-karantina text-base tracking-wide transition-colors hover:bg-muted data-highlighted:bg-muted cursor-default outline-none data-disabled:opacity-50",
                   l === locale ? "text-foreground" : "text-muted-foreground",
                 )}
               >
                 {localeLabels[l]}
               </Menu.Item>
             ))}
+            {failed && (
+              <p
+                role="alert"
+                className="max-w-40 px-4 pb-2.5 font-sans text-xs text-destructive"
+              >
+                {t("languageNotSaved")}
+              </p>
+            )}
           </Menu.Popup>
         </Menu.Positioner>
       </Menu.Portal>
