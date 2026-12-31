@@ -4,7 +4,6 @@ import { CreditCardSection } from "@/features/monthly/credit-card-section";
 import { CreditCardSectionSkeleton } from "@/features/monthly/credit-card-section-skeleton";
 import { MonthNav } from "@/features/monthly/month-nav";
 import { MonthlySummaryCards } from "@/features/monthly/monthly-summary-cards";
-import { MonthlySummarySkeleton } from "@/features/monthly/monthly-summary-skeleton";
 import { TransactionsList } from "@/features/monthly/transactions-list";
 import { PageHeader } from "@/features/shell/page-header";
 import { TransactionsSkeleton } from "@/features/transactions/transactions-skeleton";
@@ -26,9 +25,18 @@ interface MonthlyPageProps {
  * the page itself only resolves `currentMonth` from the `?month=` param (fast,
  * synchronous) and renders `PageHeader` immediately
  *
- * each section below (`MonthlySummaryCards`, `CreditCardSection`, `TransactionsList`)
- * fetches its own data internally and streams in behind its own `<Suspense>` skeleton,
- * so slow sections don't block fast ones
+ * `CreditCardSection` and `TransactionsList` fetch their own data and stream
+ * in behind their own `<Suspense>` skeletons, so slow sections don't block
+ * fast ones
+ *
+ * `MonthlySummaryCards` is the exception: the balance is the page's largest
+ * element, so it comes with the header in the first HTML, at the cost of one
+ * backend call before the first byte. React shows a boundary that resolves
+ * after the first paint no sooner than 300ms later, so behind `<Suspense>`
+ * the balance painted late whenever its data lost a race of a few
+ * milliseconds. For the same reason this route has no `loading.tsx`: it would
+ * put the whole page behind a boundary. Navigating here waits for that call
+ * instead of showing a loading screen
  */
 export default async function MonthlyPage({ searchParams }: MonthlyPageProps) {
   const [
@@ -56,9 +64,7 @@ export default async function MonthlyPage({ searchParams }: MonthlyPageProps) {
       <PageHeader title={t("title")} />
       <div className="flex-1 overflow-auto p-4 sm:p-7 space-y-5">
         <MonthNav currentMonth={currentMonth} locale={locale} />
-        <Suspense fallback={<MonthlySummarySkeleton />}>
-          <MonthlySummaryCards month={currentMonth} />
-        </Suspense>
+        <MonthlySummaryCards month={currentMonth} />
         <Suspense fallback={<CreditCardSectionSkeleton />}>
           <CreditCardSection month={currentMonth} />
         </Suspense>

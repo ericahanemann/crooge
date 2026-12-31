@@ -7,7 +7,8 @@ import { SpendingCard } from "./spending-card";
  * fetches the monthly summary and renders the balance + spending bento tiles
  * side by side
  *
- * pairs with `MonthlySummarySkeleton` as the Monthly page's `<Suspense>` fallback
+ * renders outside any `<Suspense>`, with the page's header: the balance is
+ * the page's largest element (see the Monthly page)
  * */
 export async function MonthlySummaryCards({ month }: { month: string }) {
   const [summary, profile] = await Promise.all([
