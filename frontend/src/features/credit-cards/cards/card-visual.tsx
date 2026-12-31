@@ -19,11 +19,14 @@ export function CardVisual({ name, brand }: CardVisualProps) {
     >
       <div className="absolute inset-0 bg-linear-to-b from-white/10 to-transparent pointer-events-none" />
 
-      <div className="relative z-10">
-        <span className="font-karantina text-2xl tracking-wide text-white/90 uppercase">
-          {name}
-        </span>
-      </div>
+      {/* Always one line: a long name on two or three made the card look
+      broken, most of all the narrow portrait one. */}
+      <p
+        title={name}
+        className="relative z-10 truncate font-karantina text-2xl tracking-wide text-white/90 uppercase"
+      >
+        {name}
+      </p>
 
       <div className="relative z-10 flex justify-end items-center">
         {brand === "visa" && (
