@@ -72,13 +72,8 @@ async function openDialog() {
 }
 
 async function selectCategory(user: ReturnType<typeof userEvent.setup>) {
-  // When timing is "recurring" the frequency Select is also a combobox —
-  // exclude it by id to reliably target the category picker's trigger.
-  const combobox = screen
-    .getAllByRole("combobox")
-    .find((el) => el.id !== "expense-frequency");
-  if (!combobox) throw new Error("category combobox not found");
-  await user.click(combobox);
+  // By name: when timing is "recurring" the frequency Select is a combobox too.
+  await user.click(screen.getByRole("combobox", { name: "CATEGORY" }));
   // Base UI mounts the listbox with `pointer-events: none` for a frame; on a
   // slow CI runner the option can resolve inside that window, so retry the click.
   const option = await screen.findByText("Travel");

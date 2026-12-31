@@ -159,6 +159,7 @@
     "dialogExpenseTitle": "ADICIONAR AO CARTÃO",
     "dialogAnteciparTitle": "ANTECIPAR PAGAMENTO",
     "selectStatements": "SELECIONAR FATURAS",
+    "cardSelector": "Cartão de crédito",
     "confirm": "CONFIRMAR",
     "noCards": "NENHUM CARTÃO AINDA",
     "editCard": "EDITAR CARTÃO",
@@ -177,6 +178,9 @@
     "subtitle": "Um erro inesperado ocorreu. Você pode tentar novamente ou voltar para o início.",
     "tryAgain": "TENTAR NOVAMENTE",
     "goHome": "IR PARA O INÍCIO"
+  },
+  "loading": {
+    "title": "CARREGANDO..."
   },
   "auth": {
     "signin": {

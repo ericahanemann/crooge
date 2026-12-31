@@ -48,7 +48,7 @@ export function ColorThemeToggle() {
     >
       <Menu.Trigger
         aria-label={t("changeAccentColor")}
-        className="inline-flex size-8 items-center justify-center rounded-lg text-foreground/70 hover:bg-muted hover:text-foreground transition-colors outline-none cursor-pointer"
+        className="inline-flex size-8 items-center justify-center rounded-lg text-foreground/70 hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
       >
         <Palette size={16} />
       </Menu.Trigger>
@@ -65,7 +65,7 @@ export function ColorThemeToggle() {
                 key={opt.key}
                 onClick={() => switchColor(opt.key)}
                 className={cn(
-                  "flex items-center gap-2.5 w-full px-4 py-2.5 text-left font-karantina text-base tracking-wide transition-colors hover:bg-muted cursor-default outline-none",
+                  "flex items-center gap-2.5 w-full px-4 py-2.5 text-left font-karantina text-base tracking-wide transition-colors hover:bg-muted data-highlighted:bg-muted cursor-default outline-none",
                   opt.key === colorTheme
                     ? "text-foreground"
                     : "text-muted-foreground",

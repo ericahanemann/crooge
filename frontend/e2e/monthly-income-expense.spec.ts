@@ -1,6 +1,25 @@
 import { expect, test } from "@playwright/test";
 import { signUpAndLand } from "./helpers";
 
+test("the balance comes in the first HTML, not streamed in after it", async ({
+  page,
+}) => {
+  await signUpAndLand(page);
+
+  // `page.request` sends the session cookie the browser got at sign-up.
+  const response = await page.request.get("/en/monthly");
+  const html = await response.text();
+
+  // React streams each Suspense boundary that wasn't ready in time as a
+  // `<div hidden id="S:…">` after the first part of the document, and shows
+  // it no sooner than 300ms after the first paint. The balance is the page's
+  // largest element, so it has to come before any of them. `>BALANCE<` is the
+  // label's markup: the same text also sits in Next's inline RSC payload.
+  const streamed = html.indexOf('<div hidden id="S:');
+  const firstHtml = streamed === -1 ? html : html.slice(0, streamed);
+  expect(firstHtml).toContain(">BALANCE<");
+});
+
 test("adding a one-time income and a one-time expense updates the monthly summary", async ({
   page,
 }) => {

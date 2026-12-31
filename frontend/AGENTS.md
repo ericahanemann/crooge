@@ -16,6 +16,9 @@ Read the repo-wide guide first: `../AGENTS.md`.
 
 - **Read `DESIGN.md` before you add, edit or remove anything visual.** It is the living source of truth for the design system: typography rules, colors, buttons, dialogs, layouts, and the reasoning behind them.
 - **Update `DESIGN.md` in the same change** whenever you learn or decide something about how the UI should look or behave.
+- **Read the brief, `../DESIGN.md`, before designing a new screen or changing the look.** It says how the product should feel, which references to take from and what to avoid, and lists open design questions. Design work goes through the craft skills, vendored in the repo (the routing table is in `../AGENTS.md`), with Penpot as the design tool.
+- **Penpot mirrors this package.** In the file "crooge", the page "Guide" has the tokens (under the CSS names in `src/app/globals.css`) and the components, and every app page has a Penpot page with its states at 390, 768 and 1440 px. `../design-sync.json` records what both sides last agreed on. Code stays the source of truth: a change drawn in Penpot reaches the code as a reviewed diff (craft's `craft-sync` export). **When you change how a page looks or which states it has, update its boards and its `screens` entry in the same piece of work**; a changed token or component goes through `craft-sync`. If Penpot can't be reached, report the sync as pending.
+- **Build it with `../.claude/skills/frontend-implementation/SKILL.md`.** It says which Vercel React rules to read for the code you touch, where this repo overrides them, and how the Lighthouse gate works.
 - **Check the bundled Next.js docs** (`node_modules/next/dist/docs/`) before you rely on a Next.js API from memory. This version differs from older releases. For example, the middleware file is named `proxy.ts`.
 
 ## Stack
@@ -36,9 +39,10 @@ npm test           # vitest run (component/unit tests)
 npx vitest run src/features/<feature>/<file>.test.tsx   # one file
 npm run test:e2e   # playwright: builds the app and boots a real backend + disposable Postgres (needs Docker; slow)
 npm run typecheck  # tsc --noEmit (`next build` also typechecks)
+npm run lighthouse # budgets in lighthouse/budgets.cjs, mobile and desktop. CI runs it when started by hand; locally it needs a production build and the test backend (see the skill)
 ```
 
-Before you call a change done: `npm run lint && npm run typecheck && npm test`. Run the Playwright specs too when you change a user journey they cover.
+Before you call a change done: `npm run lint && npm run typecheck && npm test`. Run the Playwright specs too when you change a user journey they cover. Then the Lighthouse workflow, started by hand on the pull request's branch, has to pass: until it does, the change is "implemented, Lighthouse pending". Never lower a budget in `lighthouse/budgets.cjs` to make it pass; that's the user's call.
 
 ## Layout
 
@@ -93,6 +97,7 @@ Tests sit next to the code they cover (`foo.tsx` → `foo.test.tsx`).
 - **Writes:** client components call Server Actions in the owning feature's `actions.ts`. Actions return a result object (`{ ok: true, … } | { ok: false, code, message }`) instead of throwing, and map backend status codes and `code`s to cases the UI can show. After a successful mutation, the component calls `router.refresh()`. Submit inside `useTransition`'s `startTransition`, not with a hand-kept `submitting` flag, and wrap the call in `attempt` (`src/lib/attempt.ts`): in a transition, a lost connection would otherwise replace the page with its error screen.
 - **Form state:** put a dialog's fields in a component inside `DialogContent`, which Base UI only mounts while the dialog is open. Fields start from props with `useState`, and closing resets them. Don't copy props into state with an effect, or write a `resetForm`. `AddExpenseForm` and `EditTransactionForm` are the examples.
 - **Streaming:** a page resolves only cheap inputs (search params, translations) and renders its header right away. Each data section fetches its own data inside its own `<Suspense>` with a matching skeleton. `app/[locale]/(app)/monthly/page.tsx` is the reference implementation. Use React `cache()` for data that several sections of one render need.
+- **Except the largest element.** The section that holds a page's largest element (on Monthly, the balance) renders outside every `<Suspense>`, a route's `loading.tsx` included, so it comes in the first HTML. React shows a boundary that resolves after the first paint no sooner than 300ms later, so a streamed headline paints late whenever its data loses a race of a few milliseconds, and Lighthouse then counts every script loaded meanwhile against LCP. Such a page has no `loading.tsx`; the signed-in pages that do have one share `PageLoading` (`features/shell/page-loading.tsx`) unless they draw their own.
 - **URL state:** month, search, filters and page size live in search params (`?month=YYYY-MM`, `?q=`, …), not client state. Validate them and fall back to defaults silently.
 - **New backend endpoint or changed response:** update `types.ts` (and `limits.ts` for bounds), then add or adjust the function in the feature's `queries.ts` or `actions.ts`.
 

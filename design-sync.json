@@ -1,0 +1,537 @@
+{
+  "source": "frontend/src/app/globals.css",
+  "tool": "penpot: file 'crooge', page 'Guide'; sets base, light, dark, accent-violet, accent-emerald, accent-amber, accent-sky, dark-accent-text; themes Mode (Light, Dark) x Accent (Pink, Violet, Emerald, Amber, Sky)",
+  "naming": "CSS custom property names as written in the source. Tailwind defaults use the names Tailwind 4 emits (--text-2xl, --spacing).",
+  "synced": "2026-12-30",
+  "notes": [
+    "Penpot cannot store oklch(). Colours go in as sRGB hex or rgba converted from the code value; compare by converting the code value, not by string. Values outside sRGB are clipped.",
+    "Each token is keyed by its Penpot set, because the same name has a different value per theme. Set order is precedence: dark-accent-text comes after the accent sets, like the last .dark rule in globals.css.",
+    "Values marked from: tailwindcss default theme are not in globals.css; they come from frontend/node_modules/tailwindcss/theme.css."
+  ],
+  "tokens": {
+    "base": {
+      "--radius": {
+        "code": "0.625rem",
+        "penpot": "0.625rem"
+      },
+      "--radius-sm": {
+        "code": "calc(var(--radius) * 0.6)",
+        "penpot": "{--radius} * 0.6"
+      },
+      "--radius-md": {
+        "code": "calc(var(--radius) * 0.8)",
+        "penpot": "{--radius} * 0.8"
+      },
+      "--radius-lg": {
+        "code": "var(--radius)",
+        "penpot": "{--radius}"
+      },
+      "--radius-xl": {
+        "code": "calc(var(--radius) * 1.4)",
+        "penpot": "{--radius} * 1.4"
+      },
+      "--radius-2xl": {
+        "code": "calc(var(--radius) * 1.8)",
+        "penpot": "{--radius} * 1.8"
+      },
+      "--radius-3xl": {
+        "code": "calc(var(--radius) * 2.2)",
+        "penpot": "{--radius} * 2.2"
+      },
+      "--radius-4xl": {
+        "code": "calc(var(--radius) * 2.6)",
+        "penpot": "{--radius} * 2.6"
+      },
+      "--font-karantina": {
+        "code": "Karantina 400/700 (next/font, frontend/src/app/layout.tsx)",
+        "penpot": "Karantina"
+      },
+      "--font-sans": {
+        "code": "Nunito Sans (next/font, frontend/src/app/layout.tsx)",
+        "penpot": "Nunito Sans"
+      },
+      "--text-xs": {
+        "code": "0.75rem",
+        "penpot": "0.75rem",
+        "from": "tailwindcss default theme"
+      },
+      "--text-sm": {
+        "code": "0.875rem",
+        "penpot": "0.875rem",
+        "from": "tailwindcss default theme"
+      },
+      "--text-base": {
+        "code": "1rem",
+        "penpot": "1rem",
+        "from": "tailwindcss default theme"
+      },
+      "--text-xl": {
+        "code": "1.25rem",
+        "penpot": "1.25rem",
+        "from": "tailwindcss default theme"
+      },
+      "--text-2xl": {
+        "code": "1.5rem",
+        "penpot": "1.5rem",
+        "from": "tailwindcss default theme"
+      },
+      "--text-3xl": {
+        "code": "1.875rem",
+        "penpot": "1.875rem",
+        "from": "tailwindcss default theme"
+      },
+      "--text-5xl": {
+        "code": "3rem",
+        "penpot": "3rem",
+        "from": "tailwindcss default theme"
+      },
+      "--text-xs--line-height": {
+        "code": "calc(1 / 0.75)",
+        "penpot": "1 / 0.75",
+        "from": "tailwindcss default theme"
+      },
+      "--text-sm--line-height": {
+        "code": "calc(1.25 / 0.875)",
+        "penpot": "1.25 / 0.875",
+        "from": "tailwindcss default theme"
+      },
+      "--text-base--line-height": {
+        "code": "calc(1.5 / 1)",
+        "penpot": "1.5 / 1",
+        "from": "tailwindcss default theme"
+      },
+      "--text-xl--line-height": {
+        "code": "calc(1.75 / 1.25)",
+        "penpot": "1.75 / 1.25",
+        "from": "tailwindcss default theme"
+      },
+      "--text-2xl--line-height": {
+        "code": "calc(2 / 1.5)",
+        "penpot": "2 / 1.5",
+        "from": "tailwindcss default theme"
+      },
+      "--text-3xl--line-height": {
+        "code": "calc(2.25 / 1.875)",
+        "penpot": "2.25 / 1.875",
+        "from": "tailwindcss default theme"
+      },
+      "--text-5xl--line-height": {
+        "code": "1",
+        "penpot": "1",
+        "from": "tailwindcss default theme"
+      },
+      "--font-weight-normal": {
+        "code": "400",
+        "penpot": "400",
+        "from": "tailwindcss default theme"
+      },
+      "--font-weight-medium": {
+        "code": "500",
+        "penpot": "500",
+        "from": "tailwindcss default theme"
+      },
+      "--font-weight-semibold": {
+        "code": "600",
+        "penpot": "600",
+        "from": "tailwindcss default theme"
+      },
+      "--font-weight-bold": {
+        "code": "700",
+        "penpot": "700",
+        "from": "tailwindcss default theme"
+      },
+      "--spacing": {
+        "code": "0.25rem",
+        "penpot": "0.25rem",
+        "from": "tailwindcss default theme"
+      }
+    },
+    "light": {
+      "--background": {
+        "code": "oklch(1 0 0)",
+        "penpot": "#FFFFFF"
+      },
+      "--foreground": {
+        "code": "oklch(0.145 0 0)",
+        "penpot": "#0A0A0A"
+      },
+      "--card": {
+        "code": "oklch(1 0 0)",
+        "penpot": "#FFFFFF"
+      },
+      "--card-foreground": {
+        "code": "oklch(0.145 0 0)",
+        "penpot": "#0A0A0A"
+      },
+      "--popover": {
+        "code": "oklch(1 0 0)",
+        "penpot": "#FFFFFF"
+      },
+      "--popover-foreground": {
+        "code": "oklch(0.145 0 0)",
+        "penpot": "#0A0A0A"
+      },
+      "--primary": {
+        "code": "oklch(0.205 0 0)",
+        "penpot": "#171717"
+      },
+      "--primary-foreground": {
+        "code": "oklch(0.985 0 0)",
+        "penpot": "#FAFAFA"
+      },
+      "--secondary": {
+        "code": "oklch(0.97 0 0)",
+        "penpot": "#F5F5F5"
+      },
+      "--secondary-foreground": {
+        "code": "oklch(0.205 0 0)",
+        "penpot": "#171717"
+      },
+      "--muted": {
+        "code": "oklch(0.97 0 0)",
+        "penpot": "#F5F5F5"
+      },
+      "--muted-foreground": {
+        "code": "oklch(0.54 0 0)",
+        "penpot": "#6F6F6F"
+      },
+      "--accent": {
+        "code": "oklch(0.97 0 0)",
+        "penpot": "#F5F5F5"
+      },
+      "--accent-foreground": {
+        "code": "oklch(0.205 0 0)",
+        "penpot": "#171717"
+      },
+      "--destructive": {
+        "code": "oklch(0.577 0.245 27.325)",
+        "penpot": "#E7000B",
+        "note": "outside sRGB, clipped in Penpot"
+      },
+      "--destructive-fill": {
+        "code": "oklch(0.577 0.245 27.325)",
+        "penpot": "#E7000B",
+        "note": "outside sRGB, clipped in Penpot"
+      },
+      "--border": {
+        "code": "oklch(0.922 0 0)",
+        "penpot": "#E5E5E5"
+      },
+      "--input": {
+        "code": "oklch(0.922 0 0)",
+        "penpot": "#E5E5E5"
+      },
+      "--ring": {
+        "code": "oklch(0.708 0 0)",
+        "penpot": "#A1A1A1"
+      },
+      "--chart-1": {
+        "code": "oklch(0.87 0 0)",
+        "penpot": "#D4D4D4"
+      },
+      "--chart-2": {
+        "code": "oklch(0.556 0 0)",
+        "penpot": "#737373"
+      },
+      "--chart-3": {
+        "code": "oklch(0.439 0 0)",
+        "penpot": "#525252"
+      },
+      "--chart-4": {
+        "code": "oklch(0.371 0 0)",
+        "penpot": "#404040"
+      },
+      "--chart-5": {
+        "code": "oklch(0.269 0 0)",
+        "penpot": "#262626"
+      },
+      "--sidebar": {
+        "code": "oklch(0.985 0 0)",
+        "penpot": "#FAFAFA"
+      },
+      "--sidebar-foreground": {
+        "code": "oklch(0.145 0 0)",
+        "penpot": "#0A0A0A"
+      },
+      "--sidebar-primary": {
+        "code": "oklch(0.205 0 0)",
+        "penpot": "#171717"
+      },
+      "--sidebar-primary-foreground": {
+        "code": "oklch(0.985 0 0)",
+        "penpot": "#FAFAFA"
+      },
+      "--sidebar-accent": {
+        "code": "oklch(0.97 0 0)",
+        "penpot": "#F5F5F5"
+      },
+      "--sidebar-accent-foreground": {
+        "code": "oklch(0.205 0 0)",
+        "penpot": "#171717"
+      },
+      "--sidebar-border": {
+        "code": "oklch(0.922 0 0)",
+        "penpot": "#E5E5E5"
+      },
+      "--sidebar-ring": {
+        "code": "oklch(0.708 0 0)",
+        "penpot": "#A1A1A1"
+      },
+      "--highlight": {
+        "code": "oklch(77.034% 0.14569 1.964)",
+        "penpot": "#FF8AAD"
+      },
+      "--highlight-foreground": {
+        "code": "oklch(0.205 0 0)",
+        "penpot": "#171717"
+      },
+      "--highlight-text": {
+        "code": "oklch(0.56 0.19 1.964)",
+        "penpot": "#C6316C"
+      },
+      "--scrollbar-thumb": {
+        "code": "oklch(0.87 0 0)",
+        "penpot": "#D4D4D4"
+      },
+      "--scrollbar-thumb-hover": {
+        "code": "oklch(0.78 0 0)",
+        "penpot": "#B7B7B7"
+      }
+    },
+    "dark": {
+      "--background": {
+        "code": "oklch(0.145 0 0)",
+        "penpot": "#0A0A0A"
+      },
+      "--foreground": {
+        "code": "oklch(0.985 0 0)",
+        "penpot": "#FAFAFA"
+      },
+      "--card": {
+        "code": "oklch(0.205 0 0)",
+        "penpot": "#171717"
+      },
+      "--card-foreground": {
+        "code": "oklch(0.985 0 0)",
+        "penpot": "#FAFAFA"
+      },
+      "--popover": {
+        "code": "oklch(0.205 0 0)",
+        "penpot": "#171717"
+      },
+      "--popover-foreground": {
+        "code": "oklch(0.985 0 0)",
+        "penpot": "#FAFAFA"
+      },
+      "--primary": {
+        "code": "oklch(0.922 0 0)",
+        "penpot": "#E5E5E5"
+      },
+      "--primary-foreground": {
+        "code": "oklch(0.205 0 0)",
+        "penpot": "#171717"
+      },
+      "--secondary": {
+        "code": "oklch(0.269 0 0)",
+        "penpot": "#262626"
+      },
+      "--secondary-foreground": {
+        "code": "oklch(0.985 0 0)",
+        "penpot": "#FAFAFA"
+      },
+      "--muted": {
+        "code": "oklch(0.269 0 0)",
+        "penpot": "#262626"
+      },
+      "--muted-foreground": {
+        "code": "oklch(0.708 0 0)",
+        "penpot": "#A1A1A1"
+      },
+      "--accent": {
+        "code": "oklch(0.269 0 0)",
+        "penpot": "#262626"
+      },
+      "--accent-foreground": {
+        "code": "oklch(0.985 0 0)",
+        "penpot": "#FAFAFA"
+      },
+      "--destructive": {
+        "code": "oklch(0.704 0.191 22.216)",
+        "penpot": "#FF6467",
+        "note": "outside sRGB, clipped in Penpot"
+      },
+      "--border": {
+        "code": "oklch(1 0 0 / 10%)",
+        "penpot": "rgba(255, 255, 255, 0.1)"
+      },
+      "--input": {
+        "code": "oklch(1 0 0 / 15%)",
+        "penpot": "rgba(255, 255, 255, 0.15)"
+      },
+      "--ring": {
+        "code": "oklch(0.556 0 0)",
+        "penpot": "#737373"
+      },
+      "--chart-1": {
+        "code": "oklch(0.87 0 0)",
+        "penpot": "#D4D4D4"
+      },
+      "--chart-2": {
+        "code": "oklch(0.556 0 0)",
+        "penpot": "#737373"
+      },
+      "--chart-3": {
+        "code": "oklch(0.439 0 0)",
+        "penpot": "#525252"
+      },
+      "--chart-4": {
+        "code": "oklch(0.371 0 0)",
+        "penpot": "#404040"
+      },
+      "--chart-5": {
+        "code": "oklch(0.269 0 0)",
+        "penpot": "#262626"
+      },
+      "--sidebar": {
+        "code": "oklch(0.205 0 0)",
+        "penpot": "#171717"
+      },
+      "--sidebar-foreground": {
+        "code": "oklch(0.985 0 0)",
+        "penpot": "#FAFAFA"
+      },
+      "--sidebar-primary": {
+        "code": "oklch(0.488 0.243 264.376)",
+        "penpot": "#1447E6"
+      },
+      "--sidebar-primary-foreground": {
+        "code": "oklch(0.985 0 0)",
+        "penpot": "#FAFAFA"
+      },
+      "--sidebar-accent": {
+        "code": "oklch(0.269 0 0)",
+        "penpot": "#262626"
+      },
+      "--sidebar-accent-foreground": {
+        "code": "oklch(0.985 0 0)",
+        "penpot": "#FAFAFA"
+      },
+      "--sidebar-border": {
+        "code": "oklch(1 0 0 / 10%)",
+        "penpot": "rgba(255, 255, 255, 0.1)"
+      },
+      "--sidebar-ring": {
+        "code": "oklch(0.556 0 0)",
+        "penpot": "#737373"
+      },
+      "--scrollbar-thumb": {
+        "code": "oklch(0.32 0 0)",
+        "penpot": "#333333"
+      },
+      "--scrollbar-thumb-hover": {
+        "code": "oklch(0.42 0 0)",
+        "penpot": "#4D4D4D"
+      }
+    },
+    "accent-violet": {
+      "--highlight": {
+        "code": "oklch(0.67 0.22 293)",
+        "penpot": "#9E71FF",
+        "note": "outside sRGB, clipped in Penpot"
+      },
+      "--highlight-text": {
+        "code": "oklch(0.55 0.22 293)",
+        "penpot": "#7C49E3"
+      }
+    },
+    "accent-emerald": {
+      "--highlight": {
+        "code": "oklch(0.71 0.17 163)",
+        "penpot": "#00C182",
+        "note": "outside sRGB, clipped in Penpot"
+      },
+      "--highlight-text": {
+        "code": "oklch(0.515 0.11 163)",
+        "penpot": "#057B55"
+      }
+    },
+    "accent-amber": {
+      "--highlight": {
+        "code": "oklch(0.77 0.17 70)",
+        "penpot": "#F89D00",
+        "note": "outside sRGB, clipped in Penpot"
+      },
+      "--highlight-text": {
+        "code": "oklch(0.54 0.116 70)",
+        "penpot": "#996103"
+      }
+    },
+    "accent-sky": {
+      "--highlight": {
+        "code": "oklch(0.7 0.14 232)",
+        "penpot": "#12ACE6"
+      },
+      "--highlight-text": {
+        "code": "oklch(0.525 0.106 232)",
+        "penpot": "#04749D"
+      }
+    },
+    "dark-accent-text": {
+      "--highlight-text": {
+        "code": "var(--highlight)",
+        "penpot": "{--highlight}"
+      }
+    }
+  },
+  "notRegistered": {
+    "--shadow-sm": {
+      "code": "0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)",
+      "reason": "Penpot shadow tokens refuse negative spread; drawn as shape shadows on the guide"
+    },
+    "--shadow-md": {
+      "code": "0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)",
+      "reason": "negative spread"
+    },
+    "--shadow-lg": {
+      "code": "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)",
+      "reason": "negative spread"
+    },
+    "--tracking-wide": {
+      "code": "0.025em",
+      "reason": "Penpot letter spacing is in px; set per text (0.6px at 24px)"
+    }
+  },
+  "components": {
+    "Card CTA": "drawn",
+    "Dialog button": "drawn",
+    "Ghost text button": "drawn",
+    "Icon button": "drawn",
+    "Row action": "drawn",
+    "Text field": "drawn",
+    "Money field": "drawn",
+    "Category select": "drawn",
+    "Category menu": "drawn",
+    "Checkbox": "drawn",
+    "Segmented control": "drawn",
+    "Option card": "drawn",
+    "Transaction row": "drawn",
+    "Stat card": "drawn",
+    "Button": "in code only",
+    "Dialog": "in code only",
+    "ConfirmDialog": "in code only",
+    "Disclosure": "in code only",
+    "MonthBars": "in code only",
+    "LinkPending": "in code only",
+    "StatusPageCard": "in code only",
+    "Field": "in code only",
+    "Label": "in code only",
+    "Separator": "in code only",
+    "Skeleton": "in code only",
+    "Shell (sidebar, page header, mobile menu, avatar, toggles)": "in code only",
+    "Monthly (month nav, credit card section)": "in code only",
+    "Credit cards (card visual, selector, bills, chart)": "in code only",
+    "Savings (envelopes, goal bar, money dialog)": "in code only",
+    "Friends and shared expenses": "in code only",
+    "Auth and profile": "in code only"
+  }
+}

@@ -42,7 +42,7 @@ export function LanguageToggle() {
     <Menu.Root>
       <Menu.Trigger
         aria-label={t("changeLanguage")}
-        className="inline-flex size-8 items-center justify-center rounded-lg text-foreground/70 hover:bg-muted hover:text-foreground transition-colors outline-none cursor-pointer"
+        className="inline-flex size-8 items-center justify-center rounded-lg text-foreground/70 hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
       >
         <Globe size={16} />
       </Menu.Trigger>
@@ -59,7 +59,7 @@ export function LanguageToggle() {
                 key={l}
                 onClick={() => switchLocale(l)}
                 className={cn(
-                  "block w-full px-4 py-2.5 text-left font-karantina text-base tracking-wide transition-colors hover:bg-muted cursor-default outline-none",
+                  "block w-full px-4 py-2.5 text-left font-karantina text-base tracking-wide transition-colors hover:bg-muted data-highlighted:bg-muted cursor-default outline-none",
                   l === locale ? "text-foreground" : "text-muted-foreground",
                 )}
               >

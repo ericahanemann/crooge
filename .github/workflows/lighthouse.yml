@@ -1,0 +1,89 @@
+name: Lighthouse
+
+# The performance gate for UI work: every page in frontend/lighthouse/budgets.cjs
+# must meet its budgets on a mobile and a desktop run. Backend changes count
+# too, since a slower API is a slower page.
+#
+# Run by hand (Actions → Lighthouse → Run workflow, on the PR's branch) before
+# merging a PR that touches frontend/, backend/src/ or backend/prisma/. It
+# takes about six minutes, too long to repeat on every push while screens are
+# being built.
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lighthouse:
+    name: Lighthouse budgets (mobile and desktop)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: "frontend/.nvmrc"
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+
+      - run: npm ci
+        working-directory: backend
+
+      - run: npm ci
+        working-directory: frontend
+
+      # The same throwaway backend the E2E journeys use: a Testcontainers
+      # Postgres and the real API, never a shared database.
+      - name: Start the test backend
+        working-directory: backend
+        run: npm run test:e2e:server > "$RUNNER_TEMP/backend.log" 2>&1 &
+
+      # Lighthouse on `next dev` measures the dev server, not what ships.
+      - name: Build the frontend
+        working-directory: frontend
+        run: npm run build
+        env:
+          # Public, like every NEXT_PUBLIC_ value. Without it the Google button
+          # logs an error that the best-practices score counts.
+          NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${{ vars.NEXT_PUBLIC_GOOGLE_CLIENT_ID }}
+
+      - name: Start the frontend
+        working-directory: frontend
+        run: npm run start > "$RUNNER_TEMP/frontend.log" 2>&1 &
+
+      - name: Wait for both servers
+        run: |
+          for url in http://localhost:3333/health http://localhost:3000/en/signin; do
+            for _ in $(seq 1 60); do
+              curl -sf -o /dev/null "$url" && continue 2
+              sleep 2
+            done
+            echo "$url never answered"
+            exit 1
+          done
+
+      - name: Run Lighthouse
+        working-directory: frontend
+        run: npm run lighthouse
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: lighthouse-reports
+          path: frontend/lighthouse/reports
+          retention-days: 14
+
+      - name: Server logs
+        if: failure()
+        run: |
+          echo "::group::backend"; cat "$RUNNER_TEMP/backend.log"; echo "::endgroup::"
+          echo "::group::frontend"; cat "$RUNNER_TEMP/frontend.log"; echo "::endgroup::"

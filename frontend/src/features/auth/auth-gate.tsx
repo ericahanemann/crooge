@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { useAuth } from "./auth-provider";
@@ -21,6 +22,7 @@ export function AuthGate({
   children: React.ReactNode;
   mode: "protected" | "guest";
 }) {
+  const t = useTranslations("loading");
   const { status } = useAuth();
   const router = useRouter();
 
@@ -41,7 +43,7 @@ export function AuthGate({
     return (
       <div className="flex flex-col flex-1 items-center justify-center">
         <span className="font-karantina text-2xl tracking-wide text-muted-foreground">
-          LOADING...
+          {t("title")}
         </span>
       </div>
     );

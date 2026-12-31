@@ -198,10 +198,13 @@ function AddIncomeForm({ onClose }: { onClose: () => void }) {
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <span className="font-sans text-sm text-muted-foreground uppercase">
+          <label
+            htmlFor="income-category"
+            className="font-sans text-sm text-muted-foreground uppercase"
+          >
             {t("dialogs.common.category")}
-          </span>
-          <CategorySelect {...category} />
+          </label>
+          <CategorySelect id="income-category" {...category} />
           {errors.category && (
             <p className="text-xs text-destructive">{errors.category}</p>
           )}

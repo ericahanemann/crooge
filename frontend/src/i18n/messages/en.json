@@ -159,6 +159,7 @@
     "dialogExpenseTitle": "ADD TO CARD",
     "dialogAnteciparTitle": "ANTICIPATE PAYMENT",
     "selectStatements": "SELECT STATEMENTS",
+    "cardSelector": "Credit card",
     "confirm": "CONFIRM",
     "noCards": "NO CARDS YET",
     "editCard": "EDIT CARD",
@@ -177,6 +178,9 @@
     "subtitle": "An unexpected error occurred. You can try again or go back home.",
     "tryAgain": "TRY AGAIN",
     "goHome": "GO HOME"
+  },
+  "loading": {
+    "title": "LOADING..."
   },
   "auth": {
     "signin": {

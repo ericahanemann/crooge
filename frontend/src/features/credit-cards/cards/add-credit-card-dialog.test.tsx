@@ -76,6 +76,9 @@ describe("AddCreditCardDialog", () => {
     await user.click(screen.getByRole("button", { name: "EDIT CARD" }));
 
     expect(screen.getByLabelText("CARD NAME")).toHaveValue("Nubank");
+    expect(screen.getByRole("combobox", { name: "BRAND" })).toHaveTextContent(
+      /mastercard/i,
+    );
     expect(screen.getByLabelText("LIMIT")).toHaveValue("2000");
     expect(screen.getByLabelText("CLOSING DAY")).toHaveValue(10);
     expect(screen.getByLabelText("DUE DAY")).toHaveValue(20);

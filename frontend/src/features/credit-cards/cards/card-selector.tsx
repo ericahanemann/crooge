@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import {
   Select,
   SelectContent,
@@ -32,6 +33,7 @@ export function CardSelector({
   selectedMonth,
   className,
 }: CardSelectorProps) {
+  const t = useTranslations("creditCards");
   const router = useRouter();
   const pathname = usePathname();
 
@@ -47,7 +49,11 @@ export function CardSelector({
         router.push(`${pathname}?${params.toString()}`, { scroll: false });
       }}
     >
+      {/* A combobox isn't named by the value it shows, and nothing on screen
+          labels this one (the selected card's name stands in for a title),
+          so it gets a name of its own. */}
       <SelectTrigger
+        aria-label={t("cardSelector")}
         className={cn(
           "w-48 font-karantina text-2xl tracking-wide uppercase",
           className,

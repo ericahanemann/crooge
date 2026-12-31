@@ -33,10 +33,32 @@ const billCategory: Category = {
 const categories = [travel, other, billCategory];
 
 describe("CategorySelect", () => {
+  it("is named by the caller's label, since a combobox isn't named by its value", () => {
+    render(
+      <>
+        <label htmlFor="expense-category">CATEGORY</label>
+        <CategorySelect
+          id="expense-category"
+          value={travel.id}
+          onChange={vi.fn()}
+          categories={categories}
+          onAdd={vi.fn()}
+          onEdit={vi.fn()}
+          onDelete={vi.fn()}
+        />
+      </>,
+    );
+
+    expect(
+      screen.getByRole("combobox", { name: "CATEGORY" }),
+    ).toBeInTheDocument();
+  });
+
   it("opens the listbox and shows every category row", async () => {
     const user = userEvent.setup();
     render(
       <CategorySelect
+        id="category"
         value={null}
         onChange={vi.fn()}
         categories={categories}
@@ -57,6 +79,7 @@ describe("CategorySelect", () => {
     const user = userEvent.setup();
     render(
       <CategorySelect
+        id="category"
         value={null}
         onChange={onChange}
         categories={categories}
@@ -76,6 +99,7 @@ describe("CategorySelect", () => {
     const user = userEvent.setup();
     render(
       <CategorySelect
+        id="category"
         value={null}
         onChange={vi.fn()}
         categories={categories}
@@ -100,6 +124,7 @@ describe("CategorySelect", () => {
     const user = userEvent.setup();
     render(
       <CategorySelect
+        id="category"
         value={null}
         onChange={vi.fn()}
         categories={categories}
@@ -124,6 +149,7 @@ describe("CategorySelect", () => {
     const user = userEvent.setup();
     render(
       <CategorySelect
+        id="category"
         value={null}
         onChange={onChange}
         categories={categories}
@@ -157,6 +183,7 @@ describe("CategorySelect", () => {
       const user = userEvent.setup();
       render(
         <CategorySelect
+          id="category"
           value={null}
           onChange={vi.fn()}
           categories={categories}
@@ -183,6 +210,7 @@ describe("CategorySelect", () => {
     const user = userEvent.setup();
     render(
       <CategorySelect
+        id="category"
         value={null}
         onChange={vi.fn()}
         categories={categories}
@@ -207,6 +235,7 @@ describe("CategorySelect", () => {
     const user = userEvent.setup();
     render(
       <CategorySelect
+        id="category"
         value={null}
         onChange={vi.fn()}
         categories={categories}
@@ -236,6 +265,7 @@ describe("CategorySelect", () => {
     const user = userEvent.setup();
     render(
       <CategorySelect
+        id="category"
         value={null}
         onChange={vi.fn()}
         categories={categories}

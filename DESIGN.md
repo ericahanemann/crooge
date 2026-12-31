@@ -1,0 +1,60 @@
+# DESIGN.md · Crooge
+
+> If this file and the code disagree, the code wins until the person decides. Note the conflict under Open questions.
+> This is the brief: what the product is and how it should feel. The detailed system spec (tokens, components, per-page rules) is `frontend/DESIGN.md`.
+
+## Product
+Crooge is a personal finance web app ("Get croogy. Control your finances."). It covers monthly income and expenses, categories, credit card bills, expenses shared with friends, and savings in envelopes (the MATTRESS). Mostly used **on a laptop**. The phone layout must work on touch, but it's the second screen.
+Most-used screen: **Monthly**. Main job: **log transactions fast**, often several in a row (the "keep adding" flow), then see what's left to spend.
+
+## Audience and voice
+The owner and a few friends, who join for shared expenses and shared envelopes. They know each other and the app's jokes, so the UI can be casual, but every number keeps a plain label.
+Voice: "Playful but minimal. Not childish, confident and fun." Jokes live in names (MATTRESS / COLCHÃO, "GET CROOOOOGY"), never in the labels of figures.
+English (default) and Portuguese (Brazil). Labels are longer in pt-BR. Money is shown in the user's chosen currency and never converted. Dates and month names follow the locale.
+
+## Mood
+Words: playful, minimal, confident.
+Never like: a bank's app, a generic SaaS dashboard, a crypto or trading app, a kids' piggy-bank app. Not childish.
+Wanted: some of Sentry's playful energy and big, unusual type in the app itself, not only on a landing page.
+
+## Brand
+Design system source: `frontend/src/app/globals.css` (tokens: 37 colour variables with light and dark values, 4 alternative accent themes, a radius scale), `frontend/src/components/ui/` and `frontend/src/components/` (primitives and shared components), spec in `frontend/DESIGN.md`. The Penpot guide (file "crooge", page "Guide") mirrors it; `design-sync.json` records the values both sides agreed on at the last sync.
+- Logo: a cow plus the "CROOGE" wordmark (`frontend/public/crooge-logo.svg`) and the cow alone (`frontend/public/cow-icon.svg`). Both are solid white, inverted to black on light backgrounds.
+- Colours: pink and white. Neutral greys (shadcn neutral, oklch) with one accent, `--highlight`, which the user picks: pink (default), violet, emerald, amber or sky. Expenses are neutral, never red.
+- Fonts: **Karantina** for titles, labels, nav and buttons (always uppercase, `text-2xl` minimum, `tracking-wide`). **Nunito Sans** for body text, data and helper text.
+- Brand imagery: a cow-spot pattern (`frontend/public/cow-pattern.webp`) on the auth pages.
+
+## References
+- **Sentry** (sentry.io/welcome): take the playful tone and the big, unique type (mostly for a landing page, but some of it in the app). Avoid: the neon pink and acid green, the warped and rotated headline, the hard black "sticker" shadows.
+- **Dark holographic finance phones** (shot shared by the person): take how it adapts to mobile, the floating bottom menu bar and the modern style: near-black surfaces, a holographic gradient only on hero pieces, one solid white action. Avoid: lavender-blue everywhere (ours follows the user's accent), thin light-weight big numbers, grey-on-black low-contrast labels.
+- **SaveSmart** (shot shared by the person): take the style (a cartoon mascot, light and dark sheets with big radii) and how it adapts to mobile. Avoid: a colour per category, red or orange expense amounts, horizontal carousels, yellow as a main colour.
+- **Discord** (discord.com): take the image style (glossy, toy-like 3D characters). Avoid: the blue-violet night palette, 3D characters inside app screens, busy floating backgrounds, its wide geometric font.
+- **Monzo** (from `frontend/DESIGN.md`, "Monzo meets a bento box"): take the confident, fun tone. Avoid: not asked yet.
+
+## Constraints
+- Laptop first (1280 px) and phone (checked at 375 px). The sidebar shows from 1024 px; below that the layout is mobile.
+- Light and dark mode, **dark by default**. Both modes and all five accents must work.
+- Text contrast of at least 4.5 (WCAG AA), also for accent-coloured text in light mode (`--highlight-text`). Every control has an accessible name.
+- Touch: no primary action depends on hover.
+- Icons: Lucide only. No emoji, no brand logos.
+- Motion: small and purposeful (pulses while loading, short height animations), switched off with reduced motion.
+
+## Decisions log
+- 2026-12-30 — Brief written from an interview plus the existing code and `frontend/DESIGN.md` — to give craft one place to read the product, mood and references before each design task.
+- 2026-12-30 — Laptop first, phone second — it's where the app is mostly opened. Monthly's fast logging is the main job.
+- 2026-12-30 — Any holographic or gradient effect follows the user's accent, never a fixed palette — accents are user-selectable, and the person ruled out fixed lavender-blue and blue-violet palettes from the references.
+- 2026-12-30 — Design system imported into Penpot: 108 tokens in 8 sets under the code's own names, themes Mode (Light, Dark) × Accent (Pink, Violet, Emerald, Amber, Sky), and 14 components drawn with their states (card CTA, dialog, ghost and icon buttons, row action, text and money fields, category select and menu, checkbox, segmented control, option card, transaction row, stat card). Everything else is listed in the guide's component index as "in code only" — so screens get designed with the pieces the code already has.
+- 2026-12-30 — Colours in Penpot are sRGB hex converted from the code's oklch — Penpot can't store oklch. Six fall outside sRGB and are clipped: `--destructive` (both modes), `--destructive-fill`, and the violet, emerald and amber `--highlight`. The code's oklch stays the source; `design-sync.json` keeps both values.
+- 2026-12-30 — Tailwind's `--shadow-*` and `--tracking-wide` aren't Penpot tokens — Penpot refuses negative shadow spread and stores letter spacing in px. They're drawn on the shapes instead.
+- 2026-12-30 — The default pink in `frontend/DESIGN.md` was corrected to the code's value, `oklch(77.034% 0.14569 1.964)` — the code was right, the doc was stale.
+- 2026-12-30 — States the code doesn't style are drawn and labelled "proposed": focus on Secondary and Destructive dialog buttons, the ghost text button, the icon button and the option cards — so the guide never claims the code does more than it does.
+- 2026-12-30 — Every control shows keyboard focus with the Primary's ring (3px, `--highlight` at 50%), drawn once in `globals.css` as the focus outline. Menu items show focus as a highlighted row. Fields keep shadcn's grey ring — the grey browser outline was barely visible on `--muted`, white and red buttons, and the header's menus showed no focus at all. The guide's "proposed" focus states are now what the code does.
+- 2026-12-30 — The Balance card has the accent border only, no gradient wash — the accent figure and border already set it apart. `frontend/DESIGN.md` was corrected.
+- 2026-12-30 — The transaction row keeps the code's layout: badges after the category name (wrapping below it on a phone), the amount at the trailing edge with edit and delete — the amount lines up with the row's actions, and the badges read as tags of the category. `frontend/DESIGN.md` was corrected.
+
+## Open questions
+- **How far does a "metallic cartoon / holographic, glassy" look go?** The idea is to generate holographic, metallic cartoon images for a landing page and have the app match them. Still undecided ("idk"): only images and hero pieces (balance, credit card visual), or glassy surfaces across the app? To explore with options on the first screen that uses it.
+- **Landing page:** there's no signed-out landing page in the code yet (`/` is the dashboard). Is one planned, and does it get the Sentry-style treatment? (assumed from the Sentry reference)
+- **Mobile navigation:** the code uses a burger button and a full-screen menu. The references ask for a floating bottom bar. Replace it? Code wins until decided.
+- **A mascot:** SaveSmart and Discord both lean on characters. Should the cow become an illustrated or 3D character (landing and big moments only, per the Discord avoid), or stay a logo?
+- **Monzo:** still a reference? What should be avoided from it?
