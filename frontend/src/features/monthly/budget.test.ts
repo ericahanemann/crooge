@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MonthlySummary } from "@/lib/types";
-import { remainingBudget } from "./budget";
+import { daysLeftIn, remainingBudget } from "./budget";
 
 const month = (overrides: Partial<MonthlySummary>): MonthlySummary => ({
   balance: 0,
@@ -34,5 +34,24 @@ describe("remainingBudget", () => {
     expect(remainingBudget(month({ saved: 100, withdrawn: 250 }), 0)).toBe(
       3150,
     );
+  });
+});
+
+describe("daysLeftIn", () => {
+  const today = new Date(2026, 11, 30);
+
+  it("counts today in the current month", () => {
+    expect(daysLeftIn("2026-12", today)).toBe(2);
+    expect(daysLeftIn("2026-12", new Date(2026, 11, 31))).toBe(1);
+  });
+
+  it("counts every day of a future month, in the next year too", () => {
+    expect(daysLeftIn("2027-01", today)).toBe(31);
+    expect(daysLeftIn("2028-02", today)).toBe(29);
+  });
+
+  it("has none in a month that's over", () => {
+    expect(daysLeftIn("2026-11", today)).toBeNull();
+    expect(daysLeftIn("2025-12", today)).toBeNull();
   });
 });
