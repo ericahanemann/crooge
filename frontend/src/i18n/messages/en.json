@@ -159,6 +159,7 @@
     "dialogExpenseTitle": "ADD TO CARD",
     "dialogAnteciparTitle": "ANTICIPATE PAYMENT",
     "selectStatements": "SELECT STATEMENTS",
+    "noNextStatements": "There are no next statements to anticipate yet. Installments and recurring expenses on this card show up here.",
     "cardSelector": "Credit card",
     "confirm": "CONFIRM",
     "noCards": "NO CARDS YET",

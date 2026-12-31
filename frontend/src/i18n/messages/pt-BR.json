@@ -159,6 +159,7 @@
     "dialogExpenseTitle": "ADICIONAR AO CARTÃO",
     "dialogAnteciparTitle": "ANTECIPAR PAGAMENTO",
     "selectStatements": "SELECIONAR FATURAS",
+    "noNextStatements": "Ainda não há próximas faturas para antecipar. Parcelas e despesas recorrentes deste cartão aparecem aqui.",
     "cardSelector": "Cartão de crédito",
     "confirm": "CONFIRMAR",
     "noCards": "NENHUM CARTÃO AINDA",

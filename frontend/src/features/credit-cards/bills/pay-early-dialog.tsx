@@ -56,11 +56,17 @@ export function PayEarlyDialog({
       </DialogTrigger>
       <DialogContent>
         <DialogTitle>{t("dialogAnteciparTitle")}</DialogTitle>
-        <PayEarlyForm
-          cardId={cardId}
-          futureBills={futureBills}
-          onClose={() => setOpen(false)}
-        />
+        {futureBills.length > 0 ? (
+          <PayEarlyForm
+            cardId={cardId}
+            futureBills={futureBills}
+            onClose={() => setOpen(false)}
+          />
+        ) : (
+          <p className="font-sans text-sm text-muted-foreground">
+            {t("noNextStatements")}
+          </p>
+        )}
       </DialogContent>
     </Dialog>
   );
