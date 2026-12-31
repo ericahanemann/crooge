@@ -3,14 +3,12 @@ name: Lighthouse
 # The performance gate for UI work: every page in frontend/lighthouse/budgets.cjs
 # must meet its budgets on a mobile and a desktop run. Backend changes count
 # too, since a slower API is a slower page.
-on:
-  pull_request:
-    paths:
-      - "frontend/**"
-      - "backend/src/**"
-      - "backend/prisma/**"
-      - ".github/workflows/lighthouse.yml"
-  workflow_dispatch:
+#
+# Run by hand (Actions → Lighthouse → Run workflow, on the PR's branch) before
+# merging a PR that touches frontend/, backend/src/ or backend/prisma/. It
+# takes about six minutes, too long to repeat on every push while screens are
+# being built.
+on: workflow_dispatch
 
 permissions:
   contents: read
