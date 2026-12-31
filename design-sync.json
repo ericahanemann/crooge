@@ -586,7 +586,7 @@
     "Monthly": {
       "route": "/monthly",
       "page": "Monthly",
-      "synced": "2026-12-30",
+      "synced": "2026-12-31",
       "states": {
         "Filled": [390, 768, 1440],
         "Empty": [390, 768, 1440],
@@ -594,7 +594,10 @@
         "No results": [390, 768, 1440],
         "Long content (pt-BR)": [390, 768, 1440],
         "Over budget": [390, 768, 1440],
+        "Past month": [390, 768, 1440],
+        "Future month": [390, 768, 1440],
         "Language menu open": [1440],
+        "Language menu open, not saved": [1440],
         "Accent color menu open": [1440],
         "User menu open": [1440],
         "Mobile menu open": [390, 768],
@@ -629,7 +632,7 @@
     "Credit cards, current bill": {
       "route": "/credit-cards/current-bill",
       "page": "Credit cards, current bill",
-      "synced": "2026-12-30",
+      "synced": "2026-12-31",
       "states": {
         "Filled": [390, 768, 1440],
         "Empty": [390, 768, 1440],
@@ -656,7 +659,7 @@
     "Credit cards, bills summary": {
       "route": "/credit-cards/bills-summary",
       "page": "Credit cards, bills summary",
-      "synced": "2026-12-30",
+      "synced": "2026-12-31",
       "states": {
         "Filled": [390, 768, 1440],
         "Next statement": [390, 768, 1440],
@@ -673,7 +676,7 @@
     "Savings": {
       "route": "/savings",
       "page": "Savings",
-      "synced": "2026-12-30",
+      "synced": "2026-12-31",
       "states": {
         "All envelopes": [390, 768, 1440],
         "All envelopes, archived open": [390, 768, 1440],
@@ -790,8 +793,7 @@
       "page": "Dashboard",
       "synced": "2026-12-31",
       "states": {
-        "Empty": [390, 768, 1440],
-        "Loading": [390, 768, 1440]
+        "Empty": [390, 768, 1440]
       }
     },
     "Not found": {

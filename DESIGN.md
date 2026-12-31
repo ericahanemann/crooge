@@ -58,6 +58,16 @@ Design system source: `frontend/src/app/globals.css` (tokens: 37 colour variable
 - 2026-12-30 — In Monthly's credit card section, the bill's amount moves to its own line when it doesn't fit next to the label — a five-figure bill in Portuguese ran past the card's padding on a phone. Dropped: a smaller amount on phones (it's the card's main number) and cutting it (money is never cut).
 - 2026-12-30 — A card's main amount shrinks when it can't fit its card — from a million in savings on a phone, and from five figures in Monthly's two columns, it ran past the card's edge. Dropped: a smaller size on every phone (most amounts fit) and short forms like "R$1.4M" (the exact number is the point of the card).
 - 2026-12-30 — An address that doesn't exist shows the 404 in the page's language — the translated page was there, but nothing led to it, so everyone got the English one.
+- 2026-12-31 — A credit card's name is always one line, cut with "…" — on two or three lines it made the card look broken.
+- 2026-12-31 — In every dialog, Cancel goes on the left and the main action on the right, and "Keep adding" moves to its own line above them.
+- 2026-12-31 — The envelope page and "Take out" say less: no "Estimated, before taxes", "Available" instead of "Available to take out", and the envelope's own yearly rate instead of the CDI's. Dropped: keeping the CDI's rate with fewer words, which would read as the envelope's.
+- 2026-12-31 — The Friends page shows one total for each side, without the list of what each friend owes — it repeated the shares right below it.
+- 2026-12-31 — A past month has no daily limit, and a future one divides by all its days — it used to divide every month by the days left in today's.
+- 2026-12-31 — A field with an error gets a red border and is announced as invalid, besides the message under it. Dropped: only announcing it.
+- 2026-12-31 — The language changes only after it's saved; if that fails, the page stays as it was and says so. Dropped: switching at once and showing the error in the new language.
+- 2026-12-31 — "Cancel invitation" asks with KEEP / CANCEL INVITATION, and the card payment dialog is titled PAY STATEMENT instead of AMOUNT.
+- 2026-12-31 — The sidebar's credit cards group opens on its own pages. Dropped: always closed, which hid the current page.
+- 2026-12-31 — Loading placeholders have the size of what replaces them, Friends included.
 
 ## Open questions
 - **How far does a "metallic cartoon / holographic, glassy" look go?** The idea is to generate holographic, metallic cartoon images for a landing page and have the app match them. Still undecided ("idk"): only images and hero pieces (balance, credit card visual), or glassy surfaces across the app? To explore with options on the first screen that uses it.
