@@ -134,7 +134,9 @@ export function MonthBars<T extends MonthBar>({
               {renderBar(bar, {
                 "aria-label": `${date.toLocaleString(intlLocale, { month: "long", year: "numeric" })}: ${amount}`,
                 className:
-                  "group flex flex-1 flex-col rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-highlight/50",
+                  // `min-w-0`, or the bars with a label under them get wider
+                  // than the others when there's little room.
+                  "group flex min-w-0 flex-1 flex-col rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-highlight/50",
                 children: (
                   <>
                     <span className="relative flex flex-1 items-end px-[10%]">

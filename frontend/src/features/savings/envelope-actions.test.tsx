@@ -110,7 +110,10 @@ describe("EnvelopeMoneyActions", () => {
     await user.type(amountField(), "100.01");
     await user.click(save());
 
-    expect(screen.getByText("There is only R$100,00 here")).toBeInTheDocument();
+    expect(screen.getByLabelText("AMOUNT")).toBeInvalid();
+    expect(screen.getByLabelText("AMOUNT")).toHaveAccessibleDescription(
+      "There is only R$100,00 here",
+    );
     expect(actions.withdrawAction).not.toHaveBeenCalled();
   });
 
@@ -120,8 +123,13 @@ describe("EnvelopeMoneyActions", () => {
     await user.click(screen.getByRole("button", { name: "TAKE OUT" }));
     await screen.findByRole("dialog");
     await user.click(
-      screen.getByRole("checkbox", { name: "Take everything out" }),
+      screen.getByRole("checkbox", { name: "Take everything out (R$100,00)" }),
     );
+    expect(
+      screen.getByText(
+        "Type what actually arrived. The difference counts as yield.",
+      ),
+    ).toBeInTheDocument();
     const received = screen.getByLabelText("YOU RECEIVED");
     expect(received).toHaveValue("100.00");
     await user.clear(received);
@@ -148,7 +156,9 @@ describe("EnvelopeMoneyActions", () => {
 
     await user.click(screen.getByRole("button", { name: "TAKE OUT" }));
     await screen.findByRole("dialog");
-    expect(screen.getByText("Available: R$107,00")).toBeInTheDocument();
+    expect(
+      screen.getByRole("checkbox", { name: "Take everything out (R$107,00)" }),
+    ).toBeInTheDocument();
     await user.type(amountField(), "25");
     expect(
       screen.getByText("About R$1,00 more goes to taxes."),

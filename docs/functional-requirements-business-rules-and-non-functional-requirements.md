@@ -34,7 +34,7 @@ Each user has exactly one implicit account/balance — it isn't a modeled "bank 
 
 ### Categories
 
-- [x] It should be possible to get the list of a user's categories — seeded at signup with a starter set (13 expense + 5 income), persisted as real per-user `Category` rows; there's no separate hardcoded "built-in" list, a seeded category is just an ordinary row from that point on (see `frontend/DESIGN.md` "Categories")
+- [x] It should be possible to get the list of a user's categories — seeded at signup with a starter set (13 expense + 5 income), persisted as real per-user `Category` rows; there's no separate hardcoded "built-in" list, a seeded category is just an ordinary row from that point on (see `frontend/DESIGN.md` "Categories"). The list also always includes the categories the app manages itself (credit card bill, shared expense repayment, savings envelope), created the first time it's requested
 - [x] It should be possible to register, rename/re-icon, and delete a custom category (persisted, scoped to the creating user)
 
 ### Credit cards
@@ -54,7 +54,7 @@ A shared expense is a normal expense with one or more **shares**: what each frie
 
 - [x] It should be possible to share an expense with one or more friends, both when registering it and later, when editing it
 - [x] It should be possible to split an expense equally between the owner and the chosen friends, and to edit each amount
-- [x] It should be possible to see the shares you owe and the shares owed to you, with a total per friend, on the Friends page
+- [x] It should be possible to see the shares you owe and the shares owed to you, with the total of each side, on the Friends page
 - [x] It should be possible for a friend to mark a share as paid, which registers an expense for them and an income for the owner
 - [x] It should be possible for the owner to mark a share as received, and for the friend to then add the matching expense or dismiss the suggestion
 - [x] It should be possible to undo a payment
@@ -102,7 +102,7 @@ Money the user has put away, kept in **envelopes**. Like shared expenses, it is 
 - [x] Every expense has a payment method: debit/pix (debits the account balance immediately) or credit (goes into the card's bill, doesn't affect the balance until the bill is paid)
 - [x] The account balance is the sum of income minus debit/pix expenses minus credit card bills that have come due, minus what was put into envelopes, plus what was taken out of them (the bill materializes into a real, read-only, non-card `Transaction` once its due date passes — or earlier, if paid ahead of time — and is counted here from that point on; a still-open bill with no passed due date and no early payment doesn't affect the balance yet)
 - [x] "Spent this month" (shown on the Spending Card) uses that same materialized-bill mechanism — a bill counts once due/paid, not before
-- [x] The daily limit is the remaining monthly budget divided by the days left in the month, where the budget is income times `(1 − savingsRate / 100)` — `savingsRate` is an optional per-user preference (`PATCH /api/v1/me`, default `0`%), so this is `income` unless the user has set one. Money put into envelopes doesn't lower it (the savings rate already sets that money aside). Money taken out raises it, but only what exceeds the month's deposits
+- [x] The daily limit is the remaining monthly budget divided by the days left in the month being viewed (today included; every day, for a future month), where the budget is income times `(1 − savingsRate / 100)` — `savingsRate` is an optional per-user preference (`PATCH /api/v1/me`, default `0`%), so this is `income` unless the user has set one. Money put into envelopes doesn't lower it (the savings rate already sets that money aside). Money taken out raises it, but only what exceeds the month's deposits. A month that's over has no daily limit
 
 ### Categories
 

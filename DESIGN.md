@@ -51,6 +51,23 @@ Design system source: `frontend/src/app/globals.css` (tokens: 37 colour variable
 - 2026-12-30 — Every control shows keyboard focus with the Primary's ring (3px, `--highlight` at 50%), drawn once in `globals.css` as the focus outline. Menu items show focus as a highlighted row. Fields keep shadcn's grey ring — the grey browser outline was barely visible on `--muted`, white and red buttons, and the header's menus showed no focus at all. The guide's "proposed" focus states are now what the code does.
 - 2026-12-30 — The Balance card has the accent border only, no gradient wash — the accent figure and border already set it apart. `frontend/DESIGN.md` was corrected.
 - 2026-12-30 — The transaction row keeps the code's layout: badges after the category name (wrapping below it on a phone), the amount at the trailing edge with edit and delete — the amount lines up with the row's actions, and the badges read as tags of the category. `frontend/DESIGN.md` was corrected.
+- 2026-12-30 — In the installments form, date and category stack on a phone — side by side, the category's + button left the dialog and its name was cut to three letters. Dropped: only letting the select shrink ("SHO…"), and moving category to its own row at every width (the desktop dialog has room for both).
+- 2026-12-30 — Both credit card pages show the same empty state, with the button to add a card — the statements summary was a dead end. Dropped: sending people to the current statement page to add it there.
+- 2026-12-30 — "Anticipate payment" says so when there's nothing to anticipate, instead of an empty form with a disabled button. Dropped: disabling the button that opens it, which would leave people guessing why.
+- 2026-12-30 — A preference that can't be saved says so under its field, and the theme and accent go back to the saved ones — the page showed a choice the server never got. Dropped: a toast (the app has none) and retrying by itself (a second failure would still be silent).
+- 2026-12-30 — In Monthly's credit card section, the bill's amount moves to its own line when it doesn't fit next to the label — a five-figure bill in Portuguese ran past the card's padding on a phone. Dropped: a smaller amount on phones (it's the card's main number) and cutting it (money is never cut).
+- 2026-12-30 — A card's main amount shrinks when it can't fit its card — from a million in savings on a phone, and from five figures in Monthly's two columns, it ran past the card's edge. Dropped: a smaller size on every phone (most amounts fit) and short forms like "R$1.4M" (the exact number is the point of the card).
+- 2026-12-30 — An address that doesn't exist shows the 404 in the page's language — the translated page was there, but nothing led to it, so everyone got the English one.
+- 2026-12-31 — A credit card's name is always one line, cut with "…" — on two or three lines it made the card look broken.
+- 2026-12-31 — In every dialog, Cancel goes on the left and the main action on the right, and "Keep adding" moves to its own line above them.
+- 2026-12-31 — The envelope page and "Take out" say less: no "Estimated, before taxes", "Available" instead of "Available to take out", and the envelope's own yearly rate instead of the CDI's. Dropped: keeping the CDI's rate with fewer words, which would read as the envelope's.
+- 2026-12-31 — The Friends page shows one total for each side, without the list of what each friend owes — it repeated the shares right below it.
+- 2026-12-31 — A past month has no daily limit, and a future one divides by all its days — it used to divide every month by the days left in today's.
+- 2026-12-31 — A field with an error gets a red border and is announced as invalid, besides the message under it. Dropped: only announcing it.
+- 2026-12-31 — The language changes only after it's saved; if that fails, the page stays as it was and says so. Dropped: switching at once and showing the error in the new language.
+- 2026-12-31 — "Cancel invitation" asks with KEEP / CANCEL INVITATION, and the card payment dialog is titled PAY STATEMENT instead of AMOUNT.
+- 2026-12-31 — The sidebar's credit cards group opens on its own pages. Dropped: always closed, which hid the current page.
+- 2026-12-31 — Loading placeholders have the size of what replaces them, Friends included.
 
 ## Open questions
 - **How far does a "metallic cartoon / holographic, glassy" look go?** The idea is to generate holographic, metallic cartoon images for a landing page and have the app match them. Still undecided ("idk"): only images and hero pieces (balance, credit card visual), or glassy surfaces across the app? To explore with options on the first screen that uses it.

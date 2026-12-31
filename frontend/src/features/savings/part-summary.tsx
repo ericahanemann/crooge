@@ -1,10 +1,11 @@
 import { useLocale, useTranslations } from "next-intl";
+import { BigAmount } from "@/components/big-amount";
 import { fmtCurrency, fmtDate, fmtPercent } from "@/lib/format";
 import type { EnvelopeDetail } from "@/lib/types";
-import { cn } from "@/lib/utils";
 import { UpdateValueButton } from "./envelope-actions";
 import { InfoLine } from "./info-line";
 import { TotalsBreakdown } from "./totals-breakdown";
+import { yearlyYield } from "./yearly-yield";
 
 /** Everything about the user's own money in an envelope: how much, where it came from, what it yields and what's left after taxes. */
 export function PartSummary({
@@ -24,21 +25,18 @@ export function PartSummary({
   return (
     <>
       <div className="font-sans">
-        <div className="flex items-center gap-2">
-          <p
-            className={cn(
-              "font-bold",
-              isPart ? "text-3xl" : "text-5xl text-highlight",
-            )}
+        {isPart ? (
+          <div className="flex items-center gap-2">
+            <p className="text-3xl font-bold">{fmtCurrency(total, currency)}</p>
+            <UpdateValueButton envelope={envelope} />
+          </div>
+        ) : (
+          <BigAmount
+            amount={fmtCurrency(total, currency)}
+            className="text-highlight"
           >
-            {fmtCurrency(total, currency)}
-          </p>
-          <UpdateValueButton envelope={envelope} />
-        </div>
-        {cdiYield && (
-          <p className="mt-1 text-sm text-muted-foreground">
-            {t("beforeTaxes")}
-          </p>
+            <UpdateValueButton envelope={envelope} />
+          </BigAmount>
         )}
       </div>
       <TotalsBreakdown totals={envelope} currency={currency} />
@@ -52,7 +50,10 @@ export function PartSummary({
               {cdiYield.annualPercent
                 ? t("cdiAnnual", {
                     percent: fmtPercent(cdiYield.cdiPercent, locale),
-                    annual: fmtPercent(cdiYield.annualPercent, locale),
+                    annual: fmtPercent(
+                      yearlyYield(cdiYield.cdiPercent, cdiYield.annualPercent),
+                      locale,
+                    ),
                   })
                 : t("cdiPercent", {
                     percent: fmtPercent(cdiYield.cdiPercent, locale),

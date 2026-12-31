@@ -112,6 +112,25 @@ describe("ProfileCard", () => {
         "new-password-1!",
       );
     });
+
+    it("points at the field that's wrong", async () => {
+      render(<ProfileCard />);
+      const user = userEvent.setup();
+
+      await user.type(
+        screen.getByLabelText(/^new password$/i),
+        "new-password-1!",
+      );
+      await user.type(screen.getByLabelText(/confirm new password/i), "other");
+      await user.type(screen.getByLabelText(/current password/i), "old");
+      await user.click(screen.getByRole("button", { name: /^save$/i }));
+
+      const confirm = screen.getByLabelText(/confirm new password/i);
+      expect(confirm).toBeInvalid();
+      expect(confirm).toHaveAccessibleDescription(/match/i);
+      expect(screen.getByLabelText(/^new password$/i)).toBeValid();
+      expect(mockChangePassword).not.toHaveBeenCalled();
+    });
   });
 
   describe("without a password (Google-only account)", () => {

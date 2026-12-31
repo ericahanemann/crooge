@@ -53,6 +53,7 @@ export function PreferencesCard() {
   );
   const [justSaved, setJustSaved] = useState<string | null>(null);
   const [currencyError, setCurrencyError] = useState<string | null>(null);
+  const [failedField, setFailedField] = useState<string | null>(null);
   const id = useId();
   const labelIds = {
     locale: `${id}-locale`,
@@ -90,28 +91,49 @@ export function PreferencesCard() {
   // shouldn't fire a network request or an acknowledgment that implies
   // something changed. Same guard `commitSavingsRate` already had.
 
+  // `undo` puts back what was already changed on screen, so a refused choice
+  // doesn't look saved.
+  function save(
+    field: string,
+    changes: Parameters<typeof updateProfile>[0],
+    undo?: () => void,
+  ) {
+    setFailedField(null);
+    updateProfile(changes)
+      .then(() => flashSaved(field))
+      .catch(() => {
+        undo?.();
+        setFailedField(field);
+      });
+  }
+
+  const failure = (field: string) =>
+    failedField === field ? t("errorGeneric") : null;
+
   function applyLocale(next: Locale) {
     if (next === currentLocale) return;
-    router.replace(pathname, { locale: next });
+    // Saved first: switching remounts the page, so an error that came back
+    // after it would never be seen.
+    setFailedField(null);
     updateProfile({ locale: next })
-      .then(() => flashSaved("locale"))
-      .catch(() => {});
+      .then(() => router.replace(pathname, { locale: next }))
+      .catch(() => setFailedField("locale"));
   }
 
   function applyTheme(next: Theme) {
     if (next === currentTheme) return;
-    document.documentElement.classList.toggle("dark", next === "dark");
-    updateProfile({ theme: next })
-      .then(() => flashSaved("theme"))
-      .catch(() => {});
+    const show = (theme: Theme) =>
+      document.documentElement.classList.toggle("dark", theme === "dark");
+    show(next);
+    save("theme", { theme: next }, () => show(currentTheme));
   }
 
   function applyColorTheme(next: ColorTheme) {
     if (next === currentColorTheme) return;
-    document.documentElement.setAttribute("data-color-theme", next);
-    updateProfile({ colorTheme: next })
-      .then(() => flashSaved("colorTheme"))
-      .catch(() => {});
+    const show = (colorTheme: ColorTheme) =>
+      document.documentElement.setAttribute("data-color-theme", colorTheme);
+    show(next);
+    save("colorTheme", { colorTheme: next }, () => show(currentColorTheme));
   }
 
   function applyCurrency(next: Currency) {
@@ -119,7 +141,7 @@ export function PreferencesCard() {
     setCurrencyError(null);
     updateProfile({ currency: next })
       .then(() => flashSaved("currency"))
-      // Unlike the other preferences, this one can be refused.
+      // Unlike the other preferences, this one can be refused for a reason.
       .catch((err) => {
         const code = err instanceof ApiError ? err.code : undefined;
         setCurrencyError(
@@ -141,9 +163,7 @@ export function PreferencesCard() {
     );
     setSavingsRate(String(parsed));
     if (parsed === currentSavingsRate) return;
-    updateProfile({ savingsRate: parsed })
-      .then(() => flashSaved("savingsRate"))
-      .catch(() => {});
+    save("savingsRate", { savingsRate: parsed });
   }
 
   return (
@@ -156,6 +176,7 @@ export function PreferencesCard() {
         labelId={labelIds.locale}
         label={t("localeLabel")}
         saved={justSaved === "locale"}
+        error={failure("locale")}
       >
         <Select
           value={user.locale}
@@ -178,6 +199,7 @@ export function PreferencesCard() {
         labelId={labelIds.theme}
         label={t("themeLabel")}
         saved={justSaved === "theme"}
+        error={failure("theme")}
       >
         <fieldset aria-labelledby={labelIds.theme} className="min-w-0">
           <SegmentedControl
@@ -195,6 +217,7 @@ export function PreferencesCard() {
         labelId={labelIds.colorTheme}
         label={t("colorThemeLabel")}
         saved={justSaved === "colorTheme"}
+        error={failure("colorTheme")}
       >
         <Select
           value={user.colorTheme}
@@ -257,6 +280,7 @@ export function PreferencesCard() {
         label={t("savingsRateLabel")}
         hint={t("savingsRateHint")}
         saved={justSaved === "savingsRate"}
+        error={failure("savingsRate")}
       >
         <div className="flex items-center gap-2">
           <input

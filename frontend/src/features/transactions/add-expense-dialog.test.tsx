@@ -109,6 +109,19 @@ describe("AddExpenseDialog", () => {
     expect(await screen.findByText(/≈ R\$100,00/)).toBeInTheDocument();
   });
 
+  it("gives the category the whole width of a phone in the installments form", async () => {
+    const user = await openDialog();
+
+    await user.click(screen.getByRole("button", { name: "INSTALLMENTS" }));
+
+    // jsdom has no layout, so this checks the classes that decide it.
+    const row = screen
+      .getByRole("combobox", { name: "CATEGORY" })
+      .closest(".grid");
+    expect(row).toContainElement(screen.getByLabelText("DATE"));
+    expect(row).toHaveClass("grid-cols-1", "sm:grid-cols-2");
+  });
+
   it("rejects installments below 2", async () => {
     const user = await openDialog();
 
@@ -355,7 +368,10 @@ describe("AddExpenseDialog", () => {
   it("starts empty again after being closed", async () => {
     const user = await openDialog();
     await user.type(screen.getByLabelText("NAME"), "Flight");
-    await user.click(screen.getByRole("button", { name: "CANCEL" }));
+    const cancel = screen.getByRole("button", { name: "CANCEL" });
+    // "Keep adding" has its own line: only the two buttons share this one.
+    expect(cancel.parentElement).toHaveTextContent(/^CANCELADD$/);
+    await user.click(cancel);
     await user.click(screen.getByRole("button", { name: "+ ADD EXPENSE" }));
     expect(screen.getByLabelText("NAME")).toHaveValue("");
   });

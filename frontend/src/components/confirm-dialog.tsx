@@ -6,6 +6,7 @@ import {
   Dialog,
   DialogContent,
   DialogDestructiveButton,
+  DialogFooter,
   DialogSecondaryButton,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -77,7 +78,7 @@ export function ConfirmDialog({
         <p className="font-sans text-sm text-muted-foreground">{description}</p>
         {children}
         {error && <p className="text-xs text-destructive">{error}</p>}
-        <div className="flex justify-end gap-3">
+        <DialogFooter>
           <DialogSecondaryButton onClick={() => onOpenChange(false)}>
             {cancelLabel}
           </DialogSecondaryButton>
@@ -87,7 +88,7 @@ export function ConfirmDialog({
           >
             {confirmLabel}
           </DialogDestructiveButton>
-        </div>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

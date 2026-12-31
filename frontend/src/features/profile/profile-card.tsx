@@ -3,6 +3,7 @@
 import { Check } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
+import { FieldError, fieldErrorProps } from "@/components/field-error";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/features/auth/auth-provider";
@@ -45,7 +46,11 @@ export function ProfileCard() {
   const [newPassword, setNewPassword] = useState("");
   const [newPasswordFocused, setNewPasswordFocused] = useState(false);
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{
+    message: string;
+    /** The id of the field it's about, if it's about one. */
+    field?: string;
+  } | null>(null);
   const [saving, startSaving] = useTransition();
   const [saved, setSaved] = useState(false);
   const [googleLinkError, setGoogleLinkError] = useState<string | null>(null);
@@ -91,17 +96,26 @@ export function ProfileCard() {
     }
   }
 
+  const errorProps = (field: string) =>
+    fieldErrorProps(field, error?.field === field ? error.message : null);
+
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
 
     if (changingPassword) {
       if (!isPasswordValid(newPassword)) {
-        setError(t("errorWeakPassword"));
+        setError({
+          message: t("errorWeakPassword"),
+          field: "profile-new-password",
+        });
         return;
       }
       if (newPassword !== confirmPassword) {
-        setError(t("errorPasswordMismatch"));
+        setError({
+          message: t("errorPasswordMismatch"),
+          field: "profile-confirm-password",
+        });
         return;
       }
     }
@@ -131,11 +145,14 @@ export function ProfileCard() {
         setTimeout(() => setSaved(false), 1500);
       } catch (err) {
         if (err instanceof ApiError && err.status === 401) {
-          setError(t("errorIncorrectPassword"));
+          setError({
+            message: t("errorIncorrectPassword"),
+            field: "profile-current-password",
+          });
         } else if (err instanceof ApiError && err.status === 409) {
-          setError(t("errorEmailTaken"));
+          setError({ message: t("errorEmailTaken"), field: "profile-email" });
         } else {
-          setError(t("errorGeneric"));
+          setError({ message: t("errorGeneric") });
         }
       }
     });
@@ -177,6 +194,7 @@ export function ProfileCard() {
         </Label>
         <Input
           id="profile-email"
+          {...errorProps("profile-email")}
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
@@ -199,6 +217,7 @@ export function ProfileCard() {
         </Label>
         <Input
           id="profile-new-password"
+          {...errorProps("profile-new-password")}
           type="password"
           value={newPassword}
           onChange={(e) => setNewPassword(e.target.value)}
@@ -227,6 +246,7 @@ export function ProfileCard() {
           </Label>
           <Input
             id="profile-confirm-password"
+            {...errorProps("profile-confirm-password")}
             type="password"
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
@@ -247,6 +267,7 @@ export function ProfileCard() {
           </Label>
           <Input
             id="profile-current-password"
+            {...errorProps("profile-current-password")}
             type="password"
             value={currentPassword}
             onChange={(e) => setCurrentPassword(e.target.value)}
@@ -288,7 +309,7 @@ export function ProfileCard() {
         )}
       </div>
 
-      {error && <p className="text-xs text-destructive">{error}</p>}
+      <FieldError fieldId={error?.field ?? "profile"} error={error?.message} />
 
       <div className="mt-auto flex items-center justify-end gap-3">
         {saved && (

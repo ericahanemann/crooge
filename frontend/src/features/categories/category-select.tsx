@@ -4,6 +4,7 @@ import { Check, Pencil, Plus, Tag, Trash2, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type React from "react";
 import { useState, useTransition } from "react";
+import { FieldError, fieldErrorProps } from "@/components/field-error";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -23,6 +24,7 @@ import {
 
 /**
  * @prop id - goes on the trigger, so the caller's `<label htmlFor>` names it: a combobox isn't named by the value it shows
+ * @prop aria-invalid, aria-describedby - go on the trigger too: the caller's `fieldErrorProps`
  * @prop value - selected category id, or `null` if none chosen yet. Controlled — state lives in the parent dialog.
  * @prop categories - the caller's full category list, pre-scoped to the relevant kind (every category is a real per-user row — seeded starters and user-created ones alike, no built-in/custom split).
  * @prop onAdd - called with a trimmed label + icon key when the user confirms a new category; resolves to the created category, or to why it failed — the parent owns the actual create request and its own `categories` state.
@@ -31,6 +33,8 @@ import {
  */
 interface CategorySelectProps {
   id: string;
+  "aria-invalid"?: boolean;
+  "aria-describedby"?: string;
   value: string | null;
   onChange: (id: string) => void;
   categories: Category[];
@@ -63,6 +67,8 @@ export function CategorySelect({
   onAdd,
   onEdit,
   onDelete,
+  "aria-invalid": ariaInvalid,
+  "aria-describedby": ariaDescribedBy,
 }: CategorySelectProps) {
   const t = useTranslations();
   const [selectOpen, setSelectOpen] = useState(false);
@@ -76,6 +82,7 @@ export function CategorySelect({
 
   const selected = categories.find((c) => c.id === value) ?? null;
   const SelectedIcon = selected ? (CATEGORY_ICONS[selected.icon] ?? Tag) : null;
+  const newLabelId = `${id}-label`;
   const isEditingInline = isAdding || editingId !== null;
 
   function startAdding() {
@@ -141,6 +148,7 @@ export function CategorySelect({
         <div className="flex items-center gap-2">
           <Input
             autoFocus
+            {...fieldErrorProps(newLabelId, error)}
             value={label}
             onChange={(e) => setLabel(e.target.value)}
             placeholder={t("dialogs.common.newCategoryPlaceholder")}
@@ -201,7 +209,7 @@ export function CategorySelect({
             );
           })}
         </div>
-        {error && <p className="text-xs text-destructive">{error}</p>}
+        <FieldError fieldId={newLabelId} error={error} />
       </div>
     );
   }
@@ -214,7 +222,15 @@ export function CategorySelect({
         value={value ?? ""}
         onValueChange={(v) => onChange(v as string)}
       >
-        <SelectTrigger id={id} className="flex-1">
+        {/* `min-w-0`: the trigger's text doesn't wrap, so in a half-width
+        column (the installments form on a phone) the trigger would keep its
+        full width and push the + button out of the dialog. */}
+        <SelectTrigger
+          id={id}
+          aria-invalid={ariaInvalid}
+          aria-describedby={ariaDescribedBy}
+          className="min-w-0 flex-1"
+        >
           {selected && SelectedIcon ? (
             <span className="flex min-w-0 items-center gap-2">
               <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-highlight/10">
@@ -229,7 +245,7 @@ export function CategorySelect({
               </span>
             </span>
           ) : (
-            <span className="text-sm text-muted-foreground">
+            <span className="truncate text-sm text-muted-foreground">
               {t("dialogs.common.category")}
             </span>
           )}

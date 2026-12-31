@@ -19,6 +19,7 @@ export async function MonthlySummaryCards({ month }: { month: string }) {
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
       <BalanceCard summary={summary} currency={profile.currency} />
       <SpendingCard
+        month={month}
         summary={summary}
         savingsRate={profile.savingsRate}
         currency={profile.currency}

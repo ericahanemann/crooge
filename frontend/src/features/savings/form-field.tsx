@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
+import { FieldError } from "@/components/field-error";
 
-/** The label, control and error of one field in this feature's dialogs. */
+/** The label, control and error of one field in this feature's dialogs. The control takes `fieldErrorProps` itself. */
 export function FormField({
   id,
   label,
@@ -22,7 +23,7 @@ export function FormField({
         {label}
       </label>
       {children}
-      {error && <p className="text-xs text-destructive">{error}</p>}
+      <FieldError fieldId={id} error={error} />
     </div>
   );
 }

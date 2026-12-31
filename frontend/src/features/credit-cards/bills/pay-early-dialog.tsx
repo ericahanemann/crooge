@@ -4,11 +4,13 @@ import { CalendarClock } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
+import { FieldError, fieldErrorProps } from "@/components/field-error";
 import { MoneyInput } from "@/components/money-input";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
+  DialogFooter,
   DialogPrimaryButton,
   DialogSecondaryButton,
   DialogTitle,
@@ -56,11 +58,17 @@ export function PayEarlyDialog({
       </DialogTrigger>
       <DialogContent>
         <DialogTitle>{t("dialogAnteciparTitle")}</DialogTitle>
-        <PayEarlyForm
-          cardId={cardId}
-          futureBills={futureBills}
-          onClose={() => setOpen(false)}
-        />
+        {futureBills.length > 0 ? (
+          <PayEarlyForm
+            cardId={cardId}
+            futureBills={futureBills}
+            onClose={() => setOpen(false)}
+          />
+        ) : (
+          <p className="font-sans text-sm text-muted-foreground">
+            {t("noNextStatements")}
+          </p>
+        )}
       </DialogContent>
     </Dialog>
   );
@@ -211,20 +219,19 @@ function PayEarlyForm({
           </label>
           <MoneyInput
             id="pay-early-amount"
+            {...fieldErrorProps("pay-early-amount", amountError)}
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
             disabled={selected.size > 1}
             currency={currency}
           />
-          {amountError && (
-            <p className="text-xs text-destructive">{amountError}</p>
-          )}
+          <FieldError fieldId="pay-early-amount" error={amountError} />
         </div>
       </div>
 
       {submitError && <p className="text-xs text-destructive">{submitError}</p>}
 
-      <div className="flex justify-end gap-3">
+      <DialogFooter>
         <DialogSecondaryButton onClick={onClose}>
           {tc("cancel")}
         </DialogSecondaryButton>
@@ -234,7 +241,7 @@ function PayEarlyForm({
         >
           {t("confirm")}
         </DialogPrimaryButton>
-      </div>
+      </DialogFooter>
     </form>
   );
 }

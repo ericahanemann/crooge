@@ -4,10 +4,12 @@ import { Pencil, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
+import { FieldError, fieldErrorProps } from "@/components/field-error";
 import { MoneyInput } from "@/components/money-input";
 import {
   Dialog,
   DialogContent,
+  DialogFooter,
   DialogPrimaryButton,
   DialogSecondaryButton,
   DialogTitle,
@@ -188,13 +190,12 @@ function CreditCardForm({
           </label>
           <Input
             id="card-name"
+            {...fieldErrorProps("card-name", errors.name)}
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder={td("namePlaceholder")}
           />
-          {errors.name && (
-            <p className="text-xs text-destructive">{errors.name}</p>
-          )}
+          <FieldError fieldId="card-name" error={errors.name} />
         </div>
 
         <div className="grid grid-cols-2 gap-3">
@@ -232,13 +233,12 @@ function CreditCardForm({
             </label>
             <MoneyInput
               id="card-limit"
+              {...fieldErrorProps("card-limit", errors.limit)}
               value={limit}
               onChange={(e) => setLimit(e.target.value)}
               currency={currency}
             />
-            {errors.limit && (
-              <p className="text-xs text-destructive">{errors.limit}</p>
-            )}
+            <FieldError fieldId="card-limit" error={errors.limit} />
           </div>
         </div>
 
@@ -252,15 +252,14 @@ function CreditCardForm({
             </label>
             <Input
               id="card-closing-day"
+              {...fieldErrorProps("card-closing-day", errors.closingDay)}
               type="number"
               min={1}
               max={28}
               value={closingDay}
               onChange={(e) => setClosingDay(e.target.value)}
             />
-            {errors.closingDay && (
-              <p className="text-xs text-destructive">{errors.closingDay}</p>
-            )}
+            <FieldError fieldId="card-closing-day" error={errors.closingDay} />
           </div>
 
           <div className="flex flex-col gap-1.5">
@@ -272,29 +271,28 @@ function CreditCardForm({
             </label>
             <Input
               id="card-due-day"
+              {...fieldErrorProps("card-due-day", errors.dueDay)}
               type="number"
               min={1}
               max={28}
               value={dueDay}
               onChange={(e) => setDueDay(e.target.value)}
             />
-            {errors.dueDay && (
-              <p className="text-xs text-destructive">{errors.dueDay}</p>
-            )}
+            <FieldError fieldId="card-due-day" error={errors.dueDay} />
           </div>
         </div>
       </div>
 
       {submitError && <p className="text-xs text-destructive">{submitError}</p>}
 
-      <div className="flex justify-end gap-3">
+      <DialogFooter>
         <DialogSecondaryButton onClick={onClose}>
           {tc("cancel")}
         </DialogSecondaryButton>
         <DialogPrimaryButton type="submit" disabled={submitting}>
           {card ? tc("save") : tc("add")}
         </DialogPrimaryButton>
-      </div>
+      </DialogFooter>
     </form>
   );
 }

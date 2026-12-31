@@ -2,11 +2,13 @@
   "source": "frontend/src/app/globals.css",
   "tool": "penpot: file 'crooge', page 'Guide'; sets base, light, dark, accent-violet, accent-emerald, accent-amber, accent-sky, dark-accent-text; themes Mode (Light, Dark) x Accent (Pink, Violet, Emerald, Amber, Sky)",
   "naming": "CSS custom property names as written in the source. Tailwind defaults use the names Tailwind 4 emits (--text-2xl, --spacing).",
-  "synced": "2026-12-30",
+  "synced": "2026-12-31",
   "notes": [
     "Penpot cannot store oklch(). Colours go in as sRGB hex or rgba converted from the code value; compare by converting the code value, not by string. Values outside sRGB are clipped.",
     "Each token is keyed by its Penpot set, because the same name has a different value per theme. Set order is precedence: dark-accent-text comes after the accent sets, like the last .dark rule in globals.css.",
-    "Values marked from: tailwindcss default theme are not in globals.css; they come from frontend/node_modules/tailwindcss/theme.css."
+    "Values marked from: tailwindcss default theme are not in globals.css; they come from frontend/node_modules/tailwindcss/theme.css.",
+    "Each screens entry is a Penpot page named after the app page. Its boards are named '<page> · <state> · <width>', plus ' (new)' while a state designed here hasn't been released.",
+    "Dialogs and page sections (BalanceCard, SharedExpensesCard...) are drawn on the screens as layers with the code's names, not as Guide components."
   ],
   "tokens": {
     "base": {
@@ -80,6 +82,11 @@
         "penpot": "1.875rem",
         "from": "tailwindcss default theme"
       },
+      "--text-4xl": {
+        "code": "2.25rem",
+        "penpot": "2.25rem",
+        "from": "tailwindcss default theme"
+      },
       "--text-5xl": {
         "code": "3rem",
         "penpot": "3rem",
@@ -113,6 +120,11 @@
       "--text-3xl--line-height": {
         "code": "calc(2.25 / 1.875)",
         "penpot": "2.25 / 1.875",
+        "from": "tailwindcss default theme"
+      },
+      "--text-4xl--line-height": {
+        "code": "calc(2.5 / 2.25)",
+        "penpot": "2.5 / 2.25",
         "from": "tailwindcss default theme"
       },
       "--text-5xl--line-height": {
@@ -502,36 +514,306 @@
     }
   },
   "components": {
+    "Logo": "drawn",
+    "NavLink": "drawn",
+    "NavGroup": "drawn",
+    "AppSidebar": "drawn",
+    "Nav tooltip": "drawn",
+    "PageHeader": "drawn",
+    "Header toggle": "drawn",
+    "Header menu": "drawn",
+    "UserAvatar": "drawn",
+    "FriendsBadge": "drawn",
+    "MobileNavLink": "drawn",
+    "MobileMenu": "drawn",
     "Card CTA": "drawn",
+    "Card CTA with icon": "drawn",
     "Dialog button": "drawn",
     "Ghost text button": "drawn",
     "Icon button": "drawn",
     "Row action": "drawn",
+    "ShareAction": "drawn",
+    "GoogleSignInButton": "drawn",
+    "Load more": "drawn",
     "Text field": "drawn",
     "Money field": "drawn",
+    "Date field": "drawn",
+    "Search input": "drawn",
     "Category select": "drawn",
     "Category menu": "drawn",
+    "Category editor": "drawn",
+    "Select": "drawn",
+    "Select menu": "drawn",
+    "Select, form field": "drawn",
     "Checkbox": "drawn",
     "Segmented control": "drawn",
+    "Segmented control, two": "drawn",
     "Option card": "drawn",
-    "Transaction row": "drawn",
+    "Method option": "drawn",
+    "Password requirement": "drawn",
+    "MonthNav": "drawn",
     "Stat card": "drawn",
-    "Button": "in code only",
+    "Transaction row": "drawn",
+    "Badge": "drawn",
+    "Skeleton": "drawn",
+    "Disclosure header": "drawn",
+    "Progress bar": "drawn",
+    "Month bar": "drawn",
+    "Month bar tooltip": "drawn",
+    "StatusPageCard": "drawn",
+    "AuthBrandCard": "drawn",
+    "CardVisual": "drawn",
+    "Statement row": "drawn",
+    "EnvelopeCard": "drawn",
+    "GoalBar": "drawn",
+    "Envelope entry": "drawn",
+    "Envelope member": "drawn",
+    "Envelope invite": "drawn",
+    "FriendAvatar": "drawn",
+    "FriendRow": "drawn",
+    "SharedExpenseRow": "drawn",
+    "ShareFields": "drawn",
+    "Share person": "drawn",
     "Dialog": "in code only",
     "ConfirmDialog": "in code only",
-    "Disclosure": "in code only",
     "MonthBars": "in code only",
-    "LinkPending": "in code only",
-    "StatusPageCard": "in code only",
-    "Field": "in code only",
+    "Button": "in code only",
     "Label": "in code only",
     "Separator": "in code only",
-    "Skeleton": "in code only",
-    "Shell (sidebar, page header, mobile menu, avatar, toggles)": "in code only",
-    "Monthly (month nav, credit card section)": "in code only",
-    "Credit cards (card visual, selector, bills, chart)": "in code only",
-    "Savings (envelopes, goal bar, money dialog)": "in code only",
-    "Friends and shared expenses": "in code only",
-    "Auth and profile": "in code only"
+    "LinkPending": "in code only"
+  },
+  "screens": {
+    "Monthly": {
+      "route": "/monthly",
+      "page": "Monthly",
+      "synced": "2026-12-31",
+      "states": {
+        "Filled": [390, 768, 1440],
+        "Empty": [390, 768, 1440],
+        "Loading": [390, 768, 1440],
+        "No results": [390, 768, 1440],
+        "Long content (pt-BR)": [390, 768, 1440],
+        "Over budget": [390, 768, 1440],
+        "Past month": [390, 768, 1440],
+        "Future month": [390, 768, 1440],
+        "Language menu open": [1440],
+        "Language menu open, not saved": [1440],
+        "Accent color menu open": [1440],
+        "User menu open": [1440],
+        "Mobile menu open": [390, 768],
+        "Category filter open": [390, 1440],
+        "Add income": [390, 1440],
+        "Add income, validation errors": [390, 1440],
+        "Add income, server error": [390, 1440],
+        "Add income, added": [390, 1440],
+        "Add expense, one-time": [390, 1440],
+        "Add expense, installments shared": [390, 1440],
+        "Add expense, recurring": [390, 1440],
+        "Add expense, validation errors": [390, 1440],
+        "Add expense, card limit reached": [390, 1440],
+        "Add expense, new category": [390, 1440],
+        "Add expense, category menu open": [390, 1440],
+        "Add expense, sharing problem": [390, 1440],
+        "Add expense, friends loading": [390, 1440],
+        "Add expense, friends didn't load": [390, 1440],
+        "Add expense, no friends yet": [390, 1440],
+        "Edit transaction": [390, 1440],
+        "Edit transaction, installment": [390, 1440],
+        "Edit transaction, recurring": [390, 1440],
+        "Delete transaction": [390, 1440],
+        "Delete transaction, series shared with friends": [390, 1440],
+        "Delete transaction, server error": [390, 1440]
+      },
+      "new": [
+        "Add expense, installments shared · 390",
+        "Long content (pt-BR) · 390"
+      ]
+    },
+    "Credit cards, current bill": {
+      "route": "/credit-cards/current-bill",
+      "page": "Credit cards, current bill",
+      "synced": "2026-12-31",
+      "states": {
+        "Filled": [390, 768, 1440],
+        "Empty": [390, 768, 1440],
+        "Loading": [390, 768, 1440],
+        "Long content (pt-BR)": [390, 768, 1440],
+        "Card picker open": [390, 1440],
+        "Add to card, expense": [390, 1440],
+        "Add to card, expense filled": [390, 1440],
+        "Add to card, validation errors": [390, 1440],
+        "Add to card, server error": [390, 1440],
+        "Add to card, payment": [390, 1440],
+        "Anticipate payment": [390, 1440],
+        "Anticipate payment, several statements": [390, 1440],
+        "Anticipate payment, nothing to anticipate": [390, 1440],
+        "Add credit card": [390, 1440],
+        "Add credit card, validation errors": [390, 1440],
+        "Add credit card, server error": [390, 1440],
+        "Edit credit card": [390, 1440],
+        "Archive card": [390, 1440],
+        "Archive card, unpaid balance": [390, 1440]
+      },
+      "new": ["Empty", "Anticipate payment, nothing to anticipate"]
+    },
+    "Credit cards, bills summary": {
+      "route": "/credit-cards/bills-summary",
+      "page": "Credit cards, bills summary",
+      "synced": "2026-12-31",
+      "states": {
+        "Filled": [390, 768, 1440],
+        "Next statement": [390, 768, 1440],
+        "Paid statement": [390, 768, 1440],
+        "Empty": [390, 768, 1440],
+        "Loading": [390, 768, 1440],
+        "Long content (pt-BR)": [390, 768, 1440],
+        "Card picker open": [390, 1440],
+        "Add to card, payment": [390, 1440],
+        "Anticipate payment, one statement": [390, 1440]
+      },
+      "new": ["Empty"]
+    },
+    "Savings": {
+      "route": "/savings",
+      "page": "Savings",
+      "synced": "2026-12-31",
+      "states": {
+        "All envelopes": [390, 768, 1440],
+        "All envelopes, archived open": [390, 768, 1440],
+        "Personal envelope": [390, 768, 1440],
+        "Shared envelope": [390, 768, 1440],
+        "Envelope without a goal": [390, 768, 1440],
+        "Empty": [390, 768, 1440],
+        "Loading": [390, 768, 1440],
+        "Envelope loading": [390, 768, 1440],
+        "Yield not loaded": [390, 768, 1440],
+        "All envelopes, long content (pt-BR)": [390, 768, 1440],
+        "Personal envelope, long content (pt-BR)": [390, 768, 1440],
+        "New envelope": [390, 1440],
+        "New envelope, validation errors": [390, 1440],
+        "New envelope, doesn't yield": [390, 1440],
+        "New envelope, server error": [390, 1440],
+        "Join an envelope": [390, 1440],
+        "Edit envelope": [390, 1440],
+        "Add money": [390, 1440],
+        "Add money, server error": [390, 1440],
+        "Take out": [390, 1440],
+        "Take out, validation errors": [390, 1440],
+        "Update value": [390, 1440],
+        "Save together": [390, 1440],
+        "Save together, loading": [390, 1440],
+        "Save together, friends not loaded": [390, 1440],
+        "Save together, no friends": [390, 1440],
+        "Edit entry": [390, 1440],
+        "Delete entry": [390, 1440],
+        "Delete envelope": [390, 1440],
+        "Archive envelope": [390, 1440],
+        "Leave shared envelope": [390, 1440],
+        "Remove from the envelope": [390, 1440],
+        "Cancel invitation": [390, 1440]
+      },
+      "new": [
+        "All envelopes, long content (pt-BR) · 390",
+        "Personal envelope, long content (pt-BR) · 390"
+      ]
+    },
+    "Friends": {
+      "route": "/friends",
+      "page": "Friends",
+      "synced": "2026-12-31",
+      "states": {
+        "Filled": [390, 768, 1440],
+        "Upcoming and paid open": [390, 768, 1440],
+        "No results": [390, 768, 1440],
+        "Empty": [390, 768, 1440],
+        "Request received": [390, 768, 1440],
+        "Request not answered": [390, 768, 1440],
+        "Loading": [390, 768, 1440],
+        "Long content (pt-BR)": [390, 768, 1440],
+        "Add friend": [390, 1440],
+        "Add friend, not found": [390, 1440],
+        "Remove friend": [390, 1440],
+        "Mark as paid": [390, 1440],
+        "Mark as paid, validation errors": [390, 1440],
+        "Mark as paid, server error": [390, 1440],
+        "Mark as received": [390, 1440],
+        "Add expense": [390, 1440],
+        "Decline shared expense": [390, 1440],
+        "Send again": [390, 1440],
+        "Send again, validation error": [390, 1440],
+        "Remove share": [390, 1440],
+        "Undo payment": [390, 1440],
+        "Undo payment, server error": [390, 1440]
+      }
+    },
+    "Profile": {
+      "route": "/profile",
+      "page": "Profile",
+      "synced": "2026-12-31",
+      "states": {
+        "Filled": [390, 768, 1440],
+        "Changing password": [390, 768, 1440],
+        "Passwords do not match": [390, 768, 1440],
+        "Preference not saved": [390, 768, 1440],
+        "Currency not changed": [390, 768, 1440],
+        "Google account only": [390, 768, 1440],
+        "Saved": [390, 768, 1440],
+        "Long content (pt-BR)": [390, 768, 1440],
+        "Delete account": [390, 1440],
+        "Delete account, wrong password": [390, 1440],
+        "Delete account, no password": [390, 1440]
+      },
+      "new": ["Preference not saved"]
+    },
+    "Sign in": {
+      "route": "/signin",
+      "page": "Sign in",
+      "synced": "2026-12-31",
+      "states": {
+        "Empty": [390, 768, 1440],
+        "Filled": [390, 768, 1440],
+        "Signing in": [390, 768, 1440],
+        "Wrong email or password": [390, 768, 1440],
+        "Google email already registered": [390, 768, 1440]
+      }
+    },
+    "Sign up": {
+      "route": "/signup",
+      "page": "Sign up",
+      "synced": "2026-12-31",
+      "states": {
+        "Empty": [390, 768, 1440],
+        "Password requirements": [390, 768, 1440],
+        "Creating account": [390, 768, 1440],
+        "Email already registered": [390, 768, 1440]
+      }
+    },
+    "Dashboard": {
+      "route": "/",
+      "page": "Dashboard",
+      "synced": "2026-12-31",
+      "states": {
+        "Empty": [390, 768, 1440]
+      }
+    },
+    "Not found": {
+      "route": "any address no page matches",
+      "page": "Not found",
+      "synced": "2026-12-31",
+      "states": {
+        "Default": [390, 768, 1440],
+        "In Portuguese": [390, 768, 1440]
+      },
+      "new": ["In Portuguese"]
+    },
+    "Error": {
+      "route": "any page that fails to render",
+      "page": "Error",
+      "synced": "2026-12-31",
+      "states": {
+        "Default": [390, 768, 1440],
+        "In Portuguese": [390, 768, 1440]
+      }
+    }
   }
 }

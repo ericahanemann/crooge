@@ -8,6 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
+  DialogFooter,
   DialogPrimaryButton,
   DialogSecondaryButton,
   DialogTitle,
@@ -211,21 +212,20 @@ function AddExpenseForm({ onClose }: { onClose: () => void }) {
 
       {submitError && <p className="text-xs text-destructive">{submitError}</p>}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        {/* biome-ignore lint/a11y/noLabelWithoutControl: Checkbox renders a native input under the hood */}
-        <label className="flex items-center gap-2 font-sans text-sm text-muted-foreground cursor-pointer">
-          <Checkbox checked={keepAdding} onCheckedChange={setKeepAdding} />
-          {t("dialogs.common.keepAdding")}
-        </label>
-        <div className="ml-auto flex gap-3">
-          <DialogSecondaryButton onClick={onClose}>
-            {t("dialogs.common.cancel")}
-          </DialogSecondaryButton>
-          <DialogPrimaryButton type="submit" disabled={submitting}>
-            {t("dialogs.common.add")}
-          </DialogPrimaryButton>
-        </div>
-      </div>
+      {/* biome-ignore lint/a11y/noLabelWithoutControl: Checkbox renders a native input under the hood */}
+      <label className="flex items-center gap-2 font-sans text-sm text-muted-foreground cursor-pointer">
+        <Checkbox checked={keepAdding} onCheckedChange={setKeepAdding} />
+        {t("dialogs.common.keepAdding")}
+      </label>
+
+      <DialogFooter>
+        <DialogSecondaryButton onClick={onClose}>
+          {t("dialogs.common.cancel")}
+        </DialogSecondaryButton>
+        <DialogPrimaryButton type="submit" disabled={submitting}>
+          {t("dialogs.common.add")}
+        </DialogPrimaryButton>
+      </DialogFooter>
     </form>
   );
 }

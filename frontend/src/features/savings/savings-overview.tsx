@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { BigAmount } from "@/components/big-amount";
 import { Disclosure } from "@/components/disclosure";
 import { getProfile } from "@/features/auth/queries";
 import { fmtCurrency } from "@/lib/format";
@@ -45,9 +46,10 @@ export async function SavingsOverview() {
           <h2 className="font-karantina text-2xl tracking-wide text-muted-foreground uppercase">
             {t("totalSaved")}
           </h2>
-          <p className="mt-1 font-sans text-5xl font-bold text-highlight">
-            {fmtCurrency(totals.total, currency)}
-          </p>
+          <BigAmount
+            amount={fmtCurrency(totals.total, currency)}
+            className="mt-1 text-highlight"
+          />
         </div>
         <TotalsBreakdown totals={totals} currency={currency} />
         {totals.available !== totals.total && (

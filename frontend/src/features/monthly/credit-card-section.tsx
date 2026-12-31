@@ -73,8 +73,13 @@ export async function CreditCardSection({ month }: CreditCardSectionProps) {
         </div>
         <div className="flex-1 flex flex-col md:justify-between">
           <div>
-            <div className="flex items-baseline justify-between gap-3 py-3">
-              <span className="flex items-center gap-2 font-sans text-sm text-muted-foreground uppercase">
+            {/* The amount drops to its own line only when it can't sit next to
+                the label at the label's narrowest (`flex-1` makes that the
+                width the wrap is decided on): a five-figure bill next to
+                "FATURA DO MÊS" and its badge used to run past the card's
+                padding on a phone. */}
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3 py-3">
+              <span className="flex flex-1 items-center gap-2 font-sans text-sm text-muted-foreground uppercase">
                 {t("monthBill")}
                 {bill && (
                   <span
@@ -89,7 +94,7 @@ export async function CreditCardSection({ month }: CreditCardSectionProps) {
                   </span>
                 )}
               </span>
-              <span className="font-sans text-3xl font-bold text-foreground">
+              <span className="ml-auto font-sans text-3xl font-bold text-foreground">
                 {fmtCurrency(bill?.amount ?? 0, profile.currency)}
               </span>
             </div>

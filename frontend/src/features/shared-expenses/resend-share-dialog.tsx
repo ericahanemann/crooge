@@ -2,10 +2,12 @@
 
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
+import { FieldError, fieldErrorProps } from "@/components/field-error";
 import { MoneyInput } from "@/components/money-input";
 import {
   Dialog,
   DialogContent,
+  DialogFooter,
   DialogPrimaryButton,
   DialogSecondaryButton,
   DialogTitle,
@@ -96,13 +98,18 @@ function ResendShareForm({
         </label>
         <MoneyInput
           id="resend-share-amount"
+          {...fieldErrorProps(
+            "resend-share-amount",
+            invalid ? tc("errorPositive") : null,
+          )}
           value={amount}
           onChange={(e) => setAmount(e.target.value)}
           currency={user?.currency ?? "BRL"}
         />
-        {invalid && (
-          <p className="text-xs text-destructive">{tc("errorPositive")}</p>
-        )}
+        <FieldError
+          fieldId="resend-share-amount"
+          error={invalid ? tc("errorPositive") : null}
+        />
       </div>
 
       {submitError && (
@@ -111,14 +118,14 @@ function ResendShareForm({
         </p>
       )}
 
-      <div className="flex justify-end gap-3">
+      <DialogFooter>
         <DialogSecondaryButton onClick={onClose}>
           {t("cancel")}
         </DialogSecondaryButton>
         <DialogPrimaryButton type="submit" disabled={submitting}>
           {t("resend")}
         </DialogPrimaryButton>
-      </div>
+      </DialogFooter>
     </form>
   );
 }

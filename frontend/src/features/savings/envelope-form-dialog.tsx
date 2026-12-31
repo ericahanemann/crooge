@@ -2,10 +2,12 @@
 
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
+import { fieldErrorProps } from "@/components/field-error";
 import { MoneyInput } from "@/components/money-input";
 import {
   Dialog,
   DialogContent,
+  DialogFooter,
   DialogPrimaryButton,
   DialogSecondaryButton,
   DialogTitle,
@@ -228,6 +230,7 @@ function EnvelopeForm({
           >
             <Input
               id="envelope-name"
+              {...fieldErrorProps("envelope-name", errors.name)}
               maxLength={MAX_LABEL_LENGTH}
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -246,6 +249,10 @@ function EnvelopeForm({
               >
                 <MoneyInput
                   id="envelope-starting-amount"
+                  {...fieldErrorProps(
+                    "envelope-starting-amount",
+                    errors.startingAmount,
+                  )}
                   value={startingAmount}
                   onChange={(e) => setStartingAmount(e.target.value)}
                   currency={currency}
@@ -258,6 +265,10 @@ function EnvelopeForm({
               >
                 <Input
                   id="envelope-starting-date"
+                  {...fieldErrorProps(
+                    "envelope-starting-date",
+                    errors.startingDate,
+                  )}
                   type="date"
                   value={startingDate}
                   onChange={(e) => setStartingDate(e.target.value)}
@@ -280,6 +291,10 @@ function EnvelopeForm({
               >
                 <MoneyInput
                   id="envelope-goal-amount"
+                  {...fieldErrorProps(
+                    "envelope-goal-amount",
+                    errors.goalAmount,
+                  )}
                   value={goalAmount}
                   onChange={(e) => setGoalAmount(e.target.value)}
                   currency={currency}
@@ -324,6 +339,10 @@ function EnvelopeForm({
                     >
                       <Input
                         id="envelope-cdi-percent"
+                        {...fieldErrorProps(
+                          "envelope-cdi-percent",
+                          errors.cdiPercent,
+                        )}
                         inputMode="decimal"
                         value={cdiPercent}
                         onChange={(e) => setCdiPercent(e.target.value)}
@@ -382,14 +401,14 @@ function EnvelopeForm({
         </p>
       )}
 
-      <div className="flex justify-end gap-3">
+      <DialogFooter>
         <DialogSecondaryButton onClick={onClose}>
           {tc("cancel")}
         </DialogSecondaryButton>
         <DialogPrimaryButton type="submit" disabled={submitting}>
           {envelope ? tc("save") : t(invite ? "form.join" : "form.create")}
         </DialogPrimaryButton>
-      </div>
+      </DialogFooter>
     </form>
   );
 }

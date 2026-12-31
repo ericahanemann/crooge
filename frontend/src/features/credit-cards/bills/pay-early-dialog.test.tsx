@@ -51,6 +51,18 @@ describe("PayEarlyDialog", () => {
     vi.mocked(payCreditCardBillAction).mockResolvedValue({ ok: true });
   });
 
+  it("says there's nothing to anticipate when the card has no future bills", async () => {
+    const user = userEvent.setup();
+    render(<PayEarlyDialog cardId="card-1" futureBills={[]} />);
+    await user.click(screen.getByRole("button", { name: /anticipate/i }));
+
+    expect(
+      screen.getByText(/no next statements to anticipate yet/i),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("SELECT STATEMENTS")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("AMOUNT")).not.toBeInTheDocument();
+  });
+
   it("renders a row per future bill with its formatted month and amount", async () => {
     await openDialog();
 

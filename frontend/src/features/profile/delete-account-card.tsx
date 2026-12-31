@@ -26,6 +26,7 @@ export function DeleteAccountCard() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [password, setPassword] = useState("");
+  const [wrongPassword, setWrongPassword] = useState(false);
 
   if (!user) return null;
   const hasPassword = user.hasPassword;
@@ -52,19 +53,24 @@ export function DeleteAccountCard() {
         open={open}
         onOpenChange={(next) => {
           setOpen(next);
-          if (!next) setPassword("");
+          if (!next) {
+            setPassword("");
+            setWrongPassword(false);
+          }
         }}
         title={t("confirmTitle")}
         description={t("confirmDescription")}
         confirmLabel={t("deleteButton")}
         cancelLabel={tc("cancel")}
         onConfirm={async () => {
+          setWrongPassword(false);
           try {
             await deleteAccount(hasPassword ? password : undefined);
             router.push("/signin");
             return { ok: true };
           } catch (err) {
             if (err instanceof ApiError && err.status === 401) {
+              setWrongPassword(true);
               return { ok: false, message: t("errorIncorrectPassword") };
             }
             return { ok: false, message: tc("errorGeneric") };
@@ -81,6 +87,7 @@ export function DeleteAccountCard() {
             </Label>
             <Input
               id="delete-account-password"
+              aria-invalid={wrongPassword || undefined}
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}

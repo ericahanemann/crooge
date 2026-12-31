@@ -7,6 +7,16 @@ async function authHeader(userId: string) {
   return { authorization: `Bearer ${app.jwt.sign({ sub: userId })}` };
 }
 
+interface ListedCategory {
+  kind: string;
+  label: string;
+  isSystem: boolean;
+}
+
+/** Without the ones the backend keeps for itself, which every user has. */
+const ownLabels = (categories: ListedCategory[]) =>
+  categories.filter((c) => !c.isSystem).map((c) => c.label);
+
 describe("categories routes", () => {
   beforeAll(async () => {
     await app.ready();
@@ -392,9 +402,33 @@ describe("categories routes", () => {
       });
 
       expect(response.statusCode).toBe(200);
-      const body = response.json();
-      expect(body).toHaveLength(1);
-      expect(body[0].label).toBe("Mine");
+      expect(ownLabels(response.json())).toEqual(["Mine"]);
+    });
+
+    it("includes the backend-managed categories before anything has used them", async () => {
+      const user = await createTestUser();
+      const list = async () =>
+        app.inject({
+          method: "GET",
+          url: "/api/v1/categories",
+          headers: await authHeader(user.id),
+        });
+
+      // At once, as two sections of the first page do.
+      const responses = await Promise.all([list(), list()]);
+      for (const response of [...responses, await list()]) {
+        expect(response.statusCode).toBe(200);
+        expect(
+          (response.json() as ListedCategory[])
+            .filter((c) => c.isSystem)
+            .map((c) => c.label)
+            .sort(),
+        ).toEqual([
+          "Credit Card Bill",
+          "Savings Envelope",
+          "Shared Expense Repayment",
+        ]);
+      }
     });
 
     it("filters by kind", async () => {
@@ -409,9 +443,9 @@ describe("categories routes", () => {
       });
 
       expect(response.statusCode).toBe(200);
-      const body = response.json();
-      expect(body).toHaveLength(1);
-      expect(body[0].label).toBe("Salary");
+      const body = response.json() as ListedCategory[];
+      expect(ownLabels(body)).toEqual(["Salary"]);
+      expect(body.every((c) => c.kind === "income")).toBe(true);
     });
   });
 });

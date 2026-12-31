@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { BigAmount } from "@/components/big-amount";
 import { getProfile } from "@/features/auth/queries";
 import { fmtCurrency } from "@/lib/format";
 import type { CreditCardBill } from "@/lib/types";
@@ -28,9 +29,10 @@ export async function NextBillsCard({
         <p className="font-karantina text-2xl tracking-wide text-muted-foreground uppercase">
           {t("nextStatements")}
         </p>
-        <p className="font-sans text-5xl font-bold text-foreground mt-1">
-          {fmtCurrency(futureTotal, profile.currency)}
-        </p>
+        <BigAmount
+          amount={fmtCurrency(futureTotal, profile.currency)}
+          className="mt-1"
+        />
       </div>
       <div className="h-px bg-border" />
       <div className="flex items-baseline justify-between">

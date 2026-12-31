@@ -198,13 +198,11 @@ describe("envelopes routes", () => {
 
       const page = (await request("GET", "/transactions?month=2026-03")).json();
       expect(page.categories).toHaveLength(1);
-      const categories = (await request("GET", "/categories")).json();
-      expect(categories).toEqual([
-        expect.objectContaining({
-          id: page.categories[0],
-          label: "Savings Envelope",
-          isSystem: true,
-        }),
+      const categories: { label: string }[] = (
+        await request("GET", "/categories")
+      ).json();
+      expect(categories.filter((c) => c.label === "Savings Envelope")).toEqual([
+        expect.objectContaining({ id: page.categories[0], isSystem: true }),
       ]);
     });
 

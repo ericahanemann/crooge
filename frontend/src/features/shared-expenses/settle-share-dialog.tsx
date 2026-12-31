@@ -2,9 +2,11 @@
 
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
+import { FieldError, fieldErrorProps } from "@/components/field-error";
 import {
   Dialog,
   DialogContent,
+  DialogFooter,
   DialogPrimaryButton,
   DialogSecondaryButton,
   DialogTitle,
@@ -154,13 +156,12 @@ function SettleShareForm({
           </label>
           <Input
             id="settle-share-date"
+            {...fieldErrorProps("settle-share-date", errors.date)}
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
           />
-          {errors.date && (
-            <p className="text-xs text-destructive">{errors.date}</p>
-          )}
+          <FieldError fieldId="settle-share-date" error={errors.date} />
         </div>
 
         {needsCategory && (
@@ -171,10 +172,15 @@ function SettleShareForm({
             >
               {t("category")}
             </label>
-            <CategorySelect id="settle-share-category" {...picker} />
-            {errors.category && (
-              <p className="text-xs text-destructive">{errors.category}</p>
-            )}
+            <CategorySelect
+              id="settle-share-category"
+              {...fieldErrorProps("settle-share-category", errors.category)}
+              {...picker}
+            />
+            <FieldError
+              fieldId="settle-share-category"
+              error={errors.category}
+            />
           </div>
         )}
       </div>
@@ -185,14 +191,14 @@ function SettleShareForm({
         </p>
       )}
 
-      <div className="flex justify-end gap-3">
+      <DialogFooter>
         <DialogSecondaryButton onClick={onClose}>
           {t("cancel")}
         </DialogSecondaryButton>
         <DialogPrimaryButton type="submit" disabled={submitting}>
           {t("confirm")}
         </DialogPrimaryButton>
-      </div>
+      </DialogFooter>
     </form>
   );
 }

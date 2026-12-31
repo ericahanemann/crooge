@@ -24,8 +24,10 @@ interface NavGroupProps {
 /**
  * expandable sidebar nav item with sub-links
  *
- * expanded state is local — active state instead comes from the route,
- * so the group is highlighted whenever any of its `links` matches the current path
+ * active state comes from the route: the group is highlighted whenever any of
+ * its `links` matches the current path. It opens on its own pages, so the menu
+ * shows which one this is, and closes on leaving them; in between, the user
+ * can still open and close it
  *
  * when the sidebar is collapsed to icon-only, renders as a plain link
  * straight to the first sub-link with a tooltip showing the group label.
@@ -34,7 +36,14 @@ export function NavGroup({ icon, label, links }: NavGroupProps) {
   const pathname = usePathname();
   const { collapsed } = useSidebar();
   const isActive = links.some((link) => pathname === link.href);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(isActive);
+  // The sidebar stays mounted between pages. Adjusted during render rather
+  // than in an effect, so there's no extra render showing the old state.
+  const [wasActive, setWasActive] = useState(isActive);
+  if (isActive !== wasActive) {
+    setWasActive(isActive);
+    setOpen(isActive);
+  }
 
   if (collapsed) {
     return (
@@ -61,6 +70,7 @@ export function NavGroup({ icon, label, links }: NavGroupProps) {
     <div>
       <button
         type="button"
+        aria-expanded={open}
         onClick={() => setOpen((p) => !p)}
         className={cn(
           "flex w-full items-center gap-3 px-3 py-2 rounded-md font-karantina text-2xl tracking-wide uppercase transition-colors",

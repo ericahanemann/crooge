@@ -4,10 +4,12 @@ import { CreditCard, Wallet } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
+import { FieldError, fieldErrorProps } from "@/components/field-error";
 import { MoneyInput } from "@/components/money-input";
 import {
   Dialog,
   DialogContent,
+  DialogFooter,
   DialogPrimaryButton,
   DialogSecondaryButton,
   DialogTitle,
@@ -271,13 +273,15 @@ function EditTransactionForm({
           </label>
           <Input
             id="edit-tx-description"
+            {...fieldErrorProps("edit-tx-description", errors.description)}
             maxLength={MAX_DESCRIPTION_LENGTH}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
           />
-          {errors.description && (
-            <p className="text-xs text-destructive">{errors.description}</p>
-          )}
+          <FieldError
+            fieldId="edit-tx-description"
+            error={errors.description}
+          />
         </div>
 
         {!isSeries && (
@@ -291,13 +295,12 @@ function EditTransactionForm({
               </label>
               <MoneyInput
                 id="edit-tx-amount"
+                {...fieldErrorProps("edit-tx-amount", errors.amount)}
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 currency={currency}
               />
-              {errors.amount && (
-                <p className="text-xs text-destructive">{errors.amount}</p>
-              )}
+              <FieldError fieldId="edit-tx-amount" error={errors.amount} />
             </div>
 
             <div className="flex flex-col gap-1.5">
@@ -309,13 +312,12 @@ function EditTransactionForm({
               </label>
               <Input
                 id="edit-tx-date"
+                {...fieldErrorProps("edit-tx-date", errors.date)}
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
               />
-              {errors.date && (
-                <p className="text-xs text-destructive">{errors.date}</p>
-              )}
+              <FieldError fieldId="edit-tx-date" error={errors.date} />
             </div>
           </div>
         )}
@@ -327,10 +329,12 @@ function EditTransactionForm({
           >
             {t("dialogs.common.category")}
           </label>
-          <CategorySelect id="edit-tx-category" {...category} />
-          {errors.category && (
-            <p className="text-xs text-destructive">{errors.category}</p>
-          )}
+          <CategorySelect
+            id="edit-tx-category"
+            {...fieldErrorProps("edit-tx-category", errors.category)}
+            {...category}
+          />
+          <FieldError fieldId="edit-tx-category" error={errors.category} />
         </div>
 
         {canShare && (
@@ -348,14 +352,14 @@ function EditTransactionForm({
 
       {submitError && <p className="text-xs text-destructive">{submitError}</p>}
 
-      <div className="flex justify-end gap-3">
+      <DialogFooter>
         <DialogSecondaryButton onClick={onClose}>
           {t("dialogs.common.cancel")}
         </DialogSecondaryButton>
         <DialogPrimaryButton type="submit" disabled={submitting}>
           {t("dialogs.common.save")}
         </DialogPrimaryButton>
-      </div>
+      </DialogFooter>
     </form>
   );
 }

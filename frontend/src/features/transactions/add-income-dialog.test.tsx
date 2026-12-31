@@ -74,6 +74,15 @@ describe("AddIncomeDialog", () => {
     expect(await screen.findAllByText("Required")).toHaveLength(2); // description + category
     expect(screen.getByText("Must be a positive number")).toBeInTheDocument();
     expect(createTransactionAction).not.toHaveBeenCalled();
+
+    // Which ones, for someone who can't see the messages under them.
+    const amount = screen.getByLabelText("AMOUNT");
+    expect(amount).toBeInvalid();
+    expect(amount).toHaveAccessibleDescription("Must be a positive number");
+    const category = screen.getByRole("combobox", { name: "CATEGORY" });
+    expect(category).toBeInvalid();
+    expect(category).toHaveAccessibleDescription("Required");
+    expect(screen.getByLabelText("DATE")).toBeValid();
   });
 
   it("rejects a zero or negative amount", async () => {

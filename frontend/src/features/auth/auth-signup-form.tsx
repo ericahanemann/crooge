@@ -2,6 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
+import { FieldError, fieldErrorProps } from "@/components/field-error";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { resolveStarterCategories } from "@/features/categories/categories";
@@ -29,15 +30,22 @@ export function AuthSignupForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [passwordFocused, setPasswordFocused] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{
+    message: string;
+    /** The id of the field it's about, if it's about one. */
+    field?: string;
+  } | null>(null);
   const [submitting, startSubmitting] = useTransition();
+
+  const errorProps = (field: string) =>
+    fieldErrorProps(field, error?.field === field ? error.message : null);
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
 
     if (!isPasswordValid(password)) {
-      setError(t("errorWeakPassword"));
+      setError({ message: t("errorWeakPassword"), field: "password" });
       return;
     }
 
@@ -47,11 +55,11 @@ export function AuthSignupForm() {
         router.push("/");
       } catch (err) {
         if (err instanceof ApiError && err.status === 409) {
-          setError(t("errorEmailTaken"));
+          setError({ message: t("errorEmailTaken"), field: "email" });
         } else if (err instanceof ApiError && err.issues?.password) {
-          setError(t("errorWeakPassword"));
+          setError({ message: t("errorWeakPassword"), field: "password" });
         } else {
-          setError(t("errorGeneric"));
+          setError({ message: t("errorGeneric") });
         }
       }
     });
@@ -76,11 +84,12 @@ export function AuthSignupForm() {
           router.push("/");
         }
       } catch (err) {
-        setError(
-          err instanceof ApiError && err.status === 409
-            ? t("errorGoogleAccountExists")
-            : t("errorGeneric"),
-        );
+        setError({
+          message:
+            err instanceof ApiError && err.status === 409
+              ? t("errorGoogleAccountExists")
+              : t("errorGeneric"),
+        });
       }
     });
   }
@@ -120,6 +129,7 @@ export function AuthSignupForm() {
           </Label>
           <Input
             id="email"
+            {...errorProps("email")}
             type="email"
             placeholder={t("emailPlaceholder")}
             value={email}
@@ -139,6 +149,7 @@ export function AuthSignupForm() {
           </Label>
           <Input
             id="password"
+            {...errorProps("password")}
             type="password"
             placeholder={t("passwordPlaceholder")}
             value={password}
@@ -156,7 +167,7 @@ export function AuthSignupForm() {
           />
         </div>
 
-        {error && <p className="text-xs text-destructive">{error}</p>}
+        <FieldError fieldId={error?.field ?? "signup"} error={error?.message} />
 
         <button
           type="submit"
