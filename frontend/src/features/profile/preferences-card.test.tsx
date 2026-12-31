@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { describe, expect, it, vi } from "vitest";
@@ -81,6 +81,40 @@ describe("PreferencesCard", () => {
     const group = screen.getByRole("group", { name: "THEME" });
     expect(group).toContainElement(
       screen.getByRole("button", { name: "DARK" }),
+    );
+  });
+
+  it("says a preference wasn't saved and puts the page back as it was", async () => {
+    const user = userEvent.setup();
+    updateProfile.mockRejectedValue(new Error("offline"));
+    document.documentElement.classList.add("dark");
+    render(<PreferencesCard />);
+
+    await user.click(screen.getByRole("button", { name: "LIGHT" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Something went wrong. Please try again.",
+    );
+    expect(document.documentElement).toHaveClass("dark");
+  });
+
+  it("clears the error once the next change is saved", async () => {
+    const user = userEvent.setup();
+    updateProfile.mockRejectedValueOnce(new Error("offline"));
+    updateProfile.mockResolvedValue(undefined);
+    render(<PreferencesCard />);
+    const goal = screen.getByRole("spinbutton", { name: "SAVINGS GOAL (%)" });
+
+    await user.clear(goal);
+    await user.type(goal, "20");
+    await user.tab();
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+
+    await user.clear(goal);
+    await user.type(goal, "25");
+    await user.tab();
+    await waitFor(() =>
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument(),
     );
   });
 
