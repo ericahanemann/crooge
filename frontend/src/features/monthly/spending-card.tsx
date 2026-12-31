@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { BigAmount } from "@/components/big-amount";
 import { AddExpenseDialog } from "@/features/transactions/add-expense-dialog";
 import { fmtCurrency } from "@/lib/format";
 import type { MonthlySummary } from "@/lib/types";
@@ -43,9 +44,10 @@ export async function SpendingCard({
         <p className="font-karantina text-2xl tracking-wide text-muted-foreground uppercase">
           {t("spentThisMonth")}
         </p>
-        <p className="font-sans text-5xl font-bold text-foreground mt-1">
-          {fmtCurrency(summary.spent, currency)}
-        </p>
+        <BigAmount
+          amount={fmtCurrency(summary.spent, currency)}
+          className="mt-1"
+        />
       </div>
       <div className="h-px bg-border" />
       <div className="flex items-baseline justify-between">

@@ -1,5 +1,6 @@
 import { ArrowLeft } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { BigAmount } from "@/components/big-amount";
 import { getProfile } from "@/features/auth/queries";
 import { Link } from "@/i18n/navigation";
 import { fmtCurrency } from "@/lib/format";
@@ -64,9 +65,10 @@ export async function EnvelopeDetails({
       {shared ? (
         <>
           <div className="font-sans">
-            <p className="text-5xl font-bold text-highlight">
-              {fmtCurrency(shared.total, currency)}
-            </p>
+            <BigAmount
+              amount={fmtCurrency(shared.total, currency)}
+              className="text-highlight"
+            />
             <p className="mt-1 text-sm text-muted-foreground">
               {t("share.together")}
             </p>

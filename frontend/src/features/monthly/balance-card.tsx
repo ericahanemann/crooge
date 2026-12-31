@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { BigAmount } from "@/components/big-amount";
 import { AddIncomeDialog } from "@/features/transactions/add-income-dialog";
 import { Link } from "@/i18n/navigation";
 import { fmtCurrency } from "@/lib/format";
@@ -32,10 +33,10 @@ export async function BalanceCard({
         <p className="font-karantina text-2xl tracking-wide text-muted-foreground uppercase">
           {t("balance")}
         </p>
-        <p className="font-sans text-5xl font-bold text-highlight mt-1">
-          {balance < 0 ? "-" : ""}
-          {fmtCurrency(balance, currency)}
-        </p>
+        <BigAmount
+          amount={`${balance < 0 ? "-" : ""}${fmtCurrency(balance, currency)}`}
+          className="mt-1 text-highlight"
+        />
       </div>
       <div className="h-px bg-border" />
       <div>
