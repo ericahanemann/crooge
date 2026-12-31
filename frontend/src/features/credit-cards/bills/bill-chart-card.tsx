@@ -46,7 +46,9 @@ export async function BillChartCard({
 
   return (
     <div className="bg-card border border-border rounded-xl p-5">
-      <div className="flex items-center justify-between mb-4">
+      {/* Wraps, so that on a narrow phone the button goes below a long month
+          ("NOVEMBRO DE 2027") rather than touching it or cutting its year. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 mb-4">
         <h2 className="font-karantina text-2xl tracking-wide text-foreground uppercase">
           {formattedMonth}
         </h2>
