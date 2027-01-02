@@ -34,6 +34,8 @@ interface EnvelopeFormDialogProps {
   envelope?: Envelope;
   /** To join a shared one: asks for the user's own part, and what they'd be showing the others. */
   invite?: EnvelopeInvite;
+  /** To create the emergency one: starts with a name, and a goal when there's one to suggest. */
+  emergency?: { suggestedGoal?: number };
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
@@ -41,21 +43,26 @@ interface EnvelopeFormDialogProps {
 export function EnvelopeFormDialog({
   envelope,
   invite,
+  emergency,
   open,
   onOpenChange,
 }: EnvelopeFormDialogProps) {
   const t = useTranslations("savings.form");
+  const title = envelope
+    ? "editTitle"
+    : emergency
+      ? "emergencyTitle"
+      : "createTitle";
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogTitle>
-          {invite
-            ? t("joinTitle", { name: invite.name })
-            : t(envelope ? "editTitle" : "createTitle")}
+          {invite ? t("joinTitle", { name: invite.name }) : t(title)}
         </DialogTitle>
         <EnvelopeForm
           envelope={envelope}
           invite={invite}
+          emergency={emergency}
           onClose={() => onOpenChange(false)}
         />
       </DialogContent>
@@ -82,10 +89,9 @@ function optionalAmount(value: string): number | undefined {
 function EnvelopeForm({
   envelope,
   invite,
+  emergency,
   onClose,
-}: {
-  envelope?: Envelope;
-  invite?: EnvelopeInvite;
+}: Omit<EnvelopeFormDialogProps, "open" | "onOpenChange"> & {
   onClose: () => void;
 }) {
   const t = useTranslations("savings");
@@ -97,11 +103,14 @@ function EnvelopeForm({
   // A shared one's name and goal are everyone's, and up to its manager.
   const ownsName = !invite && (envelope?.shared?.isManager ?? true);
 
-  const [name, setName] = useState(envelope?.name ?? "");
+  const [name, setName] = useState(
+    envelope?.name ?? (emergency ? t("emergency.label") : ""),
+  );
   const [startingAmount, setStartingAmount] = useState("");
   const [startingDate, setStartingDate] = useState(todayISO);
+  const suggestedGoal = emergency?.suggestedGoal?.toFixed(2);
   const [goalAmount, setGoalAmount] = useState(
-    envelope?.goal?.amount.toFixed(2) ?? "",
+    envelope?.goal?.amount.toFixed(2) ?? suggestedGoal ?? "",
   );
   const [goalDate, setGoalDate] = useState(envelope?.goal?.date ?? "");
   // Following the CDI is what most savings do, so it's where a new one starts.
@@ -199,7 +208,12 @@ function EnvelopeForm({
               yield: newYield ?? null,
               availableFrom: newAvailableFrom ?? null,
             })
-          : createEnvelopeAction({ name, goal: newGoal, ...newPart }),
+          : createEnvelopeAction({
+              name,
+              goal: newGoal,
+              ...newPart,
+              ...(emergency && { emergency: true }),
+            }),
         FAILED_REQUEST,
       );
       // In one transition, so the dialog closes once the page is up to date.
@@ -310,7 +324,11 @@ function EnvelopeForm({
               </FormField>
             </div>
             <p className="font-sans text-xs text-muted-foreground">
-              {t("form.goalHint")}
+              {t(
+                suggestedGoal && goalAmount === suggestedGoal
+                  ? "form.emergencyGoalHint"
+                  : "form.goalHint",
+              )}
             </p>
           </div>
         )}

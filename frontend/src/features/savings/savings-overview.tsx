@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import type { ReactNode } from "react";
 import { BigAmount } from "@/components/big-amount";
 import { Disclosure } from "@/components/disclosure";
 import { getProfile } from "@/features/auth/queries";
@@ -8,6 +9,7 @@ import { EnvelopeCard } from "./envelope-card";
 import { EnvelopeGrid } from "./envelope-grid";
 import { EnvelopeInvitesCard } from "./envelope-invites-card";
 import { InfoLine } from "./info-line";
+import { NewEmergencyEnvelope } from "./new-emergency-envelope";
 import { NewEnvelopeButton } from "./new-envelope-button";
 import { getEnvelopeInvites, getEnvelopes } from "./queries";
 import { SavingsChart } from "./savings-chart";
@@ -15,17 +17,25 @@ import { TotalsBreakdown } from "./totals-breakdown";
 
 /** The savings page's first view: everything the user has put away, then each envelope. */
 export async function SavingsOverview() {
-  const [t, { envelopes, months, ...totals }, invites, { currency }] =
-    await Promise.all([
-      getTranslations("savings"),
-      getEnvelopes(),
-      getEnvelopeInvites(),
-      getProfile(),
-    ]);
+  const [
+    t,
+    { envelopes, months, suggestedEmergencyGoal, ...totals },
+    invites,
+    { currency },
+  ] = await Promise.all([
+    getTranslations("savings"),
+    getEnvelopes(),
+    getEnvelopeInvites(),
+    getProfile(),
+  ]);
   const open = envelopes.filter((envelope) => !envelope.archived);
   const archived = envelopes.filter((envelope) => envelope.archived);
 
-  const grid = (items: Envelope[]) => (
+  const newEmergency = !envelopes.some((envelope) => envelope.emergency) && (
+    <NewEmergencyEnvelope suggestedGoal={suggestedEmergencyGoal} />
+  );
+
+  const grid = (items: Envelope[], last?: ReactNode) => (
     <EnvelopeGrid>
       {items.map((envelope) => (
         <EnvelopeCard
@@ -34,6 +44,7 @@ export async function SavingsOverview() {
           currency={currency}
         />
       ))}
+      {last}
     </EnvelopeGrid>
   );
 
@@ -70,16 +81,19 @@ export async function SavingsOverview() {
       <SavingsChart months={months} currency={currency} />
 
       {open.length > 0 ? (
-        grid(open)
+        grid(open, newEmergency)
       ) : (
-        <div className="py-8 text-center">
-          <p className="font-karantina text-2xl tracking-wide text-muted-foreground uppercase">
-            {t("empty")}
-          </p>
-          <p className="mt-1 font-sans text-sm text-muted-foreground">
-            {t("emptyHint")}
-          </p>
-        </div>
+        <>
+          <div className="py-8 text-center">
+            <p className="font-karantina text-2xl tracking-wide text-muted-foreground uppercase">
+              {t("empty")}
+            </p>
+            <p className="mt-1 font-sans text-sm text-muted-foreground">
+              {t("emptyHint")}
+            </p>
+          </div>
+          <EnvelopeGrid>{newEmergency}</EnvelopeGrid>
+        </>
       )}
 
       {archived.length > 0 && (

@@ -100,3 +100,36 @@ test("an envelope that follows the CDI grows by itself, and pays its tax on the 
     "R$1.000,00",
   );
 });
+
+test("the emergency fund is created from its own card, and can move to another envelope", async ({
+  page,
+}) => {
+  await signUpAndLand(page);
+
+  await page.goto("/savings");
+  const create = page.getByRole("button", { name: "+ EMERGENCY FUND" });
+  await create.click();
+  await expect(page.getByLabel("NAME")).toHaveValue("Emergency fund");
+  await page.getByRole("button", { name: "CREATE" }).click();
+  await expect(page.getByRole("img", { name: "Emergency fund" })).toBeVisible();
+  await expect(create).toBeHidden();
+
+  await page.getByRole("button", { name: "+ NEW ENVELOPE" }).click();
+  await page.getByLabel("NAME").fill("Trip");
+  await page.getByRole("button", { name: "CREATE" }).click();
+  await page.getByRole("link", { name: "Trip" }).click();
+  const mark = page.getByRole("button", { name: "Use as emergency fund" });
+  await expect(mark).toHaveAttribute("aria-pressed", "false");
+  await mark.click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "CHANGE" })
+    .click();
+  await expect(mark).toHaveAttribute("aria-pressed", "true");
+
+  // Nothing is lost by turning it off, so it doesn't ask.
+  await mark.click();
+  await expect(mark).toHaveAttribute("aria-pressed", "false");
+  await page.getByRole("link", { name: "ALL ENVELOPES" }).click();
+  await expect(create).toBeVisible();
+});

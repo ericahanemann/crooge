@@ -29,6 +29,7 @@ const envelope: EnvelopeDetail = {
   available: 100,
   taxed: 0,
   archived: false,
+  emergency: false,
   entries: { items: [], total: 0 },
   withdrawable: [{ net: 100, tax: 0 }],
 };
@@ -248,6 +249,70 @@ describe("EnvelopeMenu", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(actions.deleteEnvelopeAction).mockResolvedValue({ ok: true });
+    vi.mocked(actions.updateEnvelopeAction).mockResolvedValue({ ok: true });
+  });
+
+  const emergency = () =>
+    screen.getByRole("button", { name: "Use as emergency fund" });
+
+  it("becomes the emergency one in one tap, and stops in another", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<EnvelopeMenu envelope={envelope} />);
+    expect(emergency()).toHaveAttribute("aria-pressed", "false");
+
+    await user.click(emergency());
+    expect(actions.updateEnvelopeAction).toHaveBeenCalledWith("env-1", {
+      emergency: true,
+    });
+    await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(1));
+
+    rerender(<EnvelopeMenu envelope={{ ...envelope, emergency: true }} />);
+    expect(emergency()).toHaveAttribute("aria-pressed", "true");
+    await user.click(emergency());
+    expect(actions.updateEnvelopeAction).toHaveBeenLastCalledWith("env-1", {
+      emergency: false,
+    });
+    await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(2));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("asks before taking the place of another emergency one", async () => {
+    const user = userEvent.setup();
+    render(<EnvelopeMenu envelope={{ ...envelope, otherEmergency: "Fund" }} />);
+
+    await user.click(emergency());
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveTextContent(
+      "The dashboard will count Trip instead of Fund.",
+    );
+    expect(actions.updateEnvelopeAction).not.toHaveBeenCalled();
+    await user.click(within(dialog).getByRole("button", { name: "CHANGE" }));
+
+    expect(actions.updateEnvelopeAction).toHaveBeenCalledWith("env-1", {
+      emergency: true,
+    });
+    await waitFor(() => expect(router.refresh).toHaveBeenCalled());
+  });
+
+  it("says so when the emergency one couldn't be changed", async () => {
+    vi.mocked(actions.updateEnvelopeAction).mockResolvedValue({
+      ok: false,
+      code: "envelope_archived",
+    });
+    const user = userEvent.setup();
+    render(<EnvelopeMenu envelope={envelope} />);
+
+    await user.click(emergency());
+
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(router.refresh).not.toHaveBeenCalled();
+  });
+
+  it("can't make an archived one the emergency one", () => {
+    render(<EnvelopeMenu envelope={{ ...empty, archived: true }} />);
+    expect(
+      screen.queryByRole("button", { name: "Use as emergency fund" }),
+    ).not.toBeInTheDocument();
   });
 
   it("offers archiving only while empty", () => {

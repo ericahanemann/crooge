@@ -33,6 +33,7 @@ function renderCard(overrides: Partial<EnvelopeDetail> = {}) {
         available: 66,
         taxed: 0,
         archived: false,
+        emergency: false,
         entries: { items: entries, total: entries.length },
         withdrawable: [],
         ...overrides,

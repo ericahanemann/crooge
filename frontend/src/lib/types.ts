@@ -270,6 +270,8 @@ export interface Envelope extends EnvelopeTotals {
   availableFrom?: string;
   /** Always empty, and closed to changes until reopened. */
   archived: boolean;
+  /** Whether it's the one the user keeps for emergencies. At most one is. */
+  emergency: boolean;
   /** Only while it's shared. Everything outside it is about the user's own part, except the name and goal, which are everyone's. */
   shared?: SharedEnvelope;
 }
@@ -314,6 +316,8 @@ export interface EnvelopesOverview extends EnvelopeTotals {
   envelopes: Envelope[];
   /** The total at the end of each of the last 12 months, oldest first. The last one is the current month, so far. */
   months: { month: string; total: number }[];
+  /** 6 months of what the user usually spends. Only without an emergency envelope, and with enough history. */
+  suggestedEmergencyGoal?: number;
 }
 
 export type EnvelopeEntryKind =
@@ -343,6 +347,8 @@ export interface EnvelopeDetail extends Envelope {
   entries: { items: EnvelopeEntry[]; total: number };
   /** Every deposit still there, in the order they leave: what would be received for it today, and the tax on top. */
   withdrawable: { net: number; tax: number }[];
+  /** The name of the user's emergency envelope, when it's another one. */
+  otherEmergency?: string;
 }
 
 /** Every field optional — a caller sends only what changed. */

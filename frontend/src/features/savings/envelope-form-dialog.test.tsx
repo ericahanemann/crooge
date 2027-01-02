@@ -25,9 +25,16 @@ const envelope: Envelope = {
   taxed: 0,
   goal: { amount: 1000, date: "2027-10-01" },
   archived: false,
+  emergency: false,
 };
 
-function open(props: { envelope?: Envelope; invite?: EnvelopeInvite } = {}) {
+function open(
+  props: {
+    envelope?: Envelope;
+    invite?: EnvelopeInvite;
+    emergency?: { suggestedGoal?: number };
+  } = {},
+) {
   const onOpenChange = vi.fn();
   render(<EnvelopeFormDialog open onOpenChange={onOpenChange} {...props} />);
   return { user: userEvent.setup(), onOpenChange };
@@ -60,6 +67,41 @@ describe("EnvelopeFormDialog", () => {
     });
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
     expect(router.refresh).toHaveBeenCalled();
+  });
+
+  it("starts the emergency one with a name and the suggested goal, which can be changed", async () => {
+    const { user } = open({ emergency: { suggestedGoal: 9003 } });
+
+    expect(
+      screen.getByRole("dialog", { name: "NEW EMERGENCY FUND" }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("NAME")).toHaveValue("Emergency fund");
+    const goal = screen.getByLabelText("GOAL");
+    expect(goal).toHaveValue("9003.00");
+    const hint = "6 months of your typical spending.";
+    expect(screen.getByText(hint)).toBeInTheDocument();
+
+    // No longer what was suggested.
+    await user.clear(goal);
+    await user.type(goal, "12000");
+    expect(screen.queryByText(hint)).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "CREATE" }));
+
+    expect(actions.createEnvelopeAction).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: "Emergency fund",
+        goal: { amount: 12000 },
+        emergency: true,
+      }),
+    );
+  });
+
+  it("leaves the emergency one's goal empty without enough history to suggest one", () => {
+    open({ emergency: {} });
+
+    expect(screen.getByLabelText("NAME")).toHaveValue("Emergency fund");
+    expect(screen.getByLabelText("GOAL")).toHaveValue("");
+    expect(screen.getByText(/How much you want to save/)).toBeInTheDocument();
   });
 
   it("sends what was already saved and the goal, reading a decimal comma", async () => {
