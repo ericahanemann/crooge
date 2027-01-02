@@ -57,6 +57,7 @@ export async function getEnvelope(app: FastifyInstance) {
       const { ledgers, cdi } = await loadLedgers(envelopesInView([envelope]));
       const ledger = ledgerOf(ledgers, envelope);
       const { sharedEnvelope } = envelope;
+      const { emergencyEnvelope } = envelope.user;
       const others = sharedEnvelope
         ? othersHistory(sharedEnvelope, ledgers, userId)
         : [];
@@ -81,6 +82,8 @@ export async function getEnvelope(app: FastifyInstance) {
           net: net / 100,
           tax: tax / 100,
         })),
+        otherEmergency:
+          emergencyEnvelope?.id === id ? undefined : emergencyEnvelope?.name,
       });
     },
   );

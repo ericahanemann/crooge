@@ -59,6 +59,9 @@ model User {
   ownedShares            SharedExpense[] @relation("OwnedShares")
   owedShares             SharedExpense[] @relation("OwedShares")
   envelopes              Envelope[]
+  /// The envelope kept for emergencies, if there is one. Here rather than a flag on `Envelope`, so there can't be two.
+  emergencyEnvelopeId    String?    @unique @map("emergency_envelope_id")
+  emergencyEnvelope      Envelope?  @relation("EmergencyEnvelope", fields: [emergencyEnvelopeId], references: [id], onDelete: SetNull)
   managedEnvelopes       SharedEnvelope[]
   receivedEnvelopeInvites EnvelopeInvite[] @relation("ReceivedEnvelopeInvites")
   sentEnvelopeInvites    EnvelopeInvite[] @relation("SentEnvelopeInvites")
@@ -375,6 +378,8 @@ model Envelope {
   sharedEnvelope   SharedEnvelope? @relation(fields: [sharedEnvelopeId], references: [id])
   /// When the user started sharing it. What was there before is only shown to the others as one amount.
   joinedAt         DateTime?       @map("joined_at")
+  /// Set while it's the user's emergency one. In a shared envelope, each person marks their own part.
+  emergencyFor     User?           @relation("EmergencyEnvelope")
   createdAt  DateTime        @default(now()) @map("created_at")
   updatedAt  DateTime        @updatedAt @map("updated_at")
 

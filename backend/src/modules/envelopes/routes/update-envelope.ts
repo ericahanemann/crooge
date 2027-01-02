@@ -6,8 +6,13 @@ import {
   idParamSchema,
 } from "../../../http/schemas/common.ts";
 import { prisma } from "../../../lib/prisma.ts";
+import { setEmergency } from "../emergency.ts";
 import { currentLedger } from "../entries.ts";
-import { envelopeNotEmpty, envelopeShared } from "../envelope-error.ts";
+import {
+  envelopeArchived,
+  envelopeNotEmpty,
+  envelopeShared,
+} from "../envelope-error.ts";
 import { prepareLedger } from "../load-ledger.ts";
 import {
   cdiUnavailableResponse,
@@ -33,7 +38,16 @@ const bodySchema = z
         "Applies from today on: what was already yielded stays. Null stops it.",
       ),
     availableFrom: z.iso.date().nullable().optional(),
-    archived: z.boolean().optional(),
+    archived: z
+      .boolean()
+      .optional()
+      .describe("Archiving the emergency envelope takes that mark off."),
+    emergency: z
+      .boolean()
+      .optional()
+      .describe(
+        "Whether it's the caller's emergency envelope. True takes the mark off any other.",
+      ),
   })
   .refine((data) => Object.keys(data).length > 0, {
     message: "at least one field is required",
@@ -55,7 +69,7 @@ export async function updateEnvelope(app: FastifyInstance) {
           204: z.void(),
           404: errorResponseSchema,
           409: errorResponseSchema.describe(
-            "`envelope_not_empty`: it can't be archived with money in it. `cdi_requires_brl`: the account uses another currency. `envelope_shared`: leave it before archiving it. `not_manager`: only the manager can change a shared envelope's name or goal.",
+            "`envelope_not_empty`: it can't be archived with money in it. `cdi_requires_brl`: the account uses another currency. `envelope_shared`: leave it before archiving it. `not_manager`: only the manager can change a shared envelope's name or goal. `envelope_archived`: an archived one can't be the emergency one.",
           ),
           503: cdiUnavailableResponse,
         },
@@ -64,7 +78,7 @@ export async function updateEnvelope(app: FastifyInstance) {
     async (request, reply) => {
       const userId = request.user.sub;
       const { id } = request.params;
-      const { name, goal, archived, availableFrom } = request.body;
+      const { name, goal, archived, availableFrom, emergency } = request.body;
       const { yield: cdiYield } = request.body;
       const readLedger = archived ? await prepareLedger(userId, id) : undefined;
 
@@ -87,6 +101,9 @@ export async function updateEnvelope(app: FastifyInstance) {
         if (readLedger) {
           const { total } = await currentLedger(tx, id, readLedger);
           if (total !== 0) throw envelopeNotEmpty();
+        }
+        if (emergency && (archived ?? envelope.archivedAt !== null)) {
+          throw envelopeArchived();
         }
         // Also when reopening one, since the currency may have changed while
         // it was archived.
@@ -119,6 +136,9 @@ export async function updateEnvelope(app: FastifyInstance) {
             }),
           },
         });
+        if (archived || emergency !== undefined) {
+          await setEmergency(tx, userId, id, emergency ?? false);
+        }
         if (!shared && name !== undefined && name !== envelope.name) {
           await tx.transaction.updateMany({
             where: { userId, envelopeEntry: { envelopeId: id } },

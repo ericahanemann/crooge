@@ -170,9 +170,22 @@ describe("query budget of hot read paths", () => {
       "/api/v1/envelopes",
     );
 
-    expect(one.queries).toBe(1);
-    expect(ten.queries).toBe(1);
+    // The envelopes, and the recurring series and expenses behind the
+    // suggested emergency goal.
+    expect(one.queries).toBe(3);
+    expect(ten.queries).toBe(3);
     expect(ten.body.total).toBe(100);
+  });
+
+  it("GET /envelopes doesn't work out a suggested goal for someone who has an emergency envelope", async () => {
+    const user = await createTestUser();
+    const { id } = await createTestEnvelope(user.id);
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { emergencyEnvelopeId: id },
+    });
+
+    expect((await get(user.id, "/api/v1/envelopes")).queries).toBe(1);
   });
 
   it("GET /transactions catches up overdue bills in a fixed number of queries, however many are overdue", async () => {

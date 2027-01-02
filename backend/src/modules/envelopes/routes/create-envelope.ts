@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
+import { z } from "zod";
 import { errorResponseSchema } from "../../../http/schemas/common.ts";
 import { prisma } from "../../../lib/prisma.ts";
 import { newPartData } from "../create.ts";
@@ -16,6 +17,12 @@ import { viewInclude } from "../shared-view.ts";
 const bodySchema = newPartSchema.extend({
   name: envelopeNameSchema,
   goal: goalInputSchema.optional(),
+  emergency: z
+    .boolean()
+    .default(false)
+    .describe(
+      "Make it the caller's emergency envelope, in place of any other.",
+    ),
 });
 
 export async function createEnvelope(app: FastifyInstance) {
@@ -37,14 +44,16 @@ export async function createEnvelope(app: FastifyInstance) {
       },
     },
     async (request, reply) => {
-      const { name, goal, ...part } = request.body;
+      const userId = request.user.sub;
+      const { name, goal, emergency, ...part } = request.body;
 
       const envelope = await prisma.envelope.create({
         data: {
-          ...(await newPartData(prisma, request.user.sub, part)),
+          ...(await newPartData(prisma, userId, part)),
           name,
           goalAmount: goal?.amount,
           goalDate: goal?.date ? new Date(goal.date) : undefined,
+          emergencyFor: emergency ? { connect: { id: userId } } : undefined,
         },
         include: viewInclude,
       });

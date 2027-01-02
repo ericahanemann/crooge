@@ -136,6 +136,11 @@ export const envelopeResponseSchema = z
       .optional()
       .describe("When the bank allows a withdrawal. Never enforced."),
     archived: z.boolean(),
+    emergency: z
+      .boolean()
+      .describe(
+        "Whether it's the one the caller keeps for emergencies. At most one is, and never an archived one.",
+      ),
     shared: z
       .object({
         isManager: z
@@ -178,6 +183,12 @@ export const envelopesResponseSchema = z
       .array(z.object({ month: monthKeySchema, total: z.number() }))
       .describe(
         "The total at the end of each of the last 12 months, oldest first. The last one is the current month, so far.",
+      ),
+    suggestedEmergencyGoal: z
+      .number()
+      .optional()
+      .describe(
+        "6 months of the caller's typical spending, as the goal of an emergency envelope. Only present while they don't have one, and with at least 3 months of spending to go by.",
       ),
   })
   .describe("Every envelope, and their totals added up.");
@@ -226,6 +237,12 @@ export const envelopeDetailResponseSchema = envelopeResponseSchema
       .array(z.object({ net: z.number(), tax: z.number() }))
       .describe(
         "Every deposit still there, in the order they leave: what the user would receive for it now, and the tax on top. For estimating the tax of a withdrawal while it's being typed.",
+      ),
+    otherEmergency: z
+      .string()
+      .optional()
+      .describe(
+        "The name of the caller's emergency envelope when it's another one, which marking this one would replace.",
       ),
   })
   .describe("An envelope with its history.");

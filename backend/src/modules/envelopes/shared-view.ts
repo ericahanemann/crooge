@@ -15,6 +15,10 @@ const personSelect = { select: { id: true, name: true, avatarUrl: true } };
 /** Everything needed to show an envelope of the user's, shared or not. */
 export const viewInclude = {
   ...ledgerInclude,
+  // The owner's emergency one, which may be this or another.
+  user: {
+    select: { emergencyEnvelope: { select: { id: true, name: true } } },
+  },
   sharedEnvelope: {
     include: {
       members: {
