@@ -8,12 +8,20 @@ interface GoalBarProps {
   available: number;
   goal: EnvelopeGoal;
   currency: string;
+  /** At the end of the line, instead of the goal's amount. */
+  caption?: string;
   /** Adds what the date means: how much to save a month, or that it passed. */
   detailed?: boolean;
 }
 
 /** How far an envelope is from its goal. */
-export function GoalBar({ available, goal, currency, detailed }: GoalBarProps) {
+export function GoalBar({
+  available,
+  goal,
+  currency,
+  caption,
+  detailed,
+}: GoalBarProps) {
   const t = useTranslations("savings");
   const locale = useLocale();
   const { percent, reached, monthly, missed } = goalProgress(available, goal);
@@ -44,7 +52,7 @@ export function GoalBar({ available, goal, currency, detailed }: GoalBarProps) {
         <span>
           {reached ? t("goalReached") : t("goalPercent", { percent })}
         </span>
-        <span>{t("goalOf", { amount })}</span>
+        <span>{caption ?? t("goalOf", { amount })}</span>
       </div>
       {detailed && date && !reached && (
         <p>

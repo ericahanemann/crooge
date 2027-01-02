@@ -18,7 +18,60 @@
     "savings": "MATTRESS"
   },
   "dashboard": {
-    "title": "DASHBOARD"
+    "title": "DASHBOARD",
+    "spokenFor": {
+      "title": "ALREADY SPOKEN FOR",
+      "hint": "What's gone before you buy anything: installments, recurring expenses and card bills.",
+      "monthShare": "{month}, {percent}% of your typical income",
+      "recurring": "RECURRING",
+      "cardBills": "CARD BILLS",
+      "installments": "INSTALLMENTS",
+      "freeFrom": "FREE FROM {month}",
+      "paidOff": "{count, plural, one {{items} is paid off in {month}.} other {{items} are paid off in {month}.}}",
+      "more": "{count} more",
+      "nextMonths": "NEXT 6 MONTHS",
+      "barHint": "{percent}% of your typical income, {income}"
+    },
+    "emergencyFund": {
+      "title": "EMERGENCY FUND",
+      "months": "{months, plural, one {# month} other {# months}}",
+      "hint": "If your income stopped today, at your typical {amount} a month. After taxes.",
+      "hintWithoutHistory": "After taxes. With 3 months of expenses, you'll see how long it lasts."
+    },
+    "bestCard": {
+      "title": "BEST CARD TODAY",
+      "daysToPay": "{days, plural, one {# day to pay} other {# days to pay}}",
+      "days": "{days, plural, one {# day} other {# days}}",
+      "hint": "Buy today, pay on {due}. From {from}, {name} gives you {days} days.",
+      "waitUntil": "Wait until {date}",
+      "waitFor": "{name}, a month more to pay",
+      "waitHint": "Buy today, pay on {due}. From {from}, you get {days} days."
+    },
+    "offUsual": {
+      "title": "OFF YOUR USUAL",
+      "hint": "Compared with your usual by this day of the month. Only your part of shared expenses.",
+      "categoryHint": "{amount}, usually {usual}"
+    },
+    "recurring": {
+      "title": "RECURRING, PER YEAR",
+      "annualHint": "Once a year. Next on {date}.",
+      "showAll": "SHOW ALL ({count})",
+      "showLess": "SHOW LESS"
+    },
+    "monthYield": {
+      "title": "YOUR MATTRESS MADE",
+      "covers": "Covers {items}",
+      "hint": "What your envelopes yielded this month."
+    },
+    "smallPurchases": {
+      "title": "SMALL STUFF ADDS UP",
+      "count": "{count, plural, one {# purchase} other {# purchases}}",
+      "hint": "Each under {limit}, only your part. By this day, it's usually {usual}."
+    },
+    "empty": "NOTHING TO SHOW YET",
+    "emptyHint": "Your first expense gets this page going.",
+    "loadError": "COULDN'T LOAD YOUR DASHBOARD",
+    "tryAgain": "TRY AGAIN"
   },
   "user": {
     "profile": "My profile",

@@ -13,6 +13,7 @@ const PAGES = {
   signedOut: ["/en/signin"],
   // Audited with the seeded account's session cookie (see run.mjs).
   signedIn: [
+    "/en",
     "/en/monthly",
     "/en/credit-cards/current-bill",
     "/en/credit-cards/bills-summary",

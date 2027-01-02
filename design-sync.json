@@ -802,7 +802,7 @@
     "Dashboard": {
       "route": "/",
       "page": "Dashboard",
-      "synced": "2026-12-31",
+      "synced": "2027-01-02",
       "states": {
         "Filled": [390, 768, 1440],
         "Filled, tooltip open": [390, 1440],

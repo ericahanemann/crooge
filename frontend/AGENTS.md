@@ -62,13 +62,14 @@ src/
     categories/        #   category picker, icons, starter set
     credit-cards/      #   cards/ (visual, selector, add/archive) and bills/ (bill cards, charts, pay early, a bill's transactions)
     monthly/           #   the monthly page's sections
+    dashboard/         #   the headline, the cards, and which cell each card gets
     friends/           #   friend requests, the friends list, and the Friends page's sections
     savings/           #   envelopes: the savings page's two views, their dialogs, goal progress
     shared-expenses/   #   what friends owe each other: cards, pay/resend dialogs, the "share with friends" form fields
     profile/
   components/          # generic UI with no domain or session knowledge
     ui/                #   shadcn/Base UI primitives (vendored, unlinted)
-    *.tsx              #   confirm-dialog, disclosure, money-input, month-bars, status-page-card
+    *.tsx              #   confirm-dialog, disclosure, hinted, money-input, month-bars, status-page-card
   server/              # server-only infrastructure: backend-fetch.ts, session.ts (httpOnly cookies)
   lib/                 # plain shared code, safe on either side:
     types.ts           #   hand-written mirror of backend response and input shapes
