@@ -44,6 +44,8 @@ import { listCreditCardTransactions } from "./modules/credit-cards/routes/list-c
 import { listCreditCards } from "./modules/credit-cards/routes/list-credit-cards.ts";
 import { payCreditCardBill } from "./modules/credit-cards/routes/pay-credit-card-bill.ts";
 import { updateCreditCard } from "./modules/credit-cards/routes/update-credit-card.ts";
+import { getCommitments } from "./modules/dashboard/routes/get-commitments.ts";
+import { getInsights } from "./modules/dashboard/routes/get-insights.ts";
 import { acceptEnvelopeInvite } from "./modules/envelopes/routes/accept-envelope-invite.ts";
 import { createEnvelope } from "./modules/envelopes/routes/create-envelope.ts";
 import { createEnvelopeEntry } from "./modules/envelopes/routes/create-envelope-entry.ts";
@@ -179,6 +181,11 @@ app.register(swagger, {
         description: "Credit cards and their billing cycles.",
       },
       {
+        name: "dashboard",
+        description:
+          "What can only be seen across months, or by combining the other resources.",
+      },
+      {
         name: "categories",
         description:
           "User-defined custom categories, on top of the built-in ones.",
@@ -242,6 +249,8 @@ app.register(
     api.register(listCreditCardBills);
     api.register(listCreditCardTransactions);
     api.register(payCreditCardBill);
+    api.register(getCommitments);
+    api.register(getInsights);
     api.register(listCategories);
     api.register(createCategory);
     api.register(updateCategory);

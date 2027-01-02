@@ -346,4 +346,47 @@ describe("query budget of hot read paths", () => {
     expect(withFour.queries).toBe(3);
     expect(withFour.body).toHaveLength(4);
   });
+
+  it("GET /dashboard/* answers in a fixed number of queries, however much there is to go through", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-07-15T12:00:00Z"));
+    try {
+      const userWith = async (count: number) => {
+        const user = await createTestUser();
+        for (let i = 0; i < count; i++) {
+          const card = await createTestCreditCard(user.id);
+          await createTestRecurringSeries(user.id, {
+            startDate: utc(2026, 7, 1),
+          });
+          await createTestEnvelope(user.id);
+          for (let month = 1; month <= 8; month++) {
+            await createTestTransaction(user.id, {
+              creditCardId: card.id,
+              amount: 10,
+              date: utc(2026, month, 1 + i),
+            });
+          }
+        }
+        return user;
+      };
+      const one = await userWith(1);
+      const four = await userWith(4);
+
+      // Cards, recurring series, purchases and paid bills, then the income
+      // and whether there are expenses at all.
+      const commitments = "/api/v1/dashboard/commitments";
+      expect((await get(one.id, commitments)).queries).toBe(6);
+      expect((await get(four.id, commitments)).queries).toBe(6);
+
+      // Expenses (after making sure the recurring ones are there), recurring
+      // series, cards with their bills and purchases, and envelopes.
+      const insights = "/api/v1/dashboard/insights";
+      expect((await get(one.id, insights)).queries).toBe(8);
+      const withFour = await get(four.id, insights);
+      expect(withFour.queries).toBe(8);
+      expect(withFour.body.recurring).toHaveLength(4);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
