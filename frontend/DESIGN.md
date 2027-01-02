@@ -264,6 +264,7 @@ Every control shows keyboard focus the same way: a 3px ring in `--highlight` at 
 - Icons: Lucide (`lucide-react`)
 - No emoji in UI
 - **Every control needs an accessible name.** Icon-only buttons get a translated `aria-label` (the header's theme/language/accent toggles, the burger). A `Select` trigger renders `<button role="combobox">`, and a combobox does *not* take its name from its visible text, so a dropdown that only shows its current value reads as an unnamed button: point the trigger's `aria-labelledby` at its visible label (`PreferencesCard`'s `Field` does this), or, in a form, make the label a `<label htmlFor>` for the trigger's `id` (the frequency, brand and category fields: `CategorySelect` takes that `id` as a required prop, so no caller can leave it out). With no visible label, give it a translated `aria-label` (`CardSelector`, whose value is the card's name). A field label is never a plain `<span>`.
+- **An explanation goes in `Hinted`** (`src/components/hinted.tsx`), not on the card: a short text that shows on hover, keyboard focus or a tap, in the style of the month bars' tooltips. It's server-rendered markup, and the `hinted` variant in `globals.css` decides when it's visible. One inside another shows only its own. The page has to make sense without reading any of them. At the edge of the screen, use `align="start"` or `"end"` so the hint stays on it.
 - **Links inside a sentence are always underlined** (`underline underline-offset-4`), not only on hover: the link's colour alone doesn't tell it apart from the text around it for someone who can't see the difference. The auth pages' "Don't have an account? Sign up" is the example. Links that stand on their own (nav, buttons, a card that is a link) don't need it.
 
 ## Dialogs
@@ -372,6 +373,19 @@ That "and empty" half matters more than it looks: hiding the list purely on blur
 
 While visible, the list is re-evaluated on every keystroke — no debounce, since these are cheap string checks and React already re-renders on each keystroke for a controlled input. Each row: `flex items-center gap-1.5 font-sans text-xs`, unmet = `X` icon (Lucide, `size={12}`) + `text-muted-foreground`, met = `Check` icon + `text-highlight` — reusing the same Check/highlight "confirmed" pattern as the dialogs' "keep adding" acknowledgment. The list wrapper has `aria-live="polite"` so screen readers announce progress as requirements are met.
 
+### Dashboard page layout
+
+Route `/`. Few words: a card has a title, a figure, and at most a line under it. What the figure means is in its `Hinted`.
+
+- **Already spoken for** (`AlreadySpokenFor`): the headline, across the whole width, with the same border as the other pages' main card (`border-highlight/20`). The amount (`BigAmount`), what it's made of (`InfoLine`), and when the next purchase in installments ends. It's the page's largest element, so it isn't streamed.
+- **Next 6 months** (`CommitmentBars`): each bar fills a track (`bg-muted`) that stands for the typical income, full `--highlight` for this month and 45% for the others. A month above the income only fills its bar, never in red: the percentage says the rest. Without a typical income there's no track, and the bars are compared with each other, like `MonthBars`. That one is for amounts per month without a limit to compare with. The amounts under the bars move to the hints when the columns are narrow.
+- **The cards** (`InsightCard`): a `size-9` icon bubble and the title in Karantina, then a `Figure` (`text-3xl`). `text-highlight` is for what's good news: money made, or less spent than usual.
+- **Only the cards with something to say are there**, and the rest fill the space (`insights-layout.ts`, whose test goes through every combination looking for holes). One column, two from `@xl`, three from `@4xl`. With three, the recurring expenses take two of them, with up to two small cards stacked beside them, and the other small cards share the row above.
+- **It goes by its own width**, with container queries, not by the screen's: the sidebar takes up a different part of it when it's collapsed. Elsewhere, pages still use the screen's breakpoints.
+- **Recurring, per year:** the 5 most expensive, and SHOW ALL for the rest. What's paid once a year has the date of the next one in a badge.
+- **Nothing to add up yet** (`FirstExpense`): a line and "+ ADD EXPENSE", in place of everything.
+- **Something didn't load** (`LoadError`): a line and TRY AGAIN where it would have been. When only the cards fail, the headline stays. Never the full error page, whose "Go home" leads back here.
+
 ### Monthly page layout
 
 Four stacked sections inside a scrollable `p-4 sm:p-7 space-y-5` container:
@@ -437,7 +451,7 @@ Route `/savings` (`/economias`), called MATTRESS / COLCHÃO, and what's in it ar
 - **Before and after taxes:** the big number is always before taxes. What would really be received (AVAILABLE) is one of the `InfoLine`s below, with what the envelope yields and the date the bank allows withdrawals. They only show when there's something to tell apart. The yearly rate is the envelope's own ("110% of CDI · 15.11% a year", from `yearlyYield`), not the CDI's.
 - **Take out says little:** amount, date, and "Take everything out" with what's available in its label. Below it, at most two short lines, each only when it applies: what the amount means when taking everything (or how much more goes to taxes), and the date the bank allows it.
 - **Breakdown** (`TotalsBreakdown`): put in, taken out, yield, taxes. The yield (when positive) and what the envelope yields (RENDE) are in `text-highlight`, like income on the month, and so are the amounts of money put in (SAVED, STARTING AMOUNT) in the history. Lines that are zero are left out.
-- **Goal** (`GoalBar`): a `h-2` bar in `--highlight`, the percentage, and the amount. The percentage rounds down, so 100% means the money is there. The details view adds how much to save per month, or that the date passed.
+- **Goal** (`GoalBar`): a `h-2` bar in `--highlight`, the percentage, and the goal's amount (or a `caption` instead, like the dashboard's, where the amount saved isn't above it). The percentage rounds down, so 100% means the money is there. The details view adds how much to save per month, or that the date passed.
 - **Dialogs:** `MoneyDialog` covers adding, taking out, updating the value and editing an entry, since they're all an amount and a date. Adding and taking out say what happens to the month's balance. Taking out is always in what the user receives, with "About R$X more goes to taxes" as they type. "Take everything out" fills in the amount, which can then be changed to what actually arrived.
 - **History:** the yield is one line per month (the month instead of a date) and each tax a line after its withdrawal. Neither has edit/delete buttons, since they're worked out from the rest.
 - **Shared envelope:** two cards instead of one. The first, across the whole width, is everyone's: the total ("All of you together"), the goal and the people, each with their own total. The second, YOUR PART, has a smaller total (`text-3xl`), the details and the buttons, so it's clear that they only change the user's money. In the list, the card shows the total together with "your part" under it, and the same `Users` badge as a shared expense.
