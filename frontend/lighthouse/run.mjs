@@ -7,8 +7,8 @@
  * starts them: a production build of the frontend (`npm run build && npm run
  * start`; `next dev` numbers mean nothing) and the test backend (`npm run
  * test:e2e:server` in backend/, on a throwaway Postgres). It signs up a fresh
- * account with a month of data first, because empty pages look faster than
- * the ones people actually use.
+ * account with months of data first, because empty pages look faster than the
+ * ones people actually use.
  *
  * On WSL, set CHROME_PATH (e.g. /usr/bin/google-chrome-stable): Lighthouse's
  * launcher looks for the Windows Chrome there.
@@ -71,7 +71,10 @@ async function signIn(email) {
   return accessToken;
 }
 
-/** A month like a real one: income, a rent, groceries, card purchases, savings. */
+/**
+ * A month like a real one: income, a rent, groceries, card purchases, savings.
+ * And a few simpler ones before it, which the dashboard compares it with.
+ */
 async function seedAccount() {
   const email = `lighthouse-${Date.now()}@example.test`;
   await api("/users", {
@@ -97,11 +100,18 @@ async function seedAccount() {
   const categoryId = (kind, label) =>
     categories.find((c) => c.kind === kind && c.label === label).id;
 
-  // Every date falls in the current month, up to today.
   const now = new Date();
-  const month = now.toISOString().slice(0, 7);
-  const day = (d) =>
-    `${month}-${String(Math.min(d, now.getUTCDate())).padStart(2, "0")}`;
+  /** A day of this month, up to today, or of an earlier one. */
+  const day = (d, monthsAgo = 0) =>
+    new Date(
+      Date.UTC(
+        now.getUTCFullYear(),
+        now.getUTCMonth() - monthsAgo,
+        monthsAgo > 0 ? d : Math.min(d, now.getUTCDate()),
+      ),
+    )
+      .toISOString()
+      .slice(0, 10);
 
   const card = await api("/credit-cards", {
     method: "POST",
@@ -116,7 +126,7 @@ async function seedAccount() {
   });
   const onCard = { paymentMethod: "credit", creditCardId: card.id };
 
-  const income = (label, description, amount, d) =>
+  const income = (label, description, amount, date) =>
     api("/transactions", {
       method: "POST",
       token,
@@ -124,11 +134,11 @@ async function seedAccount() {
         type: "income",
         description,
         amount,
-        date: day(d),
+        date,
         category: categoryId("income", label),
       },
     });
-  const expense = (label, description, amount, d, extra = {}) =>
+  const expense = (label, description, amount, date, extra = {}) =>
     api("/transactions", {
       method: "POST",
       token,
@@ -136,35 +146,56 @@ async function seedAccount() {
         type: "expense",
         description,
         amount,
-        date: day(d),
+        date,
         category: categoryId("expense", label),
         paymentMethod: "debit_pix",
         ...extra,
       },
     });
 
-  await income("Salary", "Salary", 6500, 1);
-  await income("Other", "Freelance job", 350, 10);
-  await expense("Home", "Rent", 1800, 1, {
+  await income("Salary", "Salary", 6500, day(1));
+  await income("Other", "Freelance job", 350, day(10));
+  await expense("Home", "Rent", 1800, day(1), {
     timing: "recurring",
     frequency: "monthly",
   });
-  await expense("Groceries", "Weekly market run", 412.35, 3);
-  await expense("Food", "Lunch with Ana", 64.9, 5);
-  await expense("Transport", "Fuel", 89.9, 8);
-  await expense("Groceries", "Weekly market run", 289.9, 10);
-  await expense("Food", "Dinner out", 128, 12);
-  await expense("Transport", "Ride home", 32, 15);
-  await expense("Groceries", "Weekly market run", 356.2, 17);
-  await expense("Food", "Coffee and cake", 45.5, 19);
-  await expense("Shopping", "New headphones", 899.7, 6, {
+  await expense("Groceries", "Weekly market run", 412.35, day(3));
+  await expense("Food", "Lunch with Ana", 64.9, day(5));
+  await expense("Transport", "Fuel", 89.9, day(8));
+  await expense("Groceries", "Weekly market run", 289.9, day(10));
+  await expense("Food", "Dinner out", 128, day(12));
+  await expense("Transport", "Ride home", 32, day(15));
+  await expense("Groceries", "Weekly market run", 356.2, day(17));
+  await expense("Food", "Coffee and cake", 45.5, day(19));
+  await expense("Shopping", "New headphones", 899.7, day(6), {
     ...onCard,
     timing: "installments",
     installments: 3,
   });
-  await expense("Food", "Groceries delivery", 156.8, 14, onCard);
-  await expense("Shopping", "Running shoes", 349.9, 20, onCard);
+  await expense("Food", "Groceries delivery", 156.8, day(14), onCard);
+  await expense("Shopping", "Running shoes", 349.9, day(20), onCard);
 
+  for (const monthsAgo of [4, 3, 2, 1]) {
+    const past = (d) => day(d, monthsAgo);
+    await income("Salary", "Salary", 6500, past(1));
+    await expense("Groceries", "Weekly market run", 640, past(1));
+    await expense("Transport", "Fuel", 210, past(1));
+    await expense("Food", "Dinner out", 180, past(2));
+    await expense("Food", "Coffee", 12.5, past(1));
+    await expense("Food", "Lunch", 34.9, past(3));
+  }
+
+  await api("/envelopes", {
+    method: "POST",
+    token,
+    body: {
+      name: "Emergency",
+      emergency: true,
+      goal: { amount: 12000 },
+      starting: { amount: 7900, date: day(1) },
+      yield: { cdiPercent: 100, investment: "cdb" },
+    },
+  });
   const envelope = await api("/envelopes", {
     method: "POST",
     token,
