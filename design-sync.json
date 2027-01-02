@@ -677,7 +677,7 @@
     "Savings": {
       "route": "/savings",
       "page": "Savings",
-      "synced": "2027-01-01",
+      "synced": "2027-01-02",
       "states": {
         "All envelopes": [390, 768, 1440],
         "All envelopes, archived open": [390, 768, 1440],
@@ -720,12 +720,7 @@
       },
       "new": [
         "All envelopes, long content (pt-BR) · 390",
-        "Personal envelope, long content (pt-BR) · 390",
-        "All envelopes, no emergency fund",
-        "Personal envelope, emergency fund",
-        "New emergency fund",
-        "New emergency fund, no suggestion",
-        "Change emergency fund"
+        "Personal envelope, long content (pt-BR) · 390"
       ]
     },
     "Friends": {
@@ -813,21 +808,8 @@
         "Many recurring expenses": [390, 768, 1440],
         "Long content (pt-BR)": [390, 768, 1440],
         "Loading": [390, 768, 1440],
-        "Couldn’t load": [390, 768, 1440],
-        "Empty": [390, 768, 1440]
-      },
-      "new": [
-        "Filled",
-        "Filled, tooltip open",
-        "New user",
-        "First months",
-        "Few cards",
-        "Above income",
-        "Many recurring expenses",
-        "Long content (pt-BR)",
-        "Loading",
-        "Couldn’t load"
-      ]
+        "Couldn’t load": [390, 768, 1440]
+      }
     },
     "Not found": {
       "route": "any address no page matches",
