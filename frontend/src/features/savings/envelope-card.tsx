@@ -1,4 +1,4 @@
-import { Mail, Users } from "lucide-react";
+import { LifeBuoy, Mail, Users } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { LinkPending } from "@/components/link-pending";
 import { Link } from "@/i18n/navigation";
@@ -16,7 +16,7 @@ export function EnvelopeCard({
 }) {
   const t = useTranslations("savings");
   const locale = useLocale();
-  const { id, name, goal, shared } = envelope;
+  const { id, name, goal, shared, emergency } = envelope;
   const { total, available } = shared ?? envelope;
   const names =
     shared &&
@@ -30,7 +30,17 @@ export function EnvelopeCard({
     >
       <div className="flex items-center gap-3 min-w-0">
         <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-highlight/10">
-          <Mail size={16} strokeWidth={1.5} className="text-highlight" />
+          {emergency ? (
+            <LifeBuoy
+              size={16}
+              strokeWidth={1.5}
+              role="img"
+              aria-label={t("emergency.label")}
+              className="text-highlight"
+            />
+          ) : (
+            <Mail size={16} strokeWidth={1.5} className="text-highlight" />
+          )}
         </span>
         <h2 className="truncate font-karantina text-2xl tracking-wide uppercase">
           {name}

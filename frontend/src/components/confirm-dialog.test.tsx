@@ -23,4 +23,22 @@ describe("ConfirmDialog", () => {
       screen.getByRole("button", { name: "DELETE" }),
     );
   });
+
+  it("is only red for something destructive", () => {
+    const props = {
+      open: true,
+      onOpenChange: vi.fn(),
+      title: "CHANGE",
+      description: "Sure?",
+      confirmLabel: "CHANGE",
+      cancelLabel: "CANCEL",
+      onConfirm: vi.fn(),
+    };
+    const confirm = () => screen.getByRole("button", { name: "CHANGE" });
+    const { rerender } = render(<ConfirmDialog {...props} />);
+    expect(confirm().className).toMatch(/destructive/);
+
+    rerender(<ConfirmDialog {...props} destructive={false} />);
+    expect(confirm().className).not.toMatch(/bg-destructive/);
+  });
 });

@@ -565,6 +565,7 @@
     "CardVisual": "drawn",
     "Statement row": "drawn",
     "EnvelopeCard": "drawn",
+    "NewEmergencyEnvelope": "drawn",
     "GoalBar": "drawn",
     "Envelope entry": "drawn",
     "Envelope member": "drawn",
@@ -676,7 +677,7 @@
     "Savings": {
       "route": "/savings",
       "page": "Savings",
-      "synced": "2026-12-31",
+      "synced": "2027-01-01",
       "states": {
         "All envelopes": [390, 768, 1440],
         "All envelopes, archived open": [390, 768, 1440],
@@ -710,11 +711,21 @@
         "Archive envelope": [390, 1440],
         "Leave shared envelope": [390, 1440],
         "Remove from the envelope": [390, 1440],
-        "Cancel invitation": [390, 1440]
+        "Cancel invitation": [390, 1440],
+        "All envelopes, no emergency fund": [390, 768, 1440],
+        "Personal envelope, emergency fund": [390, 768, 1440],
+        "New emergency fund": [390, 1440],
+        "New emergency fund, no suggestion": [390, 1440],
+        "Change emergency fund": [390, 1440]
       },
       "new": [
         "All envelopes, long content (pt-BR) · 390",
-        "Personal envelope, long content (pt-BR) · 390"
+        "Personal envelope, long content (pt-BR) · 390",
+        "All envelopes, no emergency fund",
+        "Personal envelope, emergency fund",
+        "New emergency fund",
+        "New emergency fund, no suggestion",
+        "Change emergency fund"
       ]
     },
     "Friends": {
@@ -793,8 +804,30 @@
       "page": "Dashboard",
       "synced": "2026-12-31",
       "states": {
+        "Filled": [390, 768, 1440],
+        "Filled, tooltip open": [390, 1440],
+        "New user": [390, 768, 1440],
+        "First months": [390, 768, 1440],
+        "Few cards": [390, 768, 1440],
+        "Above income": [390, 768, 1440],
+        "Many recurring expenses": [390, 768, 1440],
+        "Long content (pt-BR)": [390, 768, 1440],
+        "Loading": [390, 768, 1440],
+        "Couldn’t load": [390, 768, 1440],
         "Empty": [390, 768, 1440]
-      }
+      },
+      "new": [
+        "Filled",
+        "Filled, tooltip open",
+        "New user",
+        "First months",
+        "Few cards",
+        "Above income",
+        "Many recurring expenses",
+        "Long content (pt-BR)",
+        "Loading",
+        "Couldn’t load"
+      ]
     },
     "Not found": {
       "route": "any address no page matches",

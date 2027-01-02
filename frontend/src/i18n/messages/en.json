@@ -446,7 +446,15 @@
     "yielded": "Yield",
     "newEnvelope": "+ NEW ENVELOPE",
     "empty": "No envelopes yet",
-    "emptyHint": "Create one for each thing you save for: a trip, an emergency fund, a new phone.",
+    "emptyHint": "Create one for each thing you save for: a trip, a new phone.",
+    "emergency": {
+      "label": "Emergency fund",
+      "new": "+ EMERGENCY FUND",
+      "use": "Use as emergency fund",
+      "changeTitle": "CHANGE EMERGENCY FUND",
+      "changeDescription": "The dashboard will count {name} instead of {current}.",
+      "changeConfirm": "CHANGE"
+    },
     "archivedList": "ARCHIVED ({count})",
     "archivedBadge": "ARCHIVED",
     "back": "ALL ENVELOPES",
@@ -487,6 +495,7 @@
     "deleteEntryOutsideDescription": "This removes it from {name}. Your months don't change. This can't be undone.",
     "form": {
       "createTitle": "NEW ENVELOPE",
+      "emergencyTitle": "NEW EMERGENCY FUND",
       "editTitle": "EDIT ENVELOPE",
       "name": "NAME",
       "namePlaceholder": "e.g. Trip to Japan",
@@ -496,6 +505,7 @@
       "goalAmount": "GOAL",
       "goalDate": "BY",
       "goalHint": "Optional. How much you want to save, and by when.",
+      "emergencyGoalHint": "6 months of your typical spending.",
       "create": "CREATE",
       "amount": "AMOUNT",
       "received": "YOU RECEIVED",

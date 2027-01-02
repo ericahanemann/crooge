@@ -49,7 +49,8 @@ export async function EnvelopeDetails({
 
   const main = (
     <section className="flex flex-col gap-3.5 rounded-xl border border-highlight/20 bg-card p-5">
-      <div className="flex items-start justify-between gap-3">
+      {/* On a phone, a name that doesn't fit beside the buttons goes above them. */}
+      <div className="flex flex-wrap items-start justify-between gap-3 sm:flex-nowrap">
         <div className="min-w-0">
           <h2 className="font-karantina text-3xl tracking-wide uppercase wrap-break-word">
             {envelope.name}

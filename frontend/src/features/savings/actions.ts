@@ -40,12 +40,16 @@ async function envelopeRequest(
 }
 
 export async function createEnvelopeAction(
-  input: NewEnvelopePart & { name: string; goal?: EnvelopeGoal },
+  input: NewEnvelopePart & {
+    name: string;
+    goal?: EnvelopeGoal;
+    emergency?: boolean;
+  },
 ): Promise<EnvelopeActionResult> {
   return envelopeRequest("POST", "", input);
 }
 
-/** `goal` replaces the whole goal, and null removes it. `yield` applies from today on, and null stops it. */
+/** `goal` replaces the whole goal, and null removes it. `yield` applies from today on, and null stops it. `emergency` takes that mark off any other envelope. */
 export async function updateEnvelopeAction(
   id: string,
   input: {
@@ -54,6 +58,7 @@ export async function updateEnvelopeAction(
     yield?: EnvelopeYield | null;
     availableFrom?: string | null;
     archived?: boolean;
+    emergency?: boolean;
   },
 ): Promise<EnvelopeActionResult> {
   return envelopeRequest("PATCH", `/${id}`, input);

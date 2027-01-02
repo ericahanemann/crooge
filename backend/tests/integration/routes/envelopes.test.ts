@@ -95,6 +95,7 @@ describe("envelopes routes", () => {
         yielded: 0,
         goal: { amount: 10000, date: "2027-10-01" },
         archived: false,
+        emergency: false,
       });
       const { summary, items } = await month(request, "2026-03");
       expect(items).toEqual([]);

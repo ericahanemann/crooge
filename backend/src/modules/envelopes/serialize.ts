@@ -51,6 +51,9 @@ export function serializeTotals(ledgers: Ledger[]) {
   };
 }
 
+export const isEmergency = ({ id, user }: ViewEnvelope): boolean =>
+  user.emergencyEnvelope?.id === id;
+
 export function serializeEnvelope(
   envelope: ViewEnvelope,
   ledgers: Ledgers,
@@ -78,6 +81,7 @@ export function serializeEnvelope(
         : undefined,
     availableFrom: availableFrom ? isoDate(availableFrom) : undefined,
     archived: envelope.archivedAt !== null,
+    emergency: isEmergency(envelope),
     shared: sharedEnvelope
       ? serializeShared(sharedEnvelope, ledgers, envelope.userId)
       : undefined,

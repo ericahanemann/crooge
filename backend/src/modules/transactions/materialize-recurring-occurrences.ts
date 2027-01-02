@@ -5,16 +5,18 @@ import {
   schedulesInclude,
 } from "../credit-cards/billing-cycle.ts";
 import { occurrenceInRange } from "./generate-occurrences.ts";
+import { monthsInRange } from "./month-range.ts";
 
 /**
  * Lazily materializes recurring-series occurrences for one date range: for
  * each of the caller's active `RecurringSeries`, checks whether it has an
- * occurrence landing in `[rangeStart, rangeEnd)` and, if so and it isn't
- * already a real row, creates it. No cron infra exists, so this runs inline
- * at the top of the read endpoints whose response depends on it
- * (`GET /transactions`, `GET /transactions/summary`) — the same
- * "compute on next read" pattern already used for overdue credit card bills,
- * see `credit-cards/materialize-bill-transaction.ts#materializeOverdueBills`.
+ * occurrence landing in each month of `[rangeStart, rangeEnd)` (whole months)
+ * and, if so and it isn't already a real row, creates it. No cron infra
+ * exists, so this runs inline at the top of the read endpoints whose response
+ * depends on it (`GET /transactions`, `GET /transactions/summary`, and
+ * whatever needs the user's typical spending) — the same "compute on next
+ * read" pattern already used for overdue credit card bills, see
+ * `credit-cards/materialize-bill-transaction.ts#materializeOverdueBills`.
  *
  * Unlike that pattern (and unlike this function's predecessor, which
  * extended a series by a fixed-size batch), this never walks forward from a
@@ -32,11 +34,11 @@ import { occurrenceInRange } from "./generate-occurrences.ts";
  * existence lookup below is only a fast path — the loser of a race is a
  * no-op, not an error.
  *
- * Query count doesn't grow with the number of series: one series lookup,
- * one existence lookup, and only if something is actually missing, one
- * transaction with one bill insert per card plus one row insert. This runs
- * on every Monthly page load, so a per-series round trip here was paid by
- * every page view.
+ * Query count doesn't grow with the number of series or months: one series
+ * lookup, one existence lookup, and only if something is actually missing,
+ * one transaction with one bill insert per card plus one row insert. This
+ * runs on every Monthly page load, so a per-series round trip here was paid
+ * by every page view.
  *
  * A series canceled via "delete from here forward"
  * (`routes/delete-transaction.ts`) has `endDate` set and is simply excluded
@@ -60,16 +62,14 @@ export async function materializeRecurringOccurrences(
     },
   });
 
-  const due = series.flatMap((s) => {
-    const date = occurrenceInRange(
-      s.startDate,
-      s.frequency,
-      rangeStart,
-      rangeEnd,
-    );
-    if (!date || (s.endDate && date >= s.endDate)) return [];
-    return [{ series: s, date }];
-  });
+  const months = monthsInRange(rangeStart, rangeEnd);
+  const due = series.flatMap((s) =>
+    months.flatMap(({ start, end }) => {
+      const date = occurrenceInRange(s.startDate, s.frequency, start, end);
+      if (!date || (s.endDate && date >= s.endDate)) return [];
+      return [{ series: s, date }];
+    }),
+  );
   if (due.length === 0) return;
 
   const existing = await prisma.transaction.findMany({

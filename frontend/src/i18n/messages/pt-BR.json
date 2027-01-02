@@ -446,7 +446,15 @@
     "yielded": "Rendimento",
     "newEnvelope": "+ NOVO ENVELOPE",
     "empty": "Nenhum envelope ainda",
-    "emptyHint": "Crie um para cada coisa que você quer juntar: uma viagem, uma reserva de emergência, um celular novo.",
+    "emptyHint": "Crie um para cada coisa que você quer juntar: uma viagem, um celular novo.",
+    "emergency": {
+      "label": "Reserva de emergência",
+      "new": "+ RESERVA DE EMERGÊNCIA",
+      "use": "Usar como reserva de emergência",
+      "changeTitle": "TROCAR RESERVA DE EMERGÊNCIA",
+      "changeDescription": "O dashboard vai considerar {name} em vez de {current}.",
+      "changeConfirm": "TROCAR"
+    },
     "archivedList": "ARQUIVADOS ({count})",
     "archivedBadge": "ARQUIVADO",
     "back": "TODOS OS ENVELOPES",
@@ -487,6 +495,7 @@
     "deleteEntryOutsideDescription": "Isso remove o registro de {name}. Seus meses não mudam. Não dá para desfazer.",
     "form": {
       "createTitle": "NOVO ENVELOPE",
+      "emergencyTitle": "NOVA RESERVA DE EMERGÊNCIA",
       "editTitle": "EDITAR ENVELOPE",
       "name": "NOME",
       "namePlaceholder": "ex.: Viagem para o Japão",
@@ -496,6 +505,7 @@
       "goalAmount": "META",
       "goalDate": "ATÉ",
       "goalHint": "Opcional. Quanto você quer juntar, e até quando.",
+      "emergencyGoalHint": "6 meses do seu gasto típico.",
       "create": "CRIAR",
       "amount": "VALOR",
       "received": "VOCÊ RECEBEU",

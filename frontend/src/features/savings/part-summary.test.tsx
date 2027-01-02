@@ -20,6 +20,7 @@ const envelope: EnvelopeDetail = {
   available: 107,
   taxed: 0,
   archived: false,
+  emergency: false,
   entries: { items: [], total: 0 },
   withdrawable: [{ net: 107, tax: 3 }],
   yield: { cdiPercent: 110, investment: "cdb", annualPercent: 13.65 },

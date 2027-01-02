@@ -4,7 +4,8 @@
 
 - [ ] Add password recovery
 - [ ] Add email verification
-- [ ] Design and build the dashboard page
+- [ ] Design and build the dashboard page. What it shows is decided: see
+      "Dashboard" in the requirements doc.
 - [ ] Shared recurring expenses (rent, subscriptions). Occurrences are only
       created when the owner opens a month, so a friend wouldn't see June's
       share until then. Needs a split stored on `RecurringSeries`, and

@@ -7,13 +7,15 @@ import {
   DialogContent,
   DialogDestructiveButton,
   DialogFooter,
+  DialogPrimaryButton,
   DialogSecondaryButton,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { attempt } from "@/lib/attempt";
 
 /**
- * Generic destructive-action confirmation dialog — no trigger of its own,
+ * Generic confirmation dialog, for destructive actions unless told
+ * otherwise — no trigger of its own,
  * controlled entirely by `open`/`onOpenChange` so a row's own Trash2 icon
  * button (rendered elsewhere) can open it programmatically. `onConfirm` may
  * fail (returns `{ ok: false, message }`), in which case the dialog stays
@@ -31,6 +33,8 @@ interface ConfirmDialogProps {
   description: string;
   confirmLabel: string;
   cancelLabel: string;
+  /** False for something that loses nothing: the button isn't red then. */
+  destructive?: boolean;
   onConfirm: () => Promise<{ ok: true } | { ok: false; message: string }>;
   /** Extra fields between the description and the footer — e.g. a reauth password input (`DeleteAccountCard`). Most callers don't need this. */
   children?: React.ReactNode;
@@ -43,9 +47,13 @@ export function ConfirmDialog({
   description,
   confirmLabel,
   cancelLabel,
+  destructive = true,
   onConfirm,
   children,
 }: ConfirmDialogProps) {
+  const ConfirmButton = destructive
+    ? DialogDestructiveButton
+    : DialogPrimaryButton;
   const t = useTranslations("dialogs.common");
   const [submitting, startSubmitting] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -82,12 +90,9 @@ export function ConfirmDialog({
           <DialogSecondaryButton onClick={() => onOpenChange(false)}>
             {cancelLabel}
           </DialogSecondaryButton>
-          <DialogDestructiveButton
-            onClick={handleConfirm}
-            disabled={submitting}
-          >
+          <ConfirmButton onClick={handleConfirm} disabled={submitting}>
             {confirmLabel}
-          </DialogDestructiveButton>
+          </ConfirmButton>
         </DialogFooter>
       </DialogContent>
     </Dialog>

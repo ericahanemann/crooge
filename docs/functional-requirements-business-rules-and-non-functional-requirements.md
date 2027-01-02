@@ -81,6 +81,17 @@ Money the user has put away, kept in **envelopes**. Like shared expenses, it is 
 - [x] It should be possible to see how much everyone has saved together, how much each person has, and what each one put in and took out
 - [x] It should be possible to leave a shared envelope, and for its manager to remove people and cancel invitations
 
+### Dashboard
+
+What can only be seen across months, or by combining the other pages. It doesn't repeat what they already show.
+
+- [ ] It should be possible to see how much of each of the next 6 months is already spoken for (installments, recurring expenses and card bills), compared with the user's typical income
+- [ ] It should be possible to have one emergency envelope, new or one that already exists, and to see how many months of spending it would cover
+- [ ] It should be possible to see which categories are furthest above and below the user's usual by this day of the month
+- [ ] It should be possible to see what each recurring expense costs per year, their total, and the annual charges coming up
+- [ ] It should be possible to see which credit card gives the longest time to pay for something bought today
+- [ ] It should be possible to see how many small purchases were made this month and what they add up to
+
 ---
 
 ## Business Rules
@@ -201,6 +212,25 @@ Money the user has put away, kept in **envelopes**. Like shared expenses, it is 
 - [x] Removing a friend doesn't end the envelopes shared with them, after a warning. Unanswered invitations between the two are cancelled
 - [x] A user can't change currency while sharing an envelope
 - [x] Deleting an account leaves every shared envelope and cancels its invitations
+
+### Dashboard
+
+**What counts**
+
+- [ ] Only the user's own part of a shared expense counts as spent, whether or not the friends have paid yet. A declined share counts as the user's again. Repayments aren't income. The totals therefore differ from "Spent this month" on the monthly page, and the dashboard says so
+- [ ] "Already spoken for" is the exception: it uses full amounts, since the whole expense leaves the user's account or card whatever the friends do
+- [ ] A card purchase counts on the day it was made, in its own category, and the bill's own transaction is left out. Again "Already spoken for" is the exception: it uses the month the bill is due
+- [ ] "Usual" and "typical" mean the median of up to 6 past months, and need about 3 months of history. Until then, whatever depends on them is left out or says there aren't enough months yet
+
+**Each part**
+
+- [ ] Already spoken for: always shown. The comparison with income is labelled as an estimate, because future income isn't known
+- [ ] Emergency envelope: only shown to users who have one. At most one per user, and it otherwise works like any other envelope. If it's shared, only the user's own part counts. Without enough history, it shows the amount and not the months
+- [x] Marking the emergency envelope: a new one is created from the savings page, with the name filled in and, when there's enough history, 6 months of typical spending suggested as the goal. An existing one is marked, and unmarked, on its own page. Marking a second one asks for confirmation and takes the mark off the first. In a shared envelope, each person's mark is their own. Archiving or deleting the envelope takes the mark off
+- [ ] Off your usual: compares with the same day of past months, in both directions. It's hidden in the first week of the month, and ignores small differences
+- [ ] Recurring expenses: the yearly cost of each one, most expensive first, with a small total. When the month's yield covers at least one of them, it says which
+- [ ] Best card today: with two or more cards, always shown. With a single card, only when its bill is about to close. Cards with little or no credit left are skipped
+- [ ] Small purchases: what counts as small is worked out from the user's own purchases and rounded, never set by hand. Only shown when the total is higher than usual
 
 ---
 

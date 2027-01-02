@@ -50,6 +50,7 @@ const envelope = (overrides: Partial<Envelope> = {}): Envelope => ({
   taxed: 0,
   yielded: 0,
   archived: false,
+  emergency: false,
   ...overrides,
 });
 
