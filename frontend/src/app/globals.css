@@ -4,6 +4,23 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* A hint's text (components/hinted.tsx), while it's asked for: the pointer is
+   on what it explains, and not on something inside with a hint of its own;
+   the keyboard is there; or it was tapped, on a screen without hover. */
+@custom-variant hinted {
+  [data-hinted]:hover:not(:has([data-hinted]:hover)) > & {
+    @slot;
+  }
+  [data-hinted]:focus-visible > & {
+    @slot;
+  }
+  @media (hover: none) {
+    [data-hinted]:focus > & {
+      @slot;
+    }
+  }
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);

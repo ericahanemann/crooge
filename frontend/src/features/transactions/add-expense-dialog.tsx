@@ -36,19 +36,41 @@ import { FAILED_REQUEST, useTransactionError } from "./use-transaction-error";
 
 /** "+ ADD EXPENSE" dialog triggered from `SpendingCard` */
 export function AddExpenseDialog() {
-  const t = useTranslations();
+  const t = useTranslations("monthly");
   const [open, setOpen] = useState(false);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger className="w-full py-3 rounded-lg bg-muted text-foreground border border-border font-karantina text-2xl tracking-wide uppercase hover:brightness-125 transition-[filter] cursor-pointer">
-        {t("monthly.addExpense")}
+        {t("addExpense")}
       </DialogTrigger>
-      <DialogContent>
-        <DialogTitle>{t("dialogs.expense.title")}</DialogTitle>
-        <AddExpenseForm onClose={() => setOpen(false)} />
-      </DialogContent>
+      <ExpenseDialogContent onClose={() => setOpen(false)} />
     </Dialog>
+  );
+}
+
+/** The same dialog without a button of its own, for `useLazyDialog`. */
+export function ExpenseDialog({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <ExpenseDialogContent onClose={() => onOpenChange(false)} />
+    </Dialog>
+  );
+}
+
+function ExpenseDialogContent({ onClose }: { onClose: () => void }) {
+  const t = useTranslations("dialogs.expense");
+  return (
+    <DialogContent>
+      <DialogTitle>{t("title")}</DialogTitle>
+      <AddExpenseForm onClose={onClose} />
+    </DialogContent>
   );
 }
 

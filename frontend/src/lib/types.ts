@@ -351,6 +351,67 @@ export interface EnvelopeDetail extends Envelope {
   otherEmergency?: string;
 }
 
+/** What the next months already have to pay for (`GET /dashboard/commitments`). */
+export interface Commitments {
+  /** Whether the user ever recorded an expense. */
+  hasExpenses: boolean;
+  /** The current month and the 5 after it. */
+  months: MonthCommitments[];
+  /** Only with enough history to know it. */
+  typicalIncome?: number;
+  /** The next time something bought in installments is paid off. `month` is the first one without it. */
+  release?: { month: string; amount: number; descriptions: string[] };
+}
+
+export interface MonthCommitments {
+  /** "YYYY-MM" */
+  month: string;
+  total: number;
+  /** Not counting what's charged to a card, which is part of `cardBills`. Same for `installments`. */
+  recurring: number;
+  cardBills: number;
+  installments: number;
+}
+
+/** What the dashboard's cards show (`GET /dashboard/insights`). A card whose part is missing or empty isn't there. */
+export interface Insights {
+  emergencyFund?: {
+    /** After taxes, and only the user's part. */
+    available: number;
+    goal?: number;
+    /** Only with enough history to know it. */
+    typicalSpending?: number;
+  };
+  bestCard?: {
+    /** The longest time to pay first. A single one means waiting for its bill to close is better. */
+    cards: { id: string; name: string; dueDate: string; daysToPay: number }[];
+    /** From that day, this card gives the longest time. */
+    next: { name: string; from: string; daysToPay: number };
+  };
+  /** This month so far, next to what's usual by this day. */
+  offUsual: { category: string; amount: number; usual: number }[];
+  /** The most expensive first. */
+  recurring: {
+    id: string;
+    description: string;
+    yearlyCost: number;
+    /** Only for what's charged once a year. */
+    nextDate?: string;
+  }[];
+  monthYield?: {
+    amount: number;
+    /** Recurring expenses it pays for. */
+    covers: string[];
+  };
+  smallPurchases?: {
+    count: number;
+    total: number;
+    /** Each one cost less than this. */
+    limit: number;
+    usual: number;
+  };
+}
+
 /** Every field optional — a caller sends only what changed. */
 export interface UpdateProfileInput {
   name?: string;

@@ -18,7 +18,60 @@
     "savings": "COLCHÃO"
   },
   "dashboard": {
-    "title": "DASHBOARD"
+    "title": "DASHBOARD",
+    "spokenFor": {
+      "title": "JÁ COMPROMETIDO",
+      "hint": "O que já se foi antes de você comprar qualquer coisa: parcelas, gastos recorrentes e faturas dos cartões.",
+      "monthShare": "{month}, {percent}% da sua renda típica",
+      "recurring": "RECORRENTES",
+      "cardBills": "FATURAS DOS CARTÕES",
+      "installments": "PARCELAS",
+      "freeFrom": "LIVRE A PARTIR DE {month}",
+      "paidOff": "{count, plural, one {{items} termina em {month}.} other {{items} terminam em {month}.}}",
+      "more": "mais {count}",
+      "nextMonths": "PRÓXIMOS 6 MESES",
+      "barHint": "{percent}% da sua renda típica, {income}"
+    },
+    "emergencyFund": {
+      "title": "RESERVA DE EMERGÊNCIA",
+      "months": "{months, plural, one {# mês} other {# meses}}",
+      "hint": "Se a sua renda parasse hoje, com o seu gasto típico de {amount} por mês. Já sem os impostos.",
+      "hintWithoutHistory": "Já sem os impostos. Com 3 meses de gastos, você vai ver quanto tempo ela dura."
+    },
+    "bestCard": {
+      "title": "MELHOR CARTÃO HOJE",
+      "daysToPay": "{days, plural, one {# dia para pagar} other {# dias para pagar}}",
+      "days": "{days, plural, one {# dia} other {# dias}}",
+      "hint": "Compre hoje, pague em {due}. A partir de {from}, {name} te dá {days} dias.",
+      "waitUntil": "Espere até {date}",
+      "waitFor": "{name}, um mês a mais para pagar",
+      "waitHint": "Compre hoje, pague em {due}. A partir de {from}, você tem {days} dias."
+    },
+    "offUsual": {
+      "title": "FORA DO SEU NORMAL",
+      "hint": "Comparado com o seu normal até este dia do mês. Só a sua parte das despesas compartilhadas.",
+      "categoryHint": "{amount}, normalmente {usual}"
+    },
+    "recurring": {
+      "title": "RECORRENTES, POR ANO",
+      "annualHint": "Uma vez por ano. Próxima cobrança em {date}.",
+      "showAll": "MOSTRAR TODOS ({count})",
+      "showLess": "MOSTRAR MENOS"
+    },
+    "monthYield": {
+      "title": "SEU COLCHÃO RENDEU",
+      "covers": "Cobre {items}",
+      "hint": "O que os seus envelopes renderam este mês."
+    },
+    "smallPurchases": {
+      "title": "COMPRINHAS",
+      "count": "{count, plural, one {# compra} other {# compras}}",
+      "hint": "Cada uma abaixo de {limit}, só a sua parte. Até este dia, normalmente são {usual}."
+    },
+    "empty": "NADA PARA MOSTRAR AINDA",
+    "emptyHint": "O seu primeiro gasto dá vida a esta página.",
+    "loadError": "NÃO DEU PARA CARREGAR O SEU DASHBOARD",
+    "tryAgain": "TENTAR DE NOVO"
   },
   "user": {
     "profile": "Meu perfil",

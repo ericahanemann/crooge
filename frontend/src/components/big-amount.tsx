@@ -9,6 +9,19 @@ import { cn } from "@/lib/utils";
 const CHAR_EM = 0.55;
 
 /**
+ * A font size for a formatted amount that never wraps or gets cut: `size`, or
+ * as large as its `@container` allows. For amounts in a column whose width
+ * isn't known.
+ */
+export function fitAmount(
+  amount: string,
+  size: string,
+  room = "100cqi",
+): string {
+  return `min(${size}, ${room} / ${(amount.length * CHAR_EM).toFixed(2)})`;
+}
+
+/**
  * A card's main figure: `text-5xl`, or as large as its card allows.
  *
  * An amount never wraps or gets cut, so a long one, or a normal one in a
@@ -29,7 +42,6 @@ export function BigAmount({
   children?: ReactNode;
 }) {
   const room = children ? "(100cqi - 2.5rem)" : "100cqi";
-  const widthInEm = (amount.length * CHAR_EM).toFixed(2);
 
   return (
     <div className="@container">
@@ -39,7 +51,7 @@ export function BigAmount({
             "font-sans text-5xl leading-12 font-bold whitespace-nowrap",
             className,
           )}
-          style={{ fontSize: `min(3rem, ${room} / ${widthInEm})` }}
+          style={{ fontSize: fitAmount(amount, "3rem", room) }}
         >
           {amount}
         </p>
